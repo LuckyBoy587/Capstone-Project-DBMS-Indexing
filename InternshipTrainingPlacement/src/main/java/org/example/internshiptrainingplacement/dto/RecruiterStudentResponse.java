@@ -1,0 +1,17 @@
+package org.example.internshiptrainingplacement.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+public record RecruiterStudentResponse(
+        Long studentId,
+        String fullName,
+        String email,
+        String department,
+        Integer yearOfStudy,
+        Integer graduationYear,
+        BigDecimal cgpa,
+        BigDecimal latestTotalScore,
+        LocalDateTime lastComputedAt
+) {
+}
