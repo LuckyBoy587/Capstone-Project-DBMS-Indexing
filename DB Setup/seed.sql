@@ -1,0 +1,80 @@
+-- Sample seed data for base_schema.sql (MySQL 8.x)
+-- Inserts representative records for every table.
+
+SET NAMES utf8mb4;
+
+-- Make the seed script re-runnable.
+SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE APPLICATION;
+TRUNCATE TABLE READINESS_SCORE;
+TRUNCATE TABLE STUDENT_SKILL;
+TRUNCATE TABLE DAILY_CODING_PROGRESS;
+TRUNCATE TABLE LEETCODE_ACCOUNT;
+TRUNCATE TABLE COMPANY;
+TRUNCATE TABLE STUDENT;
+SET FOREIGN_KEY_CHECKS = 1;
+
+INSERT INTO STUDENT (
+  student_id, full_name, email, phone, college_roll_no, department,
+  year_of_study, graduation_year, cgpa, password_hash, is_active, created_at, updated_at
+) VALUES
+  (1, 'Alice Johnson', 'alice.johnson@example.com', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, '$2b$12$alice_hash_demo', TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (2, 'Brian Kumar', 'brian.kumar@example.com', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, '$2b$12$brian_hash_demo', TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
+  (3, 'Charu Patel', 'charu.patel@example.com', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, '$2b$12$charu_hash_demo', TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00');
+
+INSERT INTO COMPANY (
+  company_id, company_name, industry, website_url, min_cgpa_required,
+  min_readiness_score, required_skills_csv, recruiter_email, created_at
+) VALUES
+  (1, 'Asteria Tech', 'Product', 'https://asteria.example.com', 7.00, 70.00, 'Dynamic Programming,SQL,System Design', 'recruiting@asteria.example.com', '2026-01-10 09:00:00'),
+  (2, 'NexFin Labs', 'Fintech', 'https://nexfin.example.com', 6.50, 65.00, 'React,Node.js,Database', 'talent@nexfin.example.com', '2026-01-11 09:30:00'),
+  (3, 'CloudOrbit Systems', 'SaaS', 'https://cloudorbit.example.com', 8.00, 80.00, 'System Design,Operating Systems,Graphs', 'jobs@cloudorbit.example.com', '2026-01-12 10:00:00');
+
+INSERT INTO LEETCODE_ACCOUNT (
+  account_id, student_id, leetcode_username, profile_url, is_verified,
+  total_solved_cache, last_synced_at, created_at
+) VALUES
+  (1, 1, 'alice_codes', 'https://leetcode.com/u/alice_codes/', TRUE, 420, '2026-02-20 08:30:00', '2025-08-05 09:00:00'),
+  (2, 2, 'brian_algo', 'https://leetcode.com/u/brian_algo/', TRUE, 245, '2026-02-20 08:45:00', '2025-08-05 09:05:00'),
+  (3, 3, 'charu_dp', 'https://leetcode.com/u/charu_dp/', TRUE, 515, '2026-02-20 09:00:00', '2025-08-05 09:10:00');
+
+INSERT INTO DAILY_CODING_PROGRESS (
+  progress_id, account_id, student_id, progress_date, problems_solved_today,
+  easy_solved_total, medium_solved_total, hard_solved_total, current_streak,
+  contest_rating, created_at
+) VALUES
+  (1, 1, 1, '2026-02-19', 4, 180, 190, 44, 9, 1820, '2026-02-19 23:00:00'),
+  (2, 1, 1, '2026-02-20', 6, 182, 194, 44, 10, 1835, '2026-02-20 23:00:00'),
+  (3, 2, 2, '2026-02-19', 2, 120, 105, 18, 4, 1560, '2026-02-19 23:05:00'),
+  (4, 2, 2, '2026-02-20', 3, 121, 107, 20, 5, 1572, '2026-02-20 23:05:00'),
+  (5, 3, 3, '2026-02-19', 5, 210, 235, 66, 13, 1965, '2026-02-19 23:10:00'),
+  (6, 3, 3, '2026-02-20', 7, 212, 240, 67, 14, 1980, '2026-02-20 23:10:00');
+
+INSERT INTO STUDENT_SKILL (
+  skill_id, student_id, skill_name, category, proficiency_level,
+  is_verified, source, updated_at
+) VALUES
+  (1, 1, 'Dynamic Programming', 'DSA', 3, TRUE, 'leetcode_tag', '2026-02-20 10:00:00'),
+  (2, 1, 'React', 'Web Dev', 2, FALSE, 'self_reported', '2026-02-20 10:05:00'),
+  (3, 2, 'SQL', 'Database', 2, TRUE, 'internal_test', '2026-02-20 10:10:00'),
+  (4, 2, 'Graphs', 'DSA', 2, FALSE, 'self_reported', '2026-02-20 10:15:00'),
+  (5, 3, 'System Design', 'CS Fundamentals', 3, TRUE, 'internal_test', '2026-02-20 10:20:00'),
+  (6, 3, 'Operating Systems', 'CS Fundamentals', 2, TRUE, 'internal_test', '2026-02-20 10:25:00');
+
+INSERT INTO READINESS_SCORE (
+  score_id, student_id, total_score, dsa_score, consistency_score,
+  academic_score, skill_score, score_formula_version, computed_at
+) VALUES
+  (1, 1, 82.40, 88.00, 73.33, 87.00, 70.00, 'v1.1', '2026-02-19 23:30:00'),
+  (2, 1, 84.20, 90.00, 76.67, 87.00, 70.00, 'v1.1', '2026-02-20 23:30:00'),
+  (3, 2, 68.60, 69.00, 56.67, 79.50, 60.00, 'v1.1', '2026-02-20 23:35:00'),
+  (4, 3, 90.10, 96.00, 86.67, 91.00, 80.00, 'v1.1', '2026-02-20 23:40:00');
+
+INSERT INTO APPLICATION (
+  application_id, student_id, company_id, status, readiness_score_at_apply,
+  applied_at, updated_at, notes
+) VALUES
+  (1, 1, 1, 'shortlisted', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
+  (2, 1, 2, 'interviewed', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
+  (3, 2, 1, 'applied', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Application received, pending screening.'),
+  (4, 3, 3, 'selected', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
