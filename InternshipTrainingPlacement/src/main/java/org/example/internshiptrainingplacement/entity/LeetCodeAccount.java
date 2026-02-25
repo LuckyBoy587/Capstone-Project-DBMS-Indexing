@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "LEETCODE_ACCOUNT")
-public class CodingPlatformAccount {
+public class LeetCodeAccount {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,7 +27,7 @@ public class CodingPlatformAccount {
     @Column(name = "leetcode_username", nullable = false, length = 100)
     private String leetcodeUsername;
 
-    @Column(name = "profile_url", length = 255)
+    @Column(name = "profile_url")
     private String profileUrl;
 
     @Column(name = "is_verified", nullable = false)

@@ -23,7 +23,7 @@ public class DailyCodingProgress {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "account_id", nullable = false)
-    private CodingPlatformAccount account;
+    private LeetCodeAccount account;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
@@ -61,11 +61,11 @@ public class DailyCodingProgress {
         this.progressId = progressId;
     }
 
-    public CodingPlatformAccount getAccount() {
+    public LeetCodeAccount getAccount() {
         return account;
     }
 
-    public void setAccount(CodingPlatformAccount account) {
+    public void setAccount(LeetCodeAccount account) {
         this.account = account;
     }
 

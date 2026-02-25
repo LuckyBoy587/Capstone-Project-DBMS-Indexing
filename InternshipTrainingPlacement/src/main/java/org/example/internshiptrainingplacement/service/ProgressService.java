@@ -4,11 +4,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.concurrent.ThreadLocalRandom;
 import org.example.internshiptrainingplacement.dto.ProgressSyncResponse;
-import org.example.internshiptrainingplacement.entity.CodingPlatformAccount;
+import org.example.internshiptrainingplacement.entity.LeetCodeAccount;
 import org.example.internshiptrainingplacement.entity.DailyCodingProgress;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
-import org.example.internshiptrainingplacement.repository.CodingPlatformAccountRepository;
+import org.example.internshiptrainingplacement.repository.LeetCodeAccountRepository;
 import org.example.internshiptrainingplacement.repository.DailyCodingProgressRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,21 +17,21 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProgressService {
 
     private final AuthenticatedStudentService authenticatedStudentService;
-    private final CodingPlatformAccountRepository codingPlatformAccountRepository;
+    private final LeetCodeAccountRepository leetCodeAccountRepository;
     private final DailyCodingProgressRepository dailyCodingProgressRepository;
 
     public ProgressService(AuthenticatedStudentService authenticatedStudentService,
-                           CodingPlatformAccountRepository codingPlatformAccountRepository,
+                           LeetCodeAccountRepository leetCodeAccountRepository,
                            DailyCodingProgressRepository dailyCodingProgressRepository) {
         this.authenticatedStudentService = authenticatedStudentService;
-        this.codingPlatformAccountRepository = codingPlatformAccountRepository;
+        this.leetCodeAccountRepository = leetCodeAccountRepository;
         this.dailyCodingProgressRepository = dailyCodingProgressRepository;
     }
 
     @Transactional
     public ProgressSyncResponse syncTodayProgress() {
         Student student = authenticatedStudentService.getAuthenticatedStudent();
-        CodingPlatformAccount account = codingPlatformAccountRepository.findByStudentStudentId(student.getStudentId())
+        LeetCodeAccount account = leetCodeAccountRepository.findByStudentStudentId(student.getStudentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Coding platform account not found for student"));
 
         LocalDate today = LocalDate.now();
@@ -67,7 +67,7 @@ public class ProgressService {
 
         account.setTotalSolvedCache(saved.getEasySolvedTotal() + saved.getMediumSolvedTotal() + saved.getHardSolvedTotal());
         account.setLastSyncedAt(LocalDateTime.now());
-        codingPlatformAccountRepository.save(account);
+        leetCodeAccountRepository.save(account);
 
         return new ProgressSyncResponse(
                 saved.getProgressDate(),
@@ -81,7 +81,7 @@ public class ProgressService {
         );
     }
 
-    private DailyCodingProgress createEmptyProgress(Student student, CodingPlatformAccount account, LocalDate date) {
+    private DailyCodingProgress createEmptyProgress(Student student, LeetCodeAccount account, LocalDate date) {
         DailyCodingProgress progress = new DailyCodingProgress();
         progress.setStudent(student);
         progress.setAccount(account);
@@ -134,3 +134,4 @@ public class ProgressService {
         return ThreadLocalRandom.current().nextDouble() < threshold;
     }
 }
+

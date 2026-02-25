@@ -1,26 +1,26 @@
 package org.example.internshiptrainingplacement.service;
 
 import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
-import org.example.internshiptrainingplacement.entity.CodingPlatformAccount;
+import org.example.internshiptrainingplacement.entity.LeetCodeAccount;
 import org.example.internshiptrainingplacement.entity.Student;
-import org.example.internshiptrainingplacement.repository.CodingPlatformAccountRepository;
+import org.example.internshiptrainingplacement.repository.LeetCodeAccountRepository;
 import org.springframework.stereotype.Service;
 
 @Service
 public class StudentService {
 
     private final AuthenticatedStudentService authenticatedStudentService;
-    private final CodingPlatformAccountRepository codingPlatformAccountRepository;
+    private final LeetCodeAccountRepository leetCodeAccountRepository;
 
     public StudentService(AuthenticatedStudentService authenticatedStudentService,
-                          CodingPlatformAccountRepository codingPlatformAccountRepository) {
+                          LeetCodeAccountRepository leetCodeAccountRepository) {
         this.authenticatedStudentService = authenticatedStudentService;
-        this.codingPlatformAccountRepository = codingPlatformAccountRepository;
+        this.leetCodeAccountRepository = leetCodeAccountRepository;
     }
 
     public StudentProfileResponse getMyProfile() {
         Student student = authenticatedStudentService.getAuthenticatedStudent();
-        CodingPlatformAccount account = codingPlatformAccountRepository.findByStudentStudentId(student.getStudentId())
+        LeetCodeAccount account = leetCodeAccountRepository.findByStudentStudentId(student.getStudentId())
                 .orElse(null);
 
         return new StudentProfileResponse(
@@ -40,3 +40,4 @@ public class StudentService {
         );
     }
 }
+
