@@ -9,11 +9,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "READINESS_SCORE")
+@Getter
+@Setter
 public class ReadinessScore {
 
     @Id
@@ -45,76 +49,4 @@ public class ReadinessScore {
 
     @Column(name = "computed_at", insertable = false, updatable = false)
     private LocalDateTime computedAt;
-
-    public Long getScoreId() {
-        return scoreId;
-    }
-
-    public void setScoreId(Long scoreId) {
-        this.scoreId = scoreId;
-    }
-
-    public Student getStudent() {
-        return student;
-    }
-
-    public void setStudent(Student student) {
-        this.student = student;
-    }
-
-    public BigDecimal getTotalScore() {
-        return totalScore;
-    }
-
-    public void setTotalScore(BigDecimal totalScore) {
-        this.totalScore = totalScore;
-    }
-
-    public BigDecimal getDsaScore() {
-        return dsaScore;
-    }
-
-    public void setDsaScore(BigDecimal dsaScore) {
-        this.dsaScore = dsaScore;
-    }
-
-    public BigDecimal getConsistencyScore() {
-        return consistencyScore;
-    }
-
-    public void setConsistencyScore(BigDecimal consistencyScore) {
-        this.consistencyScore = consistencyScore;
-    }
-
-    public BigDecimal getAcademicScore() {
-        return academicScore;
-    }
-
-    public void setAcademicScore(BigDecimal academicScore) {
-        this.academicScore = academicScore;
-    }
-
-    public BigDecimal getSkillScore() {
-        return skillScore;
-    }
-
-    public void setSkillScore(BigDecimal skillScore) {
-        this.skillScore = skillScore;
-    }
-
-    public String getScoreFormulaVersion() {
-        return scoreFormulaVersion;
-    }
-
-    public void setScoreFormulaVersion(String scoreFormulaVersion) {
-        this.scoreFormulaVersion = scoreFormulaVersion;
-    }
-
-    public LocalDateTime getComputedAt() {
-        return computedAt;
-    }
-
-    public void setComputedAt(LocalDateTime computedAt) {
-        this.computedAt = computedAt;
-    }
 }

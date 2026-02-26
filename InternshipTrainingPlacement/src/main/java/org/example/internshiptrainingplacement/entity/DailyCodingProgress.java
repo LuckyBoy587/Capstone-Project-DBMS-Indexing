@@ -9,11 +9,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "DAILY_CODING_PROGRESS")
+@Getter
+@Setter
 public class DailyCodingProgress {
 
     @Id
@@ -52,92 +56,4 @@ public class DailyCodingProgress {
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    public Long getProgressId() {
-        return progressId;
-    }
-
-    public void setProgressId(Long progressId) {
-        this.progressId = progressId;
-    }
-
-    public LeetCodeAccount getAccount() {
-        return account;
-    }
-
-    public void setAccount(LeetCodeAccount account) {
-        this.account = account;
-    }
-
-    public Student getStudent() {
-        return student;
-    }
-
-    public void setStudent(Student student) {
-        this.student = student;
-    }
-
-    public LocalDate getProgressDate() {
-        return progressDate;
-    }
-
-    public void setProgressDate(LocalDate progressDate) {
-        this.progressDate = progressDate;
-    }
-
-    public Integer getProblemsSolvedToday() {
-        return problemsSolvedToday;
-    }
-
-    public void setProblemsSolvedToday(Integer problemsSolvedToday) {
-        this.problemsSolvedToday = problemsSolvedToday;
-    }
-
-    public Integer getEasySolvedTotal() {
-        return easySolvedTotal;
-    }
-
-    public void setEasySolvedTotal(Integer easySolvedTotal) {
-        this.easySolvedTotal = easySolvedTotal;
-    }
-
-    public Integer getMediumSolvedTotal() {
-        return mediumSolvedTotal;
-    }
-
-    public void setMediumSolvedTotal(Integer mediumSolvedTotal) {
-        this.mediumSolvedTotal = mediumSolvedTotal;
-    }
-
-    public Integer getHardSolvedTotal() {
-        return hardSolvedTotal;
-    }
-
-    public void setHardSolvedTotal(Integer hardSolvedTotal) {
-        this.hardSolvedTotal = hardSolvedTotal;
-    }
-
-    public Integer getCurrentStreak() {
-        return currentStreak;
-    }
-
-    public void setCurrentStreak(Integer currentStreak) {
-        this.currentStreak = currentStreak;
-    }
-
-    public Integer getContestRating() {
-        return contestRating;
-    }
-
-    public void setContestRating(Integer contestRating) {
-        this.contestRating = contestRating;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
 }

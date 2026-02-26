@@ -9,10 +9,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "LEETCODE_ACCOUNT")
+@Getter
+@Setter
 public class LeetCodeAccount {
 
     @Id
@@ -41,68 +45,4 @@ public class LeetCodeAccount {
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
-
-    public Long getAccountId() {
-        return accountId;
-    }
-
-    public void setAccountId(Long accountId) {
-        this.accountId = accountId;
-    }
-
-    public Student getStudent() {
-        return student;
-    }
-
-    public void setStudent(Student student) {
-        this.student = student;
-    }
-
-    public String getLeetcodeUsername() {
-        return leetcodeUsername;
-    }
-
-    public void setLeetcodeUsername(String leetcodeUsername) {
-        this.leetcodeUsername = leetcodeUsername;
-    }
-
-    public String getProfileUrl() {
-        return profileUrl;
-    }
-
-    public void setProfileUrl(String profileUrl) {
-        this.profileUrl = profileUrl;
-    }
-
-    public Boolean getIsVerified() {
-        return isVerified;
-    }
-
-    public void setIsVerified(Boolean isVerified) {
-        this.isVerified = isVerified;
-    }
-
-    public Integer getTotalSolvedCache() {
-        return totalSolvedCache;
-    }
-
-    public void setTotalSolvedCache(Integer totalSolvedCache) {
-        this.totalSolvedCache = totalSolvedCache;
-    }
-
-    public LocalDateTime getLastSyncedAt() {
-        return lastSyncedAt;
-    }
-
-    public void setLastSyncedAt(LocalDateTime lastSyncedAt) {
-        this.lastSyncedAt = lastSyncedAt;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
 }
