@@ -1,0 +1,40 @@
+import api from './axios';
+
+// ─── Profile ───────────────────────────────────────────
+export const getProfile = () => api.get('/student/profile');
+
+// ─── Progress ──────────────────────────────────────────
+export const getProgress = (page = 0, size = 30) =>
+  api.get('/student/progress', { params: { page, size, sort: 'progressDate,desc' } });
+
+export const syncProgress = () => api.post('/student/progress/sync');
+
+// ─── LeetCode ──────────────────────────────────────────
+export const getLeetCodeStatus = () => api.get('/student/leetcode/status');
+
+// ─── Readiness ─────────────────────────────────────────
+export const computeReadiness = () => api.post('/student/readiness/compute');
+export const getLatestReadiness = () => api.get('/student/readiness/latest');
+export const getReadinessBreakdown = () => api.get('/student/readiness/breakdown');
+export const getReadinessHistory = (from, to) =>
+  api.get('/student/readiness/history', { params: { from, to } });
+
+// ─── Applications ──────────────────────────────────────
+export const getApplications = (page = 0, size = 10) =>
+  api.get('/student/applications', { params: { page, size } });
+
+export const createApplication = (companyId) =>
+  api.post('/student/applications', { companyId });
+
+export const getApplication = (id) => api.get(`/student/applications/${id}`);
+
+// ─── Skills ────────────────────────────────────────────
+export const getSkills = () => api.get('/student/skills');
+
+export const createSkill = (skillName, category, proficiencyLevel) =>
+  api.post('/student/skills', { skillName, category, proficiencyLevel });
+
+export const updateSkill = (id, proficiencyLevel) =>
+  api.put(`/student/skills/${id}`, { proficiencyLevel });
+
+export const deleteSkill = (id) => api.delete(`/student/skills/${id}`);
