@@ -32,8 +32,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/login", "/api/v1/recruiter/**").permitAll()
-                        .requestMatchers("/api/v1/students/**").authenticated()
+                        .requestMatchers("/api/v1/auth/login", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/student/**", "/api/v1/students/**").hasRole("STUDENT")
+                        .requestMatchers("/api/recruiter/**", "/api/v1/recruiter/**").hasRole("RECRUITER")
                         .anyRequest().denyAll()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

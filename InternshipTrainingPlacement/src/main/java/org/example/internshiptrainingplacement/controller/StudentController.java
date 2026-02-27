@@ -1,35 +1,69 @@
 package org.example.internshiptrainingplacement.controller;
 
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
+import org.example.internshiptrainingplacement.dto.ApplicationCreateRequest;
+import org.example.internshiptrainingplacement.dto.ApplicationResponse;
+import org.example.internshiptrainingplacement.dto.LeetCodeStatusResponse;
 import org.example.internshiptrainingplacement.dto.ProgressSyncResponse;
+import org.example.internshiptrainingplacement.dto.ReadinessBreakdownResponse;
+import org.example.internshiptrainingplacement.dto.ReadinessHistoryItemResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessScoreResponse;
 import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
+import org.example.internshiptrainingplacement.dto.StudentProgressResponse;
+import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
+import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
+import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
+import org.example.internshiptrainingplacement.service.ApplicationService;
 import org.example.internshiptrainingplacement.service.ProgressService;
 import org.example.internshiptrainingplacement.service.ReadinessService;
 import org.example.internshiptrainingplacement.service.StudentService;
+import org.example.internshiptrainingplacement.service.StudentSkillService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/students/me")
+@RequestMapping({"/api/student", "/api/v1/students/me"})
 public class StudentController {
 
     private final StudentService studentService;
     private final ProgressService progressService;
     private final ReadinessService readinessService;
+    private final ApplicationService applicationService;
+    private final StudentSkillService studentSkillService;
 
     public StudentController(StudentService studentService,
                              ProgressService progressService,
-                             ReadinessService readinessService) {
+                             ReadinessService readinessService,
+                             ApplicationService applicationService,
+                             StudentSkillService studentSkillService) {
         this.studentService = studentService;
         this.progressService = progressService;
         this.readinessService = readinessService;
+        this.applicationService = applicationService;
+        this.studentSkillService = studentSkillService;
     }
 
-    @GetMapping
+    @GetMapping({"", "/profile"})
     public StudentProfileResponse getMyProfile() {
         return studentService.getMyProfile();
+    }
+
+    @GetMapping("/progress")
+    public Page<StudentProgressResponse> getMyProgress(@PageableDefault(size = 30) Pageable pageable) {
+        return progressService.getMyProgress(pageable);
     }
 
     @PostMapping("/progress/sync")
@@ -45,5 +79,58 @@ public class StudentController {
     @GetMapping("/readiness/latest")
     public ReadinessScoreResponse getLatestReadiness() {
         return readinessService.getMyLatestReadiness();
+    }
+
+    @GetMapping("/readiness/breakdown")
+    public ReadinessBreakdownResponse getReadinessBreakdown() {
+        return readinessService.getMyReadinessBreakdown();
+    }
+
+    @GetMapping("/readiness/history")
+    public List<ReadinessHistoryItemResponse> getReadinessHistory(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return readinessService.getMyReadinessHistory(from, to);
+    }
+
+    @GetMapping("/leetcode/status")
+    public LeetCodeStatusResponse getLeetCodeStatus() {
+        return progressService.getMyLeetCodeStatus();
+    }
+
+    @GetMapping("/applications")
+    public Page<ApplicationResponse> getMyApplications(@PageableDefault(size = 10) Pageable pageable) {
+        return applicationService.getMyApplications(pageable);
+    }
+
+    @PostMapping("/applications")
+    public ApplicationResponse apply(@Valid @RequestBody ApplicationCreateRequest request) {
+        return applicationService.apply(request);
+    }
+
+    @GetMapping("/applications/{id}")
+    public ApplicationResponse getMyApplication(@PathVariable("id") Long applicationId) {
+        return applicationService.getMyApplication(applicationId);
+    }
+
+    @GetMapping("/skills")
+    public List<StudentSkillResponse> getSkills() {
+        return studentSkillService.getMySkills();
+    }
+
+    @PostMapping("/skills")
+    public StudentSkillResponse createSkill(@Valid @RequestBody StudentSkillCreateRequest request) {
+        return studentSkillService.createSkill(request);
+    }
+
+    @PutMapping("/skills/{id}")
+    public StudentSkillResponse updateSkill(@PathVariable("id") Long skillId,
+                                            @Valid @RequestBody StudentSkillUpdateRequest request) {
+        return studentSkillService.updateSkill(skillId, request);
+    }
+
+    @DeleteMapping("/skills/{id}")
+    public void deleteSkill(@PathVariable("id") Long skillId) {
+        studentSkillService.deleteSkill(skillId);
     }
 }

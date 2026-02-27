@@ -1,12 +1,21 @@
 package org.example.internshiptrainingplacement.exception;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 public record ErrorResponse(
         LocalDateTime timestamp,
         int status,
         String error,
         String message,
-        String path
+        String path,
+        Map<String, String> fieldErrors
 ) {
+    public ErrorResponse(LocalDateTime timestamp,
+                         int status,
+                         String error,
+                         String message,
+                         String path) {
+        this(timestamp, status, error, message, path, null);
+    }
 }

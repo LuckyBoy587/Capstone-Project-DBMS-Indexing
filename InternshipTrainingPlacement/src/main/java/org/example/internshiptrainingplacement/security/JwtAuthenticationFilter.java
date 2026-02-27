@@ -6,13 +6,15 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import org.example.internshiptrainingplacement.entity.Student;
+import org.example.internshiptrainingplacement.repository.CompanyRepository;
 import org.example.internshiptrainingplacement.repository.StudentRepository;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -22,10 +24,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final StudentRepository studentRepository;
+    private final CompanyRepository companyRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService, StudentRepository studentRepository) {
+    public JwtAuthenticationFilter(JwtService jwtService,
+                                   StudentRepository studentRepository,
+                                   CompanyRepository companyRepository) {
         this.jwtService = jwtService;
         this.studentRepository = studentRepository;
+        this.companyRepository = companyRepository;
     }
 
     @Override
@@ -48,12 +54,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String email = jwtService.extractSubject(token);
             Student student = studentRepository.findByEmailIgnoreCaseAndIsActiveTrue(email).orElse(null);
+            boolean recruiterExists = companyRepository.existsByRecruiterEmailIgnoreCase(email);
 
-            if (student != null && jwtService.isTokenValid(token, student.getEmail())) {
+            if ((student != null || recruiterExists) && jwtService.isTokenValid(token, email)) {
+                List<SimpleGrantedAuthority> roles = new ArrayList<>();
+                if (student != null) {
+                    roles.add(new SimpleGrantedAuthority("ROLE_STUDENT"));
+                }
+                if (recruiterExists) {
+                    roles.add(new SimpleGrantedAuthority("ROLE_RECRUITER"));
+                }
+
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        student.getEmail(),
+                        email,
                         null,
-                        List.of(new SimpleGrantedAuthority("ROLE_STUDENT"))
+                        roles
                 );
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
