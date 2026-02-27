@@ -45,7 +45,7 @@ Connect a visible LeetCode account to the student profile.
 ## Flow 3: Progress Tracking & Sync
 
 **User Intent:**
-View current coding stats and manually trigger a sync with the coding platform (e.g., LeetCode).
+View current coding stats and manually trigger a sync with the coding platform (LeetCode).
 
 **Steps:**
 
@@ -56,14 +56,18 @@ View current coding stats and manually trigger a sync with the coding platform (
     - **READ:** `LEETCODE_ACCOUNT` verification status, last sync timestamp.
 
 2. **METHOD:** `POST /api/student/progress/sync`
-    **Purpose:** Force a manual sync of coding problems solved (if within rate limits).
+    **Purpose:** Force a manual sync of coding problems solved (if within the 1-hour rate limit).
     **Auth:** Bearer Token (Student)
     **Data:**
-    - **READ:** Fetch latest stats from platform (simulated/fetched).
-    - **COMPUTED:** Calculate day's progress (Easy/Medium/Hard counts).
-    - **STORED:** Update `DAILY_CODING_PROGRESS` and `LEETCODE_ACCOUNT` timestamps.
+    - **READ:** Calls LeetCode's GraphQL API (`POST https://leetcode.com/graphql`) with the student's linked `leetcodeUsername`.
+    - **COMPUTED:**
+        - Easy / Medium / Hard cumulative totals from `acSubmissionNum`.
+        - `problemsSolvedToday` = `currentTotal − yesterday's cumulative total` (defaults to `0` if no prior record).
+        - `currentStreak` computed by walking backwards through `submissionCalendar` (skips today if no entry yet).
+        - `contestRating` from `userContestRanking.rating` (defaults to `0` for unrated users).
+    - **STORED:** Upserts today's `DAILY_CODING_PROGRESS` record and updates `LEETCODE_ACCOUNT.lastSyncedAt`.
     - **TRIGGERED:** *Implicitly calls Readiness Recalculation.*
-    **End Result:** User sees updated problem counts and a success message.
+    **End Result:** User sees real problem counts, streak, and contest rating fetched live from LeetCode.
 
 3. **METHOD:** `GET /api/student/progress`
     **Purpose:** View historical daily progress (graphs/charts).
@@ -150,3 +154,71 @@ Browse job openings and submit applications.
 3. **METHOD:** `GET /api/student/applications/{id}`
     **Purpose:** View details of a specific application.
     **Auth:** Bearer Token (Student)
+
+---
+
+## Flow 7: Testing the Real LeetCode Integration (Manual)
+
+**User Intent:**
+Verify that `POST /api/student/progress/sync` fetches live data from LeetCode and stores it correctly.
+
+**Prerequisites:**
+
+1. A student account exists in the `STUDENT` table.
+2. A corresponding `LEETCODE_ACCOUNT` row exists with:
+   - `leetcode_username` = a **real, public** LeetCode username (e.g., `alice_lc`).
+   - `is_verified = 1`.
+   - `last_synced_at` = `NULL` or more than 1 hour ago (to bypass the manual rate limit).
+3. The application is running and can reach `https://leetcode.com` (outbound HTTPS on port 443).
+
+**Test Steps:**
+
+1. **Login**
+    ```
+    POST /api/auth/login
+    Body: { "email": "alice@example.com", "password": "..." }
+    ```
+    Save the returned `token`.
+
+2. **Check pre-sync LeetCode status**
+    ```
+    GET /api/student/leetcode/status
+    Authorization: Bearer <token>
+    ```
+    Note the current `lastSyncedAt` and `lastSyncStatus`.
+
+3. **Trigger a manual sync**
+    ```
+    POST /api/student/progress/sync
+    Authorization: Bearer <token>
+    Body: (empty)
+    ```
+    **Expected 200 response fields to validate:**
+    - `easySolvedTotal`, `mediumSolvedTotal`, `hardSolvedTotal` — should match the numbers on the LeetCode profile page for that username.
+    - `currentStreak` — should reflect consecutive active days on LeetCode (check the profile's streak widget).
+    - `contestRating` — should match the contest rating displayed on the profile, or `0` if the user has never entered a contest.
+    - `problemsSolvedToday` — should be `0` if this is the first sync (no baseline), or the delta since yesterday's record.
+    - `syncedAt` — should be approximately `now()`.
+
+4. **Verify storage**
+    ```
+    GET /api/student/progress?size=1&sort=progressDate,desc
+    Authorization: Bearer <token>
+    ```
+    The most recent record should reflect the same totals returned in step 3.
+
+5. **Re-check LeetCode status**
+    ```
+    GET /api/student/leetcode/status
+    Authorization: Bearer <token>
+    ```
+    `lastSyncStatus` should now be `SUCCESS` and `lastSyncedAt` should be updated.
+
+**Testing Error Paths:**
+
+| Scenario | How to trigger | Expected response |
+|---|---|---|
+| Invalid LeetCode username | Set `leetcode_username` to a non-existent handle in DB | `500` with message containing the username |
+| Rate limit hit | Call `POST /api/student/progress/sync` twice within 1 hour | `429 Too Many Requests` |
+| Unverified account | Set `is_verified = 0` in DB | `400 Bad Request` |
+| LeetCode unreachable (network blocked) | Block outbound HTTPS or use a bad URL in tests | `500` with connectivity error message |
