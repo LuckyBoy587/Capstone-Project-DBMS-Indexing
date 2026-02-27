@@ -21,7 +21,11 @@ public class SyncSchedulerService {
 
     @Scheduled(cron = "${app.sync.nightly-cron:0 0 2 * * *}")
     public void runNightlySync() {
+        log.info("=== NIGHTLY SYNC STARTED ===");
+        
         List<LeetCodeAccount> verifiedAccounts = progressService.getVerifiedAccountsForScheduledSync();
+        log.info("Found {} verified LeetCode accounts to sync", verifiedAccounts.size());
+        
         int success = 0;
         int failed = 0;
         int skipped = 0;
@@ -29,20 +33,25 @@ public class SyncSchedulerService {
         for (LeetCodeAccount account : verifiedAccounts) {
             Student student = account.getStudent();
             if (student == null || student.getStudentId() == null) {
+                log.warn("Skipping account with null/invalid student reference. accountId={}", account.getAccountId());
                 skipped++;
                 continue;
             }
 
+            log.debug("Processing sync for studentId={}, username={}", student.getStudentId(), account.getLeetcodeUsername());
             try {
                 progressService.syncForStudent(student, true);
                 success++;
+                log.debug("Sync completed successfully for studentId={}, username={}", 
+                        student.getStudentId(), account.getLeetcodeUsername());
             } catch (Exception ex) {
                 failed++;
                 progressService.markSyncFailure(student.getStudentId(), ex.getMessage());
-                log.warn("Nightly sync failed for studentId={}: {}", student.getStudentId(), ex.getMessage());
+                log.error("Nightly sync failed for username='{}' (studentId={}): {}",
+                        account.getLeetcodeUsername(), student.getStudentId(), ex.getMessage(), ex);
             }
         }
 
-        log.info("Nightly sync completed: success={}, failure={}, skipped={}", success, failed, skipped);
+        log.info("=== NIGHTLY SYNC COMPLETED: success={}, failure={}, skipped={} ===", success, failed, skipped);
     }
 }
