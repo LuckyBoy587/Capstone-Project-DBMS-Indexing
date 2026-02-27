@@ -34,7 +34,7 @@ INSERT INTO LEETCODE_ACCOUNT (
   account_id, student_id, leetcode_username, profile_url, is_verified,
   total_solved_cache, last_synced_at, created_at
 ) VALUES
-  (1, 1, 'alice_codes', 'https://leetcode.com/u/alice_codes/', TRUE, 420, '2026-02-20 08:30:00', '2025-08-05 09:00:00'),
+  (1, 1, 'kowshi587', 'https://leetcode.com/u/kowshi587/', TRUE, 420, '2026-02-20 08:30:00', '2025-08-05 09:00:00'),
   (2, 2, 'brian_algo', 'https://leetcode.com/u/brian_algo/', TRUE, 245, '2026-02-20 08:45:00', '2025-08-05 09:05:00'),
   (3, 3, 'charu_dp', 'https://leetcode.com/u/charu_dp/', TRUE, 515, '2026-02-20 09:00:00', '2025-08-05 09:10:00');
 
