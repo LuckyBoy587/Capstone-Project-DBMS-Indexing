@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { loginUser } from '../api/auth';
 import './Login.css';
@@ -87,7 +87,8 @@ export default function Login() {
 
             {error && (
               <div className="alert alert-danger">
-                {error}
+                <AlertCircle size={20} className="alert-icon" />
+                <span>{error}</span>
               </div>
             )}
 

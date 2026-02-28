@@ -33,7 +33,7 @@ public class AuthService {
                 .orElseThrow(() -> new UnauthorizedException("Student with email " + request.email() + " not found or inactive"));
 
         if (!passwordMatches(request.password(), student.getPasswordHash())) {
-            throw new UnauthorizedException("Incorrect password");
+            throw new UnauthorizedException("Password is wrong");
         }
 
         String token = jwtService.generateToken(student.getEmail());
