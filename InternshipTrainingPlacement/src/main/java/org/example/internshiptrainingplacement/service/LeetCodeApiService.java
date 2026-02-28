@@ -23,14 +23,61 @@ public class LeetCodeApiService {
 
     private static final String GRAPHQL_URL = "https://leetcode.com/graphql";
 
-    private static final String QUERY =
-            "query getUserProfile($username: String!) { " +
-            "matchedUser(username: $username) { " +
-            "submissionCalendar " +
-            "submitStats { acSubmissionNum { difficulty count } } " +
-            "} " +
-            "userContestRanking(username: $username) { rating } " +
-            "}";
+    private static final String QUERY = """
+query getUserProfile($username: String!) {
+    allQuestionsCount {
+      difficulty
+      count
+    }
+    matchedUser(username: $username) {
+      contributions {
+        points
+      }
+      profile {
+        reputation
+        ranking
+      }
+      submissionCalendar
+      submitStats {
+        acSubmissionNum {
+          difficulty
+          count
+          submissions
+        }
+        totalSubmissionNum {
+          difficulty
+          count
+          submissions
+        }
+      }
+    }
+    recentSubmissionList(username: $username) {
+      title
+      titleSlug
+      timestamp
+      statusDisplay
+      lang
+      __typename
+    }
+    matchedUserStats: matchedUser(username: $username) {
+      submitStats: submitStatsGlobal {
+        acSubmissionNum {
+          difficulty
+          count
+          submissions
+          __typename
+        }
+        totalSubmissionNum {
+          difficulty
+          count
+          submissions
+          __typename
+        }
+        __typename
+      }
+    }
+  }
+""";
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -49,14 +96,16 @@ public class LeetCodeApiService {
         public final int hardSolvedTotal;
         public final int currentStreak;
         public final Integer contestRating;
+        public final int todaySubmissions;
 
         public LeetCodeStats(int easySolvedTotal, int mediumSolvedTotal, int hardSolvedTotal,
-                             int currentStreak, Integer contestRating) {
+                             int currentStreak, Integer contestRating, int todaySubmissions) {
             this.easySolvedTotal = easySolvedTotal;
             this.mediumSolvedTotal = mediumSolvedTotal;
             this.hardSolvedTotal = hardSolvedTotal;
             this.currentStreak = currentStreak;
             this.contestRating = contestRating;
+            this.todaySubmissions = todaySubmissions;
         }
     }
 
@@ -170,6 +219,11 @@ public class LeetCodeApiService {
             int streak = computeStreak(calendar);
             log.debug("Computed streak for user '{}': {}", username, streak);
 
+            // Parse today's submission count directly from the calendar
+            long todayEpoch = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
+            int todaySubmissions = calendar.getOrDefault(String.valueOf(todayEpoch), 0);
+            log.debug("Today submissions from calendar for user '{}': {}", username, todaySubmissions);
+
             // Parse contest rating (null for unrated users)
             Integer contestRating = 0;
             JsonNode contestRankingNode = data.path("userContestRanking");
@@ -180,10 +234,10 @@ public class LeetCodeApiService {
                 log.debug("userContestRanking missing/null for user '{}'. Defaulting rating to 0", username);
             }
 
-            log.debug("Fetched LeetCode stats for '{}': easy={}, medium={}, hard={}, streak={}, rating={}",
-                    username, easyTotal, mediumTotal, hardTotal, streak, contestRating);
+            log.debug("Fetched LeetCode stats for '{}': easy={}, medium={}, hard={}, streak={}, rating={}, todaySubmissions={}",
+                    username, easyTotal, mediumTotal, hardTotal, streak, contestRating, todaySubmissions);
 
-            return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, streak, contestRating);
+            return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, streak, contestRating, todaySubmissions);
 
         } catch (RuntimeException e) {
             log.error("Runtime error parsing LeetCode response for user '{}': {}", username, e.getMessage(), e);
