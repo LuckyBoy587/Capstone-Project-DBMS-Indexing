@@ -77,7 +77,7 @@ query getUserProfile($username: String!) {
       }
     }
   }
-            """;
+""";
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -96,14 +96,16 @@ query getUserProfile($username: String!) {
         public final int hardSolvedTotal;
         public final int currentStreak;
         public final Integer contestRating;
+        public final int todaySubmissions;
 
         public LeetCodeStats(int easySolvedTotal, int mediumSolvedTotal, int hardSolvedTotal,
-                             int currentStreak, Integer contestRating) {
+                             int currentStreak, Integer contestRating, int todaySubmissions) {
             this.easySolvedTotal = easySolvedTotal;
             this.mediumSolvedTotal = mediumSolvedTotal;
             this.hardSolvedTotal = hardSolvedTotal;
             this.currentStreak = currentStreak;
             this.contestRating = contestRating;
+            this.todaySubmissions = todaySubmissions;
         }
     }
 
@@ -217,6 +219,11 @@ query getUserProfile($username: String!) {
             int streak = computeStreak(calendar);
             log.debug("Computed streak for user '{}': {}", username, streak);
 
+            // Parse today's submission count directly from the calendar
+            long todayEpoch = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
+            int todaySubmissions = calendar.getOrDefault(String.valueOf(todayEpoch), 0);
+            log.debug("Today submissions from calendar for user '{}': {}", username, todaySubmissions);
+
             // Parse contest rating (null for unrated users)
             Integer contestRating = 0;
             JsonNode contestRankingNode = data.path("userContestRanking");
@@ -227,10 +234,10 @@ query getUserProfile($username: String!) {
                 log.debug("userContestRanking missing/null for user '{}'. Defaulting rating to 0", username);
             }
 
-            log.debug("Fetched LeetCode stats for '{}': easy={}, medium={}, hard={}, streak={}, rating={}",
-                    username, easyTotal, mediumTotal, hardTotal, streak, contestRating);
+            log.debug("Fetched LeetCode stats for '{}': easy={}, medium={}, hard={}, streak={}, rating={}, todaySubmissions={}",
+                    username, easyTotal, mediumTotal, hardTotal, streak, contestRating, todaySubmissions);
 
-            return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, streak, contestRating);
+            return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, streak, contestRating, todaySubmissions);
 
         } catch (RuntimeException e) {
             log.error("Runtime error parsing LeetCode response for user '{}': {}", username, e.getMessage(), e);

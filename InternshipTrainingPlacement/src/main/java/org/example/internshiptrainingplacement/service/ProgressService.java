@@ -96,19 +96,10 @@ public class ProgressService {
         log.info("LeetCode stats fetched successfully: easy={}, medium={}, hard={}, streak={}, rating={}",
                 stats.easySolvedTotal, stats.mediumSolvedTotal, stats.hardSolvedTotal, stats.currentStreak, stats.contestRating);
 
-        // problemsSolvedToday = new cumulative total minus yesterday's cumulative total
-        log.debug("Calculating problemsSolvedToday delta");
-        DailyCodingProgress yesterday = dailyCodingProgressRepository
-                .findByStudentStudentIdAndProgressDate(student.getStudentId(), today.minusDays(1))
-                .orElse(null);
-        int previousTotal = yesterday == null ? 0 :
-                safeInt(yesterday.getEasySolvedTotal()) +
-                safeInt(yesterday.getMediumSolvedTotal()) +
-                safeInt(yesterday.getHardSolvedTotal());
+        // problemsSolvedToday comes directly from the submission calendar for today's UTC date
         int currentTotal = stats.easySolvedTotal + stats.mediumSolvedTotal + stats.hardSolvedTotal;
-        int problemsSolvedToday = Math.max(0, currentTotal - previousTotal);
-        log.debug("Delta calculation: previousTotal={}, currentTotal={}, problemsSolvedToday={}",
-                previousTotal, currentTotal, problemsSolvedToday);
+        int problemsSolvedToday = stats.todaySubmissions;
+        log.debug("problemsSolvedToday from calendar: {}, currentTotal={}", problemsSolvedToday, currentTotal);
 
         log.debug("Setting progress fields");
         todayProgress.setEasySolvedTotal(stats.easySolvedTotal);
@@ -216,7 +207,4 @@ public class ProgressService {
         return progress;
     }
 
-    private int safeInt(Integer value) {
-        return value == null ? 0 : value;
-    }
 }
