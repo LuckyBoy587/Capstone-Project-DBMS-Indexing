@@ -19,6 +19,7 @@ import org.example.internshiptrainingplacement.exception.ResourceNotFoundExcepti
 import org.example.internshiptrainingplacement.exception.TooManyRequestsException;
 import org.example.internshiptrainingplacement.repository.DailyCodingProgressRepository;
 import org.example.internshiptrainingplacement.repository.LeetCodeAccountRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,9 @@ public class ProgressService {
 
     private static final Logger log = LoggerFactory.getLogger(ProgressService.class);
     private static final DateTimeFormatter NEXT_SYNC_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
+
+    @Value("${app.sync.disable-rate-limit:false}")
+    private boolean disableRateLimit;
 
     private final AuthenticatedStudentService authenticatedStudentService;
     private final LeetCodeAccountRepository leetCodeAccountRepository;
@@ -67,8 +71,12 @@ public class ProgressService {
                 account.getAccountId(), account.getLeetcodeUsername(), account.getIsVerified());
 
         if (!automated) {
-            log.debug("Enforcing manual rate limit for accountId={}", account.getAccountId());
-            enforceManualRateLimit(account);
+            if (disableRateLimit) {
+                log.warn("DEV FLAG: rate limit is disabled (app.sync.disable-rate-limit=true)");
+            } else {
+                log.debug("Enforcing manual rate limit for accountId={}", account.getAccountId());
+                enforceManualRateLimit(account);
+            }
             if (!Boolean.TRUE.equals(account.getIsVerified())) {
                 log.warn("LeetCode account not verified for studentId={}", student.getStudentId());
                 throw new BadRequestException("LeetCode account not yet verified");
