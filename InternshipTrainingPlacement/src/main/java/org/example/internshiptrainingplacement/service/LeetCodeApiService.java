@@ -23,14 +23,61 @@ public class LeetCodeApiService {
 
     private static final String GRAPHQL_URL = "https://leetcode.com/graphql";
 
-    private static final String QUERY =
-            "query getUserProfile($username: String!) { " +
-            "matchedUser(username: $username) { " +
-            "submissionCalendar " +
-            "submitStats { acSubmissionNum { difficulty count } } " +
-            "} " +
-            "userContestRanking(username: $username) { rating } " +
-            "}";
+    private static final String QUERY = """
+query getUserProfile($username: String!) {
+    allQuestionsCount {
+      difficulty
+      count
+    }
+    matchedUser(username: $username) {
+      contributions {
+        points
+      }
+      profile {
+        reputation
+        ranking
+      }
+      submissionCalendar
+      submitStats {
+        acSubmissionNum {
+          difficulty
+          count
+          submissions
+        }
+        totalSubmissionNum {
+          difficulty
+          count
+          submissions
+        }
+      }
+    }
+    recentSubmissionList(username: $username) {
+      title
+      titleSlug
+      timestamp
+      statusDisplay
+      lang
+      __typename
+    }
+    matchedUserStats: matchedUser(username: $username) {
+      submitStats: submitStatsGlobal {
+        acSubmissionNum {
+          difficulty
+          count
+          submissions
+          __typename
+        }
+        totalSubmissionNum {
+          difficulty
+          count
+          submissions
+          __typename
+        }
+        __typename
+      }
+    }
+  }
+            """;
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
