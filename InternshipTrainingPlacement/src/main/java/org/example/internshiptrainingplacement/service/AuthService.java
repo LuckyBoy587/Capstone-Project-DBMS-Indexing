@@ -16,12 +16,12 @@ public class AuthService {
 
     private final StudentRepository studentRepository;
     private final JwtService jwtService;
-    private final PasswordEncoder passwordEncoder;
+    // private final PasswordEncoder passwordEncoder;
 
     public AuthService(StudentRepository studentRepository, JwtService jwtService, PasswordEncoder passwordEncoder) {
         this.studentRepository = studentRepository;
         this.jwtService = jwtService;
-        this.passwordEncoder = passwordEncoder;
+        // this.passwordEncoder = passwordEncoder;
     }
 
     public AuthLoginResponse login(AuthLoginRequest request) {

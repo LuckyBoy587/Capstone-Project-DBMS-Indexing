@@ -18,7 +18,7 @@ INSERT INTO STUDENT (
   student_id, full_name, email, phone, college_roll_no, department,
   year_of_study, graduation_year, cgpa, password_hash, is_active, created_at, updated_at
 ) VALUES
-  (1, 'Alice Johnson', 'alice.johnson@example.com', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, '$2b$12$alice_hash_demo', TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (1, 'Alice Johnson', 'alice.johnson@example.com', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, 'alice123', TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
   (2, 'Brian Kumar', 'brian.kumar@example.com', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, '$2b$12$brian_hash_demo', TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
   (3, 'Charu Patel', 'charu.patel@example.com', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, '$2b$12$charu_hash_demo', TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00');
 
