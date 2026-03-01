@@ -193,6 +193,7 @@ public class ReadinessService {
                             student.getYearOfStudy(),
                             student.getGraduationYear(),
                             student.getCgpa(),
+                            student.getOnboardingStatus(),
                             score.getTotalScore(),
                             score.getComputedAt()
                     );

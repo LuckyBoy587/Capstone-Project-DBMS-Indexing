@@ -120,7 +120,8 @@ public class AuthService {
                 student.getDepartment(),
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
-                student.getCgpa()
+                student.getCgpa(),
+                student.getOnboardingStatus()
         );
     }
 
@@ -189,13 +190,15 @@ public class AuthService {
         student.setEmail(githubUser.getEmail());
         student.setGithubId(githubUser.getId());
         student.setAuthProvider("GITHUB");
+        student.setOnboardingStatus("GUEST");
         student.setPasswordHash(null);
         student.setIsActive(true);
-        student.setDepartment("UNSET");
-        student.setYearOfStudy(1);
-        student.setGraduationYear(0);
-        student.setCgpa(BigDecimal.ZERO);
-        student.setCollegeRollNo("GH-" + githubUser.getId());
+        // College fields left as null initially for progressive onboarding
+        student.setDepartment(null);
+        student.setYearOfStudy(null);
+        student.setGraduationYear(null);
+        student.setCgpa(null);
+        student.setCollegeRollNo(null);
         return studentRepository.save(student);
     }
 

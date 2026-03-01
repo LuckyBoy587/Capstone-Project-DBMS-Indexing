@@ -33,6 +33,7 @@ public class StudentService {
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
                 student.getCgpa(),
+                student.getOnboardingStatus(),
                 account != null ? account.getLeetcodeUsername() : null,
                 account != null ? account.getProfileUrl() : null,
                 account != null ? account.getIsVerified() : null,

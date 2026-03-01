@@ -11,6 +11,7 @@ public record RecruiterStudentResponse(
         Integer yearOfStudy,
         Integer graduationYear,
         BigDecimal cgpa,
+        String onboardingStatus,
         BigDecimal latestTotalScore,
         LocalDateTime lastComputedAt
 ) {

@@ -9,6 +9,7 @@ public record StudentBasicDto(
         String department,
         Integer yearOfStudy,
         Integer graduationYear,
-        BigDecimal cgpa
+        BigDecimal cgpa,
+        String onboardingStatus
 ) {
 }

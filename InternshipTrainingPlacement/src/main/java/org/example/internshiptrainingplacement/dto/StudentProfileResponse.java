@@ -13,6 +13,7 @@ public record StudentProfileResponse(
         Integer yearOfStudy,
         Integer graduationYear,
         BigDecimal cgpa,
+        String onboardingStatus,
         String codingUsername,
         String profileUrl,
         Boolean accountVerified,
