@@ -46,8 +46,14 @@ public class Student {
     @Column(name = "cgpa", nullable = false, precision = 4, scale = 2)
     private BigDecimal cgpa;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
+    @Column(name = "password_hash", length = 255)
     private String passwordHash;
+
+    @Column(name = "github_id", unique = true, length = 50)
+    private String githubId;
+
+    @Column(name = "auth_provider", nullable = false, length = 20)
+    private String authProvider = "LOCAL";
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive;

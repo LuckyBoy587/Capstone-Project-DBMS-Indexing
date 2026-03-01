@@ -20,7 +20,18 @@ Authenticate to access the platform and receive a JWT token for subsequent reque
     - **STORED:** None (Login audit logs usually, but essentially stateless).
     **End Result:** Returns a `token` (JWT) and basic student details (`StudentBasicDto`). The client must store this token.
 
-2. **METHOD:** `GET /api/student/profile`
+2. **METHOD:** `GET /api/auth/github/callback?code=...`
+    **Purpose:** Complete GitHub OAuth login and obtain the same JWT response format as regular login.
+    **Auth:** None (Public)
+    **Data:**
+    - **READ:** OAuth `code`, GitHub profile (`/user`), and primary email (`/user/emails` when needed).
+    - **COMPUTED:** Access token exchange with GitHub, account resolution/linking.
+    - **STORED:**
+      - Links existing local student by email (`github_id`, `auth_provider='GITHUB'`) when matched.
+      - Creates a new student record when no match exists.
+    **End Result:** Returns a `token` (JWT) and basic student details (`StudentBasicDto`).
+
+3. **METHOD:** `GET /api/student/profile`
     **Purpose:** Retrieve full profile details to display on the dashboard.
     **Auth:** Bearer Token (Student)
     **Data:**

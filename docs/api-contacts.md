@@ -7,6 +7,7 @@
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST   | `/login` | Login endpoint to authenticate users with email and password |
+| GET    | `/github/callback?code=...` | GitHub OAuth callback endpoint that returns JWT + student summary |
 
 ### Demo Login Credentials
 
