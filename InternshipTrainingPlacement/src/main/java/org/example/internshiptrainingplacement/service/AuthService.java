@@ -31,10 +31,10 @@ public class AuthService {
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${spring.security.oauth2.client.registration.github.client-id}")
+    @Value("${spring.security.oauth2.client.registration.github.client-id:}")
     private String githubClientId;
 
-    @Value("${spring.security.oauth2.client.registration.github.client-secret}")
+    @Value("${spring.security.oauth2.client.registration.github.client-secret:}")
     private String githubClientSecret;
 
     public AuthService(StudentRepository studentRepository, JwtService jwtService, PasswordEncoder passwordEncoder) {
@@ -62,6 +62,10 @@ public class AuthService {
     public AuthLoginResponse loginWithGithub(String code) {
         if (isBlank(code)) {
             throw new BadRequestException("GitHub authorization code is required");
+        }
+
+        if (isBlank(githubClientId) || isBlank(githubClientSecret)) {
+            throw new UnauthorizedException("GitHub OAuth is not configured on the server");
         }
 
         String accessToken = exchangeGithubCodeForToken(code);
