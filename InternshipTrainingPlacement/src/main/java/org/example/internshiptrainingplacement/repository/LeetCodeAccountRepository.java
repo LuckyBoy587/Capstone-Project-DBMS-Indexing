@@ -9,5 +9,5 @@ public interface LeetCodeAccountRepository extends JpaRepository<LeetCodeAccount
 
     Optional<LeetCodeAccount> findByStudentStudentId(Long studentId);
 
-    List<LeetCodeAccount> findByIsVerifiedTrue();
+    Optional<LeetCodeAccount> findByLeetcodeUsername(String username);
 }

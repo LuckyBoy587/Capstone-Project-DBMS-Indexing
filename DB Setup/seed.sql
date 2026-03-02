@@ -11,16 +11,27 @@ TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
 TRUNCATE TABLE LEETCODE_ACCOUNT;
 TRUNCATE TABLE COMPANY;
+TRUNCATE TABLE STUDENT_LOCAL_AUTH;
+TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT INTO STUDENT (
-  student_id, full_name, email, phone, college_roll_no, department,
-  year_of_study, graduation_year, cgpa, password_hash, is_active, created_at, updated_at
+  student_id, full_name, email, onboarding_status, phone, college_roll_no, department,
+  year_of_study, graduation_year, cgpa, is_active, created_at, updated_at
 ) VALUES
-  (1, 'Alice Johnson', 'alice.johnson@example.com', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, 'alice123', TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
-  (2, 'Brian Kumar', 'brian.kumar@example.com', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, '$2b$12$brian_hash_demo', TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
-  (3, 'Charu Patel', 'charu.patel@example.com', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, '$2b$12$charu_hash_demo', TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00');
+  (1, 'Alice Johnson', 'alice.johnson@example.com', 'COMPLETED', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (2, 'Brian Kumar', 'brian.kumar@example.com', 'COMPLETED', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
+  (3, 'Charu Patel', 'charu.patel@example.com', 'COMPLETED', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
+  (4, 'Github User', 'gh.user@personal.com', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
+
+INSERT INTO STUDENT_LOCAL_AUTH (student_id, email, password_hash) VALUES
+  (1, 'alice.j@college.edu', 'demo123'),
+  (2, 'brian.k@college.edu', '$2b$12$brian_hash_demo'),
+  (3, 'charu.p@college.edu', '$2b$12$charu_hash_demo');
+
+INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) VALUES
+  (4, 'gh_12345', 'ghuser_demo', 'gh.user@personal.com');
 
 INSERT INTO COMPANY (
   company_id, company_name, industry, website_url, min_cgpa_required,
@@ -31,12 +42,12 @@ INSERT INTO COMPANY (
   (3, 'CloudOrbit Systems', 'SaaS', 'https://cloudorbit.example.com', 8.00, 80.00, 'System Design,Operating Systems,Graphs', 'jobs@cloudorbit.example.com', '2026-01-12 10:00:00');
 
 INSERT INTO LEETCODE_ACCOUNT (
-  account_id, student_id, leetcode_username, profile_url, is_verified,
+  account_id, student_id, leetcode_username, is_verified,
   total_solved_cache, last_synced_at, created_at
 ) VALUES
-  (1, 1, 'kowshi587', 'https://leetcode.com/u/kowshi587/', TRUE, 420, '2026-02-20 08:30:00', '2025-08-05 09:00:00'),
-  (2, 2, 'brian_algo', 'https://leetcode.com/u/brian_algo/', TRUE, 245, '2026-02-20 08:45:00', '2025-08-05 09:05:00'),
-  (3, 3, 'charu_dp', 'https://leetcode.com/u/charu_dp/', TRUE, 515, '2026-02-20 09:00:00', '2025-08-05 09:10:00');
+  (1, 1, 'alice', TRUE, 420, '2026-02-20 08:30:00', '2025-08-05 09:00:00'),
+  (2, 2, 'brian_algo', TRUE, 245, '2026-02-20 08:45:00', '2025-08-05 09:05:00'),
+  (3, 3, 'charu_dp', TRUE, 515, '2026-02-20 09:00:00', '2025-08-05 09:10:00');
 
 INSERT INTO DAILY_CODING_PROGRESS (
   progress_id, account_id, student_id, progress_date, problems_solved_today,

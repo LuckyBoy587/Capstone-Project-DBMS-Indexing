@@ -20,12 +20,151 @@ Authenticate to access the platform and receive a JWT token for subsequent reque
     - **STORED:** None (Login audit logs usually, but essentially stateless).
     **End Result:** Returns a `token` (JWT) and basic student details (`StudentBasicDto`). The client must store this token.
 
-2. **METHOD:** `GET /api/student/profile`
+2. **METHOD:** `GET /api/auth/github/callback?code=...`
+    **Purpose:** Complete GitHub OAuth login and obtain the same JWT response format as regular login.
+    **Auth:** None (Public)
+    **Data:**
+    - **READ:** OAuth `code`, GitHub profile (`/user`), and primary email (`/user/emails` when needed).
+    - **COMPUTED:** Access token exchange with GitHub, account resolution/linking.
+    - **STORED:**
+      - Links existing local student by email (`github_id`, `auth_provider='GITHUB'`) when matched.
+      - Creates a new student record when no match exists.
+    **End Result:** Returns a `token` (JWT) and basic student details (`StudentBasicDto`).
+
+3. **METHOD:** `GET /api/student/profile`
     **Purpose:** Retrieve full profile details to display on the dashboard.
     **Auth:** Bearer Token (Student)
     **Data:**
     - **READ:** Student entity, associated LeetCode account status.
     **End Result:** Displays name, department, CGPA, and coding platform connection status.
+
+---
+
+## Flow 1b: GitHub OAuth Login (Frontend Integration)
+
+**User Intent:**
+Authenticate via GitHub without entering email/password; auto-link to existing account or create new student record.
+
+**Frontend Setup (React Example):**
+
+```javascript
+// 1. Store your GitHub OAuth App credentials (from github.com/settings/developers)
+const GITHUB_CLIENT_ID = "your_client_id";
+const BACKEND_URL = "http://localhost:8080";
+const REDIRECT_URI = `${BACKEND_URL}/api/auth/github/callback`;
+
+// 2. "Login with GitHub" button click handler
+function handleGitHubLogin() {
+  const githubAuthURL = new URL("https://github.com/login/oauth/authorize");
+  githubAuthURL.searchParams.append("client_id", GITHUB_CLIENT_ID);
+  githubAuthURL.searchParams.append("scope", "read:user,user:email");
+  githubAuthURL.searchParams.append("redirect_uri", REDIRECT_URI);
+  window.location.href = githubAuthURL.toString();
+}
+```
+
+**OAuth Callback Flow:**
+
+1. **User clicks "Login with GitHub"** → redirects to GitHub authorize URL.
+2. **GitHub prompts user to approve access** (read:user, user:email).
+3. **GitHub redirects to backend callback** → `GET /api/auth/github/callback?code=xyz123`
+4. **Backend exchanges code for token** → exchanges with GitHub, fetches profile, links/creates student, returns JWT.
+5. **Frontend receives response** (JSON with `token` + `student`).
+
+**Handle Backend Callback & Store Token (React):**
+
+```javascript
+// Callback redirect handler (runs after GitHub redirects back to backend)
+// Backend automatically redirects to your app after returning JWT
+// Or create a callback component that extracts code and calls backend directly:
+
+async function handleGitHubCallback() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+
+  if (!code) {
+    console.error("No authorization code from GitHub");
+    return;
+  }
+
+  try {
+    // Call backend to exchange code for JWT
+    const response = await fetch(
+      `${BACKEND_URL}/api/auth/github/callback?code=${code}`,
+      { method: "GET" }
+    );
+
+    if (!response.ok) {
+      throw new Error(`GitHub login failed: ${response.statusText}`);
+    }
+
+    const { token, student } = await response.json();
+
+    // Store token in localStorage (or secure httpOnly cookie if backend supports)
+    localStorage.setItem("authToken", token);
+    localStorage.setItem("student", JSON.stringify(student));
+
+    // Redirect to dashboard
+    window.location.href = "/dashboard";
+  } catch (error) {
+    console.error("Error during GitHub login:", error);
+    // Show error message to user
+  }
+}
+
+// Call this in useEffect when callback component mounts
+useEffect(() => {
+  handleGitHubCallback();
+}, []);
+```
+
+**Use JWT in Subsequent Requests:**
+
+```javascript
+// Helper to add auth header
+function getAuthHeaders() {
+  const token = localStorage.getItem("authToken");
+  return {
+    "Authorization": `Bearer ${token}`,
+    "Content-Type": "application/json"
+  };
+}
+
+// Example: Fetch student profile
+async function fetchStudentProfile() {
+  const response = await fetch(
+    `${BACKEND_URL}/api/student/profile`,
+    { headers: getAuthHeaders() }
+  );
+  return response.json();
+}
+```
+
+**Response Format (Same as `/api/auth/login`):**
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "student": {
+    "studentId": 1,
+    "fullName": "Alice Johnson",
+    "email": "alice.johnson@example.com",
+    "department": "Computer Science",
+    "yearOfStudy": 3,
+    "graduationYear": 2025,
+    "cgpa": 3.85
+  }
+}
+```
+
+**Error Handling:**
+
+| Scenario | HTTP Status | Response | Frontend Action |
+|----------|-------------|----------|-----------------|
+| Missing code param | 400 | `{ "error": "GitHub authorization code is required" }` | Show error: "Please try again" |
+| Invalid/expired code | 401 | `{ "error": "GitHub OAuth failed: invalid or expired code" }` | Redirect to login, retry GitHub auth |
+| No usable email on GitHub | 400 | `{ "error": "No primary email found on GitHub account" }` | Show error: "Set primary email on GitHub" |
+| Backend GitHub creds missing | 401 | `{ "error": "GitHub OAuth is not configured on the server" }` | Contact admin; show degraded message |
 
 ---
 
@@ -174,25 +313,31 @@ Verify that `POST /api/student/progress/sync` fetches live data from LeetCode an
 **Test Steps:**
 
 1. **Login**
+
     ```
     POST /api/auth/login
     Body: { "email": "alice@example.com", "password": "..." }
     ```
+
     Save the returned `token`.
 
 2. **Check pre-sync LeetCode status**
+
     ```
     GET /api/student/leetcode/status
     Authorization: Bearer <token>
     ```
+
     Note the current `lastSyncedAt` and `lastSyncStatus`.
 
 3. **Trigger a manual sync**
+
     ```
     POST /api/student/progress/sync
     Authorization: Bearer <token>
     Body: (empty)
     ```
+
     **Expected 200 response fields to validate:**
     - `easySolvedTotal`, `mediumSolvedTotal`, `hardSolvedTotal` — should match the numbers on the LeetCode profile page for that username.
     - `currentStreak` — should reflect consecutive active days on LeetCode (check the profile's streak widget).
@@ -201,17 +346,21 @@ Verify that `POST /api/student/progress/sync` fetches live data from LeetCode an
     - `syncedAt` — should be approximately `now()`.
 
 4. **Verify storage**
+
     ```
     GET /api/student/progress?size=1&sort=progressDate,desc
     Authorization: Bearer <token>
     ```
+
     The most recent record should reflect the same totals returned in step 3.
 
 5. **Re-check LeetCode status**
+
     ```
     GET /api/student/leetcode/status
     Authorization: Bearer <token>
     ```
+
     `lastSyncStatus` should now be `SUCCESS` and `lastSyncedAt` should be updated.
 
 **Testing Error Paths:**

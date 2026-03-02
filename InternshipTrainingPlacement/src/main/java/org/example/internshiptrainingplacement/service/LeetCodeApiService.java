@@ -23,58 +23,28 @@ public class LeetCodeApiService {
 
     private static final String GRAPHQL_URL = "https://leetcode.com/graphql";
 
+    private static final String GITHUB_URL_QUERY = """
+query getUserProfile($username: String!) {
+    matchedUser(username: $username) {
+        username
+        githubUrl
+    }
+}
+""";
+
     private static final String QUERY = """
 query getUserProfile($username: String!) {
-    allQuestionsCount {
-      difficulty
-      count
-    }
     matchedUser(username: $username) {
-      contributions {
-        points
-      }
-      profile {
-        reputation
-        ranking
-      }
       submissionCalendar
       submitStats {
         acSubmissionNum {
           difficulty
           count
-          submissions
-        }
-        totalSubmissionNum {
-          difficulty
-          count
-          submissions
         }
       }
     }
-    recentSubmissionList(username: $username) {
-      title
-      titleSlug
-      timestamp
-      statusDisplay
-      lang
-      __typename
-    }
-    matchedUserStats: matchedUser(username: $username) {
-      submitStats: submitStatsGlobal {
-        acSubmissionNum {
-          difficulty
-          count
-          submissions
-          __typename
-        }
-        totalSubmissionNum {
-          difficulty
-          count
-          submissions
-          __typename
-        }
-        __typename
-      }
+    userContestRanking(username: $username) {
+      rating
     }
   }
 """;
@@ -276,5 +246,45 @@ query getUserProfile($username: String!) {
             }
         }
         return streak;
+    }
+
+    /**
+     * Fetches the GitHub URL associated with a LeetCode username.
+     *
+     * @param username the LeetCode username
+     * @return the GitHub URL, or null if not linked
+     */
+    public String fetchLeetCodeGithubUrl(String username) {
+        log.info("Fetching LeetCode linked GitHub URL for username: {}", username);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("Referer", "https://leetcode.com");
+        headers.set("Origin", "https://leetcode.com");
+        headers.set("User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+
+        Map<String, Object> body = Map.of(
+                "query", GITHUB_URL_QUERY,
+                "variables", Map.of("username", username)
+        );
+
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+
+        try {
+            ResponseEntity<String> response = restTemplate.exchange(GRAPHQL_URL, HttpMethod.POST, request, String.class);
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                JsonNode root = objectMapper.readTree(response.getBody());
+                if (root.has("errors")) {
+                    return null;
+                }
+                JsonNode githubUrlNode = root.path("data").path("matchedUser").path("githubUrl");
+                return githubUrlNode.isMissingNode() || githubUrlNode.isNull() ? null : githubUrlNode.asText();
+            }
+        } catch (Exception e) {
+            log.error("Failed to fetch LeetCode GitHub URL for user '{}': {}", username, e.getMessage());
+        }
+        return null;
     }
 }

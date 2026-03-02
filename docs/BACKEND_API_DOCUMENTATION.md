@@ -39,7 +39,7 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 | **Framework** | Spring Boot | 3.3.8 |
 | **Java Version** | Java | 17 |
 | **Database** | MySQL | Latest (via mysql-connector-j) |
-| **Authentication** | JWT (JSON Web Tokens) | JJWT 0.12.6 |
+| **Authentication** | JWT + GitHub OAuth2 (callback exchange) | JJWT 0.12.6 + Spring Security OAuth2 Client |
 | **Password Encoding** | BCrypt | Built-in Spring Security |
 | **ORM** | Hibernate JPA | Spring Data JPA |
 | **Validation** | Jakarta Bean Validation | Spring Validation |
@@ -52,6 +52,7 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 - `spring-boot-starter-web`: REST API support
 - `spring-boot-starter-data-jpa`: Database ORM
 - `spring-boot-starter-security`: Authentication & Authorization
+- `spring-boot-starter-oauth2-client`: GitHub OAuth2 client configuration
 - `jjwt-*`: JWT token generation and parsing
 - `lombok`: Code generation (reduces boilerplate)
 
@@ -62,11 +63,11 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 ```
 src/main/java/org/example/internshiptrainingplacement/
 ├── controller/           # REST API endpoints
-│   ├── AuthController.java           # Login endpoint
+│   ├── AuthController.java           # Login + GitHub callback endpoints
 │   ├── StudentController.java        # Student-specific endpoints (15 routes)
 │   └── RecruiterController.java      # Recruiter-specific endpoints (2 routes)
 ├── service/              # Business logic
-│   ├── AuthService.java              # Login & JWT token generation
+│   ├── AuthService.java              # Login + GitHub OAuth exchange + JWT token generation
 │   ├── AuthenticatedStudentService.java
 │   ├── AuthenticatedRecruiterService.java
 │   ├── StudentService.java           # Student profile management
@@ -94,6 +95,7 @@ src/main/java/org/example/internshiptrainingplacement/
 │   └── ApplicationStatus.java        # Enum: APPLIED, SHORTLISTED, INTERVIEWED, SELECTED, REJECTED
 ├── dto/                  # Data Transfer Objects (API request/response)
 │   ├── Auth*             # Login request/response
+│   ├── auth/GithubUserInfo.java      # GitHub profile DTO
 │   ├── Student*          # Student profile & progress DTOs
 │   ├── Application*      # Application request/response
 │   ├── Readiness*        # Readiness score responses
@@ -183,6 +185,43 @@ src/main/java/org/example/internshiptrainingplacement/
 - **200 OK**: Login successful
 - **400 Bad Request**: Invalid email format or missing fields
 - **401 Unauthorized**: Invalid email or password
+
+**Auth Required**: No
+
+---
+
+#### GET `/api/auth/github/callback?code=...`
+
+**Description**: Exchange GitHub OAuth authorization code for a GitHub access token, fetch GitHub profile/email, link or create the student account, and return the same JWT response shape as regular login.
+
+**Query Parameters**:
+
+| Param | Type | Required | Notes |
+|-------|------|----------|-------|
+| code | string | Yes | OAuth authorization code returned by GitHub |
+
+**Response** (200 OK):
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "student": {
+    "studentId": 1,
+    "fullName": "Alice Johnson",
+    "email": "alice.johnson@example.com",
+    "department": "Computer Science",
+    "yearOfStudy": 3,
+    "graduationYear": 2025,
+    "cgpa": 3.85
+  }
+}
+```
+
+**Status Codes**:
+
+- **200 OK**: GitHub login successful
+- **400 Bad Request**: Missing code or no usable email on GitHub account
+- **401 Unauthorized**: Invalid/expired GitHub code
 
 **Auth Required**: No
 
@@ -824,13 +863,15 @@ src/main/java/org/example/internshiptrainingplacement/
 | `student_id` | BIGINT | PK, AUTO_INCREMENT | Unique identifier |
 | `full_name` | VARCHAR(100) | NOT NULL | Student's full name |
 | `email` | VARCHAR(150) | NOT NULL, UNIQUE | Email for login |
+| `github_id` | VARCHAR(50) | UNIQUE, NULL | GitHub account ID for OAuth-linked users |
+| `auth_provider` | VARCHAR(20) | NOT NULL, DEFAULT 'LOCAL' | Login method: `LOCAL` or `GITHUB` |
 | `phone` | VARCHAR(15) | - | Contact number |
 | `college_roll_no` | VARCHAR(20) | NOT NULL, UNIQUE | College registration number |
 | `department` | VARCHAR(60) | NOT NULL | Academic department |
 | `year_of_study` | INT | NOT NULL | Current year (1-4) |
 | `graduation_year` | INT | NOT NULL | Expected graduation year |
 | `cgpa` | DECIMAL(4,2) | NOT NULL | Academic GPA (0-4.00) |
-| `password_hash` | VARCHAR(255) | NOT NULL | BCrypt hashed password |
+| `password_hash` | VARCHAR(255) | NULL | Password hash for LOCAL accounts; NULL for GitHub-only accounts |
 | `is_active` | BOOLEAN | NOT NULL | Account status |
 | `created_at` | DATETIME | DEFAULT NOW() | Record creation timestamp |
 | `updated_at` | DATETIME | DEFAULT NOW() | Last update timestamp |
@@ -952,9 +993,9 @@ src/main/java/org/example/internshiptrainingplacement/
 
 **How it works**:
 
-1. Student logs in via `POST /api/auth/login` with email and password
-2. Backend verifies credentials against the Student table
-3. Backend generates a JWT token with the student ID as subject
+1. Student authenticates via either `POST /api/auth/login` (email/password) or `GET /api/auth/github/callback` (OAuth code)
+2. Backend validates credentials/code and resolves a student account (including LOCAL↔GITHUB linking by email)
+3. Backend generates a JWT token
 4. Token is returned to frontend and stored (localStorage, sessionStorage, or cookie)
 5. Frontend includes token in `Authorization: Bearer <token>` header for subsequent requests
 6. JwtAuthenticationFilter validates token on each request
@@ -971,8 +1012,20 @@ src/main/java/org/example/internshiptrainingplacement/
 | Endpoint | Role Required | Protected |
 |----------|---------------|-----------|
 | POST `/api/auth/login` | - | No (public) |
+| GET `/api/auth/github/callback` | - | No (public) |
 | GET/POST `/api/student/**` | STUDENT | Yes |
 | GET/PATCH `/api/recruiter/**` | RECRUITER | Yes |
+
+### GitHub OAuth2 Configuration
+
+Set these values in `application.properties` (using environment variables):
+
+```properties
+spring.security.oauth2.client.registration.github.client-id=${GITHUB_CLIENT_ID}
+spring.security.oauth2.client.registration.github.client-secret=${GITHUB_CLIENT_SECRET}
+spring.security.oauth2.client.registration.github.scope=read:user,user:email
+spring.security.oauth2.client.registration.github.redirect-uri={baseUrl}/api/auth/github/callback
+```
 
 ### Password Security
 
