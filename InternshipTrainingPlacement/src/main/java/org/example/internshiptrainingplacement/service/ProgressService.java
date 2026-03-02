@@ -147,8 +147,9 @@ public class ProgressService {
         // Fetch real stats from LeetCode
         log.info("Fetching stats from LeetCode for username={}", account.getLeetcodeUsername());
         LeetCodeApiService.LeetCodeStats stats = leetCodeApiService.fetchUserStats(account.getLeetcodeUsername());
-        log.info("LeetCode stats fetched successfully: easy={}, medium={}, hard={}, streak={}, rating={}",
-                stats.easySolvedTotal, stats.mediumSolvedTotal, stats.hardSolvedTotal, stats.currentStreak, stats.contestRating);
+        log.info("LeetCode stats fetched successfully: easy={}, medium={}, hard={}, streak={}, maxStreak={}, rating={}, accRate={}",
+                stats.easySolvedTotal, stats.mediumSolvedTotal, stats.hardSolvedTotal, stats.currentStreak, stats.longestStreak, stats.contestRating,
+                (double)stats.totalAcceptedSubmissions / Math.max(1, stats.totalSubmissions));
 
         // problemsSolvedToday comes directly from the submission calendar for today's UTC date
         int currentTotal = stats.easySolvedTotal + stats.mediumSolvedTotal + stats.hardSolvedTotal;
@@ -159,8 +160,16 @@ public class ProgressService {
         todayProgress.setEasySolvedTotal(stats.easySolvedTotal);
         todayProgress.setMediumSolvedTotal(stats.mediumSolvedTotal);
         todayProgress.setHardSolvedTotal(stats.hardSolvedTotal);
+        todayProgress.setTotalAcceptedSubmissions(stats.totalAcceptedSubmissions);
+        todayProgress.setTotalSubmissions(stats.totalSubmissions);
         todayProgress.setProblemsSolvedToday(problemsSolvedToday);
         todayProgress.setCurrentStreak(stats.currentStreak);
+        todayProgress.setLongestStreak(stats.longestStreak);
+        todayProgress.setActiveDays365(stats.activeDays365);
+        todayProgress.setActiveDays30(stats.activeDays30);
+        todayProgress.setEasyBeatsPercentage(stats.easyBeats);
+        todayProgress.setMediumBeatsPercentage(stats.mediumBeats);
+        todayProgress.setHardBeatsPercentage(stats.hardBeats);
         todayProgress.setContestRating(stats.contestRating);
 
         log.debug("Saving DailyCodingProgress record");

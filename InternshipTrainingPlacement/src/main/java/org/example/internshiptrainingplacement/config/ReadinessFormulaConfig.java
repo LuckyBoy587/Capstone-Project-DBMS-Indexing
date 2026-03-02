@@ -19,41 +19,50 @@ public class ReadinessFormulaConfig {
     }
 
     public static class Weight {
-        private double dsa = 0.40;
-        private double consistency = 0.25;
-        private double academic = 0.20;
-        private double skill = 0.15;
+        private double pss = 40.0;
+        private double dbs = 15.0;
+        private double css = 25.0;
+        private double ses = 10.0;
+        private double vs = 10.0;
 
-        public double getDsa() {
-            return dsa;
+        public double getPss() {
+            return pss;
         }
 
-        public void setDsa(double dsa) {
-            this.dsa = dsa;
+        public void setPss(double pss) {
+            this.pss = pss;
         }
 
-        public double getConsistency() {
-            return consistency;
+        public double getDbs() {
+            return dbs;
         }
 
-        public void setConsistency(double consistency) {
-            this.consistency = consistency;
+        public void setDbs(double dbs) {
+            this.dbs = dbs;
         }
 
-        public double getAcademic() {
-            return academic;
+        public double getCss() {
+            return css;
         }
 
-        public void setAcademic(double academic) {
-            this.academic = academic;
+        public void setCss(double css) {
+            this.css = css;
         }
 
-        public double getSkill() {
-            return skill;
+        public double getSes() {
+            return ses;
         }
 
-        public void setSkill(double skill) {
-            this.skill = skill;
+        public void setSes(double ses) {
+            this.ses = ses;
+        }
+
+        public double getVs() {
+            return vs;
+        }
+
+        public void setVs(double vs) {
+            this.vs = vs;
         }
     }
 

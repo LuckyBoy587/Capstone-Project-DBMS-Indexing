@@ -12,6 +12,8 @@ export const syncProgress = () => api.post('/student/progress/sync');
 // ─── LeetCode ──────────────────────────────────────────
 export const getLeetCodeStatus = () => api.get('/student/leetcode/status');
 
+export const linkLeetCode = (username) => api.post('/student/leetcode', { username });
+
 // ─── Readiness ─────────────────────────────────────────
 export const computeReadiness = () => api.post('/student/readiness/compute');
 export const getLatestReadiness = () => api.get('/student/readiness/latest');

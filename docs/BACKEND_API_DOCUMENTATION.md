@@ -14,11 +14,12 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 
 - **Student Skill Tracking**: Students manage and document their technical skills
 - **LeetCode Integration**: Automatic syncing of coding progress from LeetCode
-- **Readiness Score Calculation**: A weighted formula that computes placement readiness based on:
-  - DSA (Data Structures & Algorithms) proficiency (40%)
-  - Consistency in coding practice (25%)
-  - Academic performance (CGPA) (20%)
-  - Technical skills (15%)
+- **Readiness Score Calculation**: The **Placement Readiness Index (PRI v1.3)** formula computes placement readiness based on:
+  - **Problem Solving Score (PSS)** (40%): Weighted difficulty (Hard=7x, Medium=3x, Easy=1x)
+  - **Consistency Score (CSS)** (25%): Annual/Monthly activity + Max Streak
+  - **Difficulty Balance Score (DBS)** (15%): Reward for balanced problem mix (DTI)
+  - **Submission Efficiency Score (SES)** (10%): Code quality (Acceptance Rate)
+  - **Volume Score (VS)** (10%): Raw breadth of problem exposure
 - **Company Applications**: Students apply for internships, recruiters manage applications
 - **Recruiter Dashboard**: Recruiters can filter and view qualified students
 - **Automated Sync**: Nightly automatic syncing of student progress
@@ -1189,11 +1190,12 @@ app.jwt.secret=replace-with-a-very-long-random-secret-key-minimum-32-chars
 app.jwt.expiration-ms=86400000  # 24 hours
 
 # Readiness Score Weights
-readiness.weight.dsa=0.40
-readiness.weight.consistency=0.25
-readiness.weight.academic=0.20
-readiness.weight.skill=0.15
-readiness.formula.version=v1.2
+readiness.weight.pss=40.0
+readiness.weight.dbs=15.0
+readiness.weight.css=25.0
+readiness.weight.ses=10.0
+readiness.weight.vs=10.0
+readiness.formula.version=v1.3 (PRI)
 
 # Scheduled Sync
 app.sync.nightly-cron=0 0 2 * * *  # 2:00 AM daily
@@ -1245,13 +1247,14 @@ spring.application.name=skill-progress-platform
 
 #### 4. **Readiness Score System**
 
-- Compute readiness based on 4 components:
-  - **DSA Score** (40%): Based on problems solved and difficulty levels
-  - **Consistency Score** (25%): Based on practice streak
-  - **Academic Score** (20%): Based on CGPA
-  - **Skill Score** (15%): Based on verified technical skills
+- Compute readiness using the **Placement Readiness Index (PRI v1.3)**:
+  - **PSS** (40%): Problem Solving Score (Weighted Difficulty)
+  - **CSS** (25%): Consistency Score (Annual/Monthly Activity + Max Streak)
+  - **DBS** (15%): Difficulty Balance Score (Difficulty Tilt Index)
+  - **SES** (10%): Submission Efficiency Score (Acceptance Rate)
+  - **VS** (10%): Volume Score (Total Problems Solved)
 - Store readiness history for trend tracking
-- Retrieve detailed breakdown with input calculations
+- Retrieve detailed breakdown with input calculations (PSS, DBS, CSS, SES, VS)
 - View historical scores with optional date filtering
 
 #### 5. **Internship Applications**

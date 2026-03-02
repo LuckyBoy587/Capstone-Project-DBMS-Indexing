@@ -48,8 +48,32 @@ public class DailyCodingProgress {
     @Column(name = "hard_solved_total", nullable = false)
     private Integer hardSolvedTotal;
 
+    @Column(name = "total_accepted_submissions")
+    private Integer totalAcceptedSubmissions;
+
+    @Column(name = "total_submissions")
+    private Integer totalSubmissions;
+
     @Column(name = "current_streak", nullable = false)
     private Integer currentStreak;
+
+    @Column(name = "longest_streak")
+    private Integer longestStreak;
+
+    @Column(name = "active_days_365")
+    private Integer activeDays365;
+
+    @Column(name = "active_days_30")
+    private Integer activeDays30;
+
+    @Column(name = "easy_beats_percentage")
+    private Double easyBeatsPercentage;
+
+    @Column(name = "medium_beats_percentage")
+    private Double mediumBeatsPercentage;
+
+    @Column(name = "hard_beats_percentage")
+    private Double hardBeatsPercentage;
 
     @Column(name = "contest_rating")
     private Integer contestRating;

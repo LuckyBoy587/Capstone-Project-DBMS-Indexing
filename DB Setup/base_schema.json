@@ -118,7 +118,12 @@
         { "name": "easy_solved_total",     "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Cumulative Easy count as of this date from LeetCode API" },
         { "name": "medium_solved_total",   "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Cumulative Medium count as of this date" },
         { "name": "hard_solved_total",     "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Cumulative Hard count as of this date" },
-        { "name": "current_streak",        "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Consecutive active days as of this date — computed server-side, not from LeetCode API" },
+        { "name": "total_accepted_submissions", "type": "SMALLINT UNSIGNED",       "constraint": "DEFAULT 0", "note": "Total accepted submissions from all problems" },
+        { "name": "total_submissions",      "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total submissions (all outcomes)" },
+        { "name": "current_streak",        "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Consecutive active days as of this date" },
+        { "name": "longest_streak",        "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Longest consecutive active days" },
+        { "name": "active_days_365",       "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total active days in last 365 days" },
+        { "name": "active_days_30",        "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total active days in last 30 days" },
         { "name": "contest_rating",        "type": "SMALLINT UNSIGNED",              "constraint": "NULL",      "note": "LeetCode contest rating. Fetched from userContestRanking.rating via GraphQL. NULL if student has never participated." },
         { "name": "created_at",            "type": "DATETIME",                       "constraint": "DEFAULT CURRENT_TIMESTAMP" }
       ],
