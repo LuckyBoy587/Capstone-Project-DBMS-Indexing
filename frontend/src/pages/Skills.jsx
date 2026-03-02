@@ -1,0 +1,452 @@
+import { useState, useEffect, useCallback } from 'react';
+import {
+  Wrench,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  CheckCircle2,
+  Shield,
+  Star,
+} from 'lucide-react';
+import { getSkills, createSkill, updateSkill, deleteSkill } from '../api/student';
+import './Skills.css';
+
+const CATEGORIES = [
+  'DSA',
+  'Web Dev',
+  'Database',
+  'CS Fundamentals',
+  'DevOps',
+  'Mobile',
+  'Machine Learning',
+  'Other',
+];
+
+const PROFICIENCY_LABELS = { 1: 'Beginner', 2: 'Intermediate', 3: 'Advanced' };
+
+export default function Skills() {
+  const [loading, setLoading] = useState(true);
+  const [skills, setSkills] = useState([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [editSkill, setEditSkill] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [msg, setMsg] = useState(null);
+
+  // Add form
+  const [addForm, setAddForm] = useState({
+    skillName: '',
+    category: 'DSA',
+    proficiencyLevel: 1,
+  });
+  const [addLoading, setAddLoading] = useState(false);
+
+  // Edit form
+  const [editLevel, setEditLevel] = useState(1);
+  const [editLoading, setEditLoading] = useState(false);
+
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const fetchSkills = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { data } = await getSkills();
+      setSkills(data || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSkills();
+  }, [fetchSkills]);
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    setAddLoading(true);
+    setMsg(null);
+    try {
+      await createSkill(addForm.skillName, addForm.category, addForm.proficiencyLevel);
+      setMsg({ type: 'success', text: `Skill "${addForm.skillName}" added!` });
+      setShowAdd(false);
+      setAddForm({ skillName: '', category: 'DSA', proficiencyLevel: 1 });
+      fetchSkills();
+    } catch (err) {
+      setMsg({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to add skill.',
+      });
+    } finally {
+      setAddLoading(false);
+    }
+  };
+
+  const handleEdit = async (e) => {
+    e.preventDefault();
+    setEditLoading(true);
+    setMsg(null);
+    try {
+      await updateSkill(editSkill.skillId, editLevel);
+      setMsg({ type: 'success', text: `Skill "${editSkill.skillName}" updated!` });
+      setEditSkill(null);
+      fetchSkills();
+    } catch (err) {
+      setMsg({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to update skill.',
+      });
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleteLoading(true);
+    setMsg(null);
+    try {
+      await deleteSkill(deleteConfirm.skillId);
+      setMsg({ type: 'success', text: `Skill "${deleteConfirm.skillName}" removed.` });
+      setDeleteConfirm(null);
+      fetchSkills();
+    } catch (err) {
+      setMsg({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to delete skill.',
+      });
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const openEdit = (skill) => {
+    setEditSkill(skill);
+    setEditLevel(skill.proficiencyLevel);
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-container">
+        <div className="spinner spinner-lg" />
+        <span>Loading skills…</span>
+      </div>
+    );
+  }
+
+  const grouped = skills.reduce((acc, s) => {
+    const cat = s.category || 'Other';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(s);
+    return acc;
+  }, {});
+
+  return (
+    <div className="skills-page">
+      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h1>My Skills</h1>
+          <p>Manage your technical skill inventory</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
+          <Plus size={16} />
+          Add Skill
+        </button>
+      </div>
+
+      {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
+
+      {skills.length > 0 ? (
+        <div className="skills-categories">
+          {Object.entries(grouped).map(([cat, items]) => (
+            <div key={cat} className="skills-category">
+              <h3 className="skills-category-title">{cat}</h3>
+              <div className="skills-grid">
+                {items.map((skill) => (
+                  <div key={skill.skillId} className="skill-card card-flat">
+                    <div className="skill-card-top">
+                      <div className="skill-card-info">
+                        <h4>{skill.skillName}</h4>
+                        <div className="skill-card-meta">
+                          {skill.isVerified && (
+                            <span className="badge badge-success">
+                              <CheckCircle2 size={10} />
+                              Verified
+                            </span>
+                          )}
+                          <span className="badge badge-neutral">
+                            {skill.source?.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="skill-card-actions">
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => openEdit(skill)}
+                          title="Edit"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setDeleteConfirm(skill)}
+                          title="Delete"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="skill-proficiency">
+                      <span className="skill-proficiency-label">Proficiency</span>
+                      <div className="skill-proficiency-bar">
+                        {[1, 2, 3].map((lvl) => (
+                          <div
+                            key={lvl}
+                            className={`skill-proficiency-dot ${
+                              lvl <= skill.proficiencyLevel ? 'active' : ''
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="skill-proficiency-text">
+                        {PROFICIENCY_LABELS[skill.proficiencyLevel]}
+                      </span>
+                    </div>
+
+                    {skill.updatedAt && (
+                      <div className="skill-card-date">
+                        Updated {new Date(skill.updatedAt).toLocaleDateString()}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="card">
+          <div className="empty-state">
+            <Wrench />
+            <h3>No skills added</h3>
+            <p>Add your technical skills to improve your readiness score.</p>
+            <button
+              className="btn btn-primary"
+              onClick={() => setShowAdd(true)}
+              style={{ marginTop: '1rem' }}
+            >
+              <Plus size={16} />
+              Add Your First Skill
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Add Modal */}
+      {showAdd && (
+        <div className="modal-overlay" onClick={() => setShowAdd(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Add New Skill</h2>
+              <button className="btn btn-ghost btn-sm" onClick={() => setShowAdd(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleAdd}>
+              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+                <div className="form-group">
+                  <label className="form-label">Skill Name</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g., React, Dynamic Programming"
+                    value={addForm.skillName}
+                    onChange={(e) =>
+                      setAddForm({ ...addForm, skillName: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Category</label>
+                  <select
+                    className="form-select"
+                    value={addForm.category}
+                    onChange={(e) =>
+                      setAddForm({ ...addForm, category: e.target.value })
+                    }
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Proficiency Level</label>
+                  <div className="skill-level-picker">
+                    {[1, 2, 3].map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        className={`skill-level-btn ${
+                          addForm.proficiencyLevel === lvl ? 'active' : ''
+                        }`}
+                        onClick={() =>
+                          setAddForm({ ...addForm, proficiencyLevel: lvl })
+                        }
+                      >
+                        <Star
+                          size={16}
+                          fill={addForm.proficiencyLevel >= lvl ? 'currentColor' : 'none'}
+                        />
+                        {PROFICIENCY_LABELS[lvl]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setShowAdd(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={addLoading || !addForm.skillName}
+                >
+                  {addLoading ? (
+                    <>
+                      <span className="spinner" />
+                      Adding…
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={16} />
+                      Add Skill
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {editSkill && (
+        <div className="modal-overlay" onClick={() => setEditSkill(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Edit: {editSkill.skillName}</h2>
+              <button className="btn btn-ghost btn-sm" onClick={() => setEditSkill(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleEdit}>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label className="form-label">Proficiency Level</label>
+                  <div className="skill-level-picker">
+                    {[1, 2, 3].map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        className={`skill-level-btn ${editLevel === lvl ? 'active' : ''}`}
+                        onClick={() => setEditLevel(lvl)}
+                      >
+                        <Star
+                          size={16}
+                          fill={editLevel >= lvl ? 'currentColor' : 'none'}
+                        />
+                        {PROFICIENCY_LABELS[lvl]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setEditSkill(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={editLoading}
+                >
+                  {editLoading ? (
+                    <>
+                      <span className="spinner" />
+                      Saving…
+                    </>
+                  ) : (
+                    <>
+                      <Pencil size={16} />
+                      Update
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirm */}
+      {deleteConfirm && (
+        <div className="modal-overlay" onClick={() => setDeleteConfirm(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Delete Skill</h2>
+              <button className="btn btn-ghost btn-sm" onClick={() => setDeleteConfirm(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p>
+                Are you sure you want to delete{' '}
+                <strong>{deleteConfirm.skillName}</strong>? This action cannot
+                be undone and may affect your readiness score.
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button
+                className="btn btn-outline"
+                onClick={() => setDeleteConfirm(null)}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-danger"
+                onClick={handleDelete}
+                disabled={deleteLoading}
+              >
+                {deleteLoading ? (
+                  <>
+                    <span className="spinner" />
+                    Deleting…
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={16} />
+                    Delete
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

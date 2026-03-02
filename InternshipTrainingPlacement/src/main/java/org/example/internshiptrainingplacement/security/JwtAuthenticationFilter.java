@@ -54,7 +54,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String email = jwtService.extractSubject(token);
             Student student = studentRepository.findByEmailIgnoreCaseAndIsActiveTrue(email).orElse(null);
-            boolean recruiterExists = companyRepository.existsByRecruiterEmailIgnoreCase(email);
+
+            boolean recruiterExists = false;
+            try {
+                recruiterExists = companyRepository.existsByRecruiterEmailIgnoreCase(email);
+            } catch (Exception ex) {
+                // Gracefully handle missing company table or DB errors
+            }
 
             if ((student != null || recruiterExists) && jwtService.isTokenValid(token, email)) {
                 List<SimpleGrantedAuthority> roles = new ArrayList<>();
@@ -75,6 +81,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         } catch (JwtException | IllegalArgumentException ignored) {
             // Leave unauthenticated when token parsing/validation fails.
+        } catch (Exception ex) {
+            // Handle unexpected errors (e.g., DB issues) without breaking the filter chain
         }
 
         filterChain.doFilter(request, response);

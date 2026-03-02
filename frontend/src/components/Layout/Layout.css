@@ -1,0 +1,24 @@
+.layout {
+  min-height: 100vh;
+}
+
+.main-content {
+  margin-left: var(--sidebar-width);
+  padding-top: var(--header-height);
+  padding-left: var(--space-8);
+  padding-right: var(--space-8);
+  padding-bottom: var(--space-8);
+  min-height: 100vh;
+}
+
+.main-content > * {
+  padding-top: var(--space-8);
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 0;
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+}

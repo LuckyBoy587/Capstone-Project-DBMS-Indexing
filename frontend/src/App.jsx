@@ -1,0 +1,47 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
+import Layout from './components/Layout/Layout';
+import Login from './pages/Login';
+import GithubCallback from './pages/GithubCallback';
+import Dashboard from './pages/Dashboard';
+import Profile from './pages/Profile';
+import Progress from './pages/Progress';
+import Readiness from './pages/Readiness';
+import Applications from './pages/Applications';
+import Skills from './pages/Skills';
+
+function ProtectedRoute({ children }) {
+  const { token } = useAuth();
+  if (!token) return <Navigate to="/login" replace />;
+  return children;
+}
+
+export default function App() {
+  const { token } = useAuth();
+
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={token ? <Navigate to="/" replace /> : <Login />}
+      />
+      <Route path="/auth/callback" element={<GithubCallback />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="progress" element={<Progress />} />
+        <Route path="readiness" element={<Readiness />} />
+        <Route path="applications" element={<Applications />} />
+        <Route path="skills" element={<Skills />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

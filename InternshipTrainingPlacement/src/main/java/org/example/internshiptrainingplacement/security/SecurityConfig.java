@@ -35,8 +35,8 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/api/v1/auth/login",
                         "/api/auth/login",
-                        "/api/v1/auth/github/callback",
-                        "/api/auth/github/callback"
+                        "/api/v1/auth/github/login",
+                        "/api/auth/github/login"
                     ).permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .requestMatchers("/api/student/**", "/api/v1/students/**").hasRole("STUDENT")

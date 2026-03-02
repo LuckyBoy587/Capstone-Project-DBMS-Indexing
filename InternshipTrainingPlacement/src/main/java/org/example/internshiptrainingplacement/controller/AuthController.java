@@ -4,6 +4,7 @@ import org.example.internshiptrainingplacement.dto.AuthLoginRequest;
 import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.service.AuthService;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,9 +28,9 @@ public class AuthController {
         return authService.login(request);
     }
 
-    @GetMapping("/github/callback")
-    public ResponseEntity<AuthLoginResponse> githubCallback(@RequestParam String code) {
-        AuthLoginResponse response = authService.loginWithGithub(code);
-        return ResponseEntity.ok(response);
+    @PostMapping("/github/login")
+    public AuthLoginResponse githubLogin(@RequestBody Map<String, String> request) {
+        String code = request.get("code");
+        return authService.loginWithGithub(code);
     }
 }

@@ -36,7 +36,7 @@ public class AuthService {
     private final StudentLocalAuthRepository studentLocalAuthRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final JwtService jwtService;
-    private final PasswordEncoder passwordEncoder;
+    // private final PasswordEncoder passwordEncoder;
 
     @Value("${spring.security.oauth2.client.registration.github.client-id:}")
     private String githubClientId;
@@ -53,7 +53,7 @@ public class AuthService {
         this.studentLocalAuthRepository = studentLocalAuthRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.jwtService = jwtService;
-        this.passwordEncoder = passwordEncoder;
+        // this.passwordEncoder = passwordEncoder;
     }
 
     public AuthLoginResponse login(AuthLoginRequest request) {
@@ -182,7 +182,8 @@ public class AuthService {
         Map<String, String> body = Map.of(
                 "client_id", githubClientId,
                 "client_secret", githubClientSecret,
-                "code", code
+                "code", code,
+                "redirect_uri", "http://localhost:5173/auth/callback"
         );
 
         ResponseEntity<Map> response = rest.postForEntity(
