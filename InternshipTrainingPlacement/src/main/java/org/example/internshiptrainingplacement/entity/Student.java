@@ -31,23 +31,23 @@ public class Student {
     @Column(name = "phone", length = 15)
     private String phone;
 
-    @Column(name = "college_roll_no", nullable = false, length = 20)
+    @Column(name = "college_roll_no", unique = true, length = 20)
     private String collegeRollNo;
 
-    @Column(name = "department", nullable = false, length = 60)
+    @Column(name = "department", length = 60)
     private String department;
 
-    @Column(name = "year_of_study", nullable = false)
+    @Column(name = "year_of_study")
     private Integer yearOfStudy;
 
-    @Column(name = "graduation_year", nullable = false)
+    @Column(name = "graduation_year")
     private Integer graduationYear;
 
-    @Column(name = "cgpa", nullable = false, precision = 4, scale = 2)
+    @Column(name = "cgpa", precision = 4, scale = 2)
     private BigDecimal cgpa;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
-    private String passwordHash;
+    @Column(name = "onboarding_status", nullable = false, length = 20)
+    private String onboardingStatus = "GUEST";
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive;

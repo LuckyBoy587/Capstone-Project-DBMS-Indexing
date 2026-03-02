@@ -31,9 +31,6 @@ public class LeetCodeAccount {
     @Column(name = "leetcode_username", nullable = false, length = 100)
     private String leetcodeUsername;
 
-    @Column(name = "profile_url")
-    private String profileUrl;
-
     @Column(name = "is_verified", nullable = false)
     private Boolean isVerified;
 

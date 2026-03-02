@@ -25,18 +25,20 @@
 
     {
       "table": "STUDENT",
-      "description": "Root entity. Every other table references this. Stores identity, academic standing, and login credentials.",
+      "description": "Root entity. Every other table references this. Stores identity, academic standing, and authentication data (LOCAL or GITHUB).",
       "fields": [
         { "name": "student_id",      "type": "INT UNSIGNED AUTO_INCREMENT", "constraint": "PRIMARY KEY" },
         { "name": "full_name",        "type": "VARCHAR(100)",                "constraint": "NOT NULL" },
         { "name": "email",            "type": "VARCHAR(150)",                "constraint": "UNIQUE NOT NULL" },
+        { "name": "github_id",        "type": "VARCHAR(50)",                 "constraint": "UNIQUE NULL",      "note": "GitHub account id for OAuth-linked users" },
+        { "name": "auth_provider",    "type": "VARCHAR(20)",                 "constraint": "NOT NULL DEFAULT 'LOCAL'", "note": "LOCAL | GITHUB" },
         { "name": "phone",            "type": "VARCHAR(15)",                 "constraint": "NULL" },
         { "name": "college_roll_no",  "type": "VARCHAR(20)",                 "constraint": "UNIQUE NOT NULL" },
         { "name": "department",       "type": "VARCHAR(60)",                 "constraint": "NOT NULL",       "example": "Information Technology" },
         { "name": "year_of_study",    "type": "TINYINT UNSIGNED",            "constraint": "NOT NULL",       "note": "1 to 4" },
         { "name": "graduation_year",  "type": "YEAR",                        "constraint": "NOT NULL" },
         { "name": "cgpa",             "type": "DECIMAL(4,2)",                "constraint": "NOT NULL",       "note": "0.00 to 10.00 scale" },
-        { "name": "password_hash",    "type": "VARCHAR(255)",                "constraint": "NOT NULL" },
+        { "name": "password_hash",    "type": "VARCHAR(255)",                "constraint": "NULL",           "note": "Nullable for GITHUB auth_provider users" },
         { "name": "is_active",        "type": "BOOLEAN",                     "constraint": "DEFAULT TRUE" },
         { "name": "created_at",       "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP" },
         { "name": "updated_at",       "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
@@ -52,13 +54,12 @@
 
     {
       "table": "LEETCODE_ACCOUNT",
-      "description": "Stores a student's linked LeetCode profile. One row per student — strictly one LeetCode account allowed. Verified by confirming the username resolves on LeetCode's GraphQL API (matchedUser query). Renamed from CODING_PLATFORM_ACCOUNT; platform_name field removed since platform is hardcoded to LeetCode.",
+      "description": "Stores a student's linked LeetCode profile. One row per student — strictly one LeetCode account allowed. Verified by confirming the username resolves on LeetCode's GraphQL API (matchedUser query). Profile URL is dynamically derived from the leetcode_username.",
       "changelog": "v1.0 → v1.1: Renamed from CODING_PLATFORM_ACCOUNT. Removed platform_name (was VARCHAR(30)). Renamed platform_username → leetcode_username. Unique constraint changed from [student_id, platform_name] to just student_id.",
       "fields": [
         { "name": "account_id",          "type": "INT UNSIGNED AUTO_INCREMENT", "constraint": "PRIMARY KEY" },
         { "name": "student_id",          "type": "INT UNSIGNED",                "constraint": "UNIQUE NOT NULL REFERENCES STUDENT(student_id) ON DELETE CASCADE", "note": "UNIQUE enforces one LeetCode account per student" },
         { "name": "leetcode_username",   "type": "VARCHAR(100)",                "constraint": "UNIQUE NOT NULL", "note": "Used as the key in GraphQL query: matchedUser(username: $username)" },
-        { "name": "profile_url",         "type": "VARCHAR(255)",                "constraint": "NULL",          "note": "Derived as: https://leetcode.com/u/{leetcode_username}/ — can be computed, stored for convenience" },
         { "name": "is_verified",         "type": "BOOLEAN",                     "constraint": "DEFAULT FALSE", "note": "TRUE after a successful matchedUser GraphQL call confirms the username exists on LeetCode" },
         { "name": "total_solved_cache",  "type": "SMALLINT UNSIGNED",           "constraint": "DEFAULT 0",     "note": "Cached aggregate from last sync. Source of truth is DAILY_CODING_PROGRESS." },
         { "name": "last_synced_at",      "type": "DATETIME",                    "constraint": "NULL" },

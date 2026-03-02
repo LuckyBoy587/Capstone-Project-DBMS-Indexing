@@ -23,14 +23,14 @@ public class SyncSchedulerService {
     public void runNightlySync() {
         log.info("=== NIGHTLY SYNC STARTED ===");
         
-        List<LeetCodeAccount> verifiedAccounts = progressService.getVerifiedAccountsForScheduledSync();
-        log.info("Found {} verified LeetCode accounts to sync", verifiedAccounts.size());
+        List<LeetCodeAccount> allAccounts = progressService.getAccountsForScheduledSync();
+        log.info("Found {} LeetCode accounts to sync", allAccounts.size());
         
         int success = 0;
         int failed = 0;
         int skipped = 0;
 
-        for (LeetCodeAccount account : verifiedAccounts) {
+        for (LeetCodeAccount account : allAccounts) {
             Student student = account.getStudent();
             if (student == null || student.getStudentId() == null) {
                 log.warn("Skipping account with null/invalid student reference. accountId={}", account.getAccountId());
