@@ -45,10 +45,12 @@ public class StudentService {
                 .map(StudentLocalAuth::getEmail)
                 .orElse(null);
 
+        String displayEmail = collegeEmail != null ? collegeEmail : personalEmail;
+
         return new StudentProfileResponse(
                 student.getStudentId(),
                 student.getFullName(),
-                student.getEmail(),
+                displayEmail,
                 collegeEmail,
                 personalEmail,
                 student.getPhone(),

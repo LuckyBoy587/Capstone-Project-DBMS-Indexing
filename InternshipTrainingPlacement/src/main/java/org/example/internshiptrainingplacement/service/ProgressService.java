@@ -64,7 +64,7 @@ public class ProgressService {
     public ProgressSyncResponse syncTodayProgress() {
         log.debug("Manual sync triggered for authenticated student");
         Student student = authenticatedStudentService.getAuthenticatedStudent();
-        log.debug("Student ID: {}, Email: {}", student.getStudentId(), student.getEmail());
+        log.debug("Student ID: {}", student.getStudentId());
         return syncForStudent(student, false);
     }
 

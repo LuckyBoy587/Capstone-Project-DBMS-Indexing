@@ -25,20 +25,17 @@
 
     {
       "table": "STUDENT",
-      "description": "Root entity. Every other table references this. Stores identity, academic standing, and authentication data (LOCAL or GITHUB).",
+      "description": "Root entity. Every other table references this. Stores identity, academic standing, and onboarding status.",
       "fields": [
         { "name": "student_id",      "type": "INT UNSIGNED AUTO_INCREMENT", "constraint": "PRIMARY KEY" },
         { "name": "full_name",        "type": "VARCHAR(100)",                "constraint": "NOT NULL" },
-        { "name": "email",            "type": "VARCHAR(150)",                "constraint": "UNIQUE NOT NULL" },
-        { "name": "github_id",        "type": "VARCHAR(50)",                 "constraint": "UNIQUE NULL",      "note": "GitHub account id for OAuth-linked users" },
-        { "name": "auth_provider",    "type": "VARCHAR(20)",                 "constraint": "NOT NULL DEFAULT 'LOCAL'", "note": "LOCAL | GITHUB" },
+        { "name": "onboarding_status","type": "VARCHAR(20)",                 "constraint": "NOT NULL DEFAULT 'GUEST'", "note": "GUEST | COMPLETED" },
         { "name": "phone",            "type": "VARCHAR(15)",                 "constraint": "NULL" },
-        { "name": "college_roll_no",  "type": "VARCHAR(20)",                 "constraint": "UNIQUE NOT NULL" },
-        { "name": "department",       "type": "VARCHAR(60)",                 "constraint": "NOT NULL",       "example": "Information Technology" },
-        { "name": "year_of_study",    "type": "TINYINT UNSIGNED",            "constraint": "NOT NULL",       "note": "1 to 4" },
-        { "name": "graduation_year",  "type": "YEAR",                        "constraint": "NOT NULL" },
-        { "name": "cgpa",             "type": "DECIMAL(4,2)",                "constraint": "NOT NULL",       "note": "0.00 to 10.00 scale" },
-        { "name": "password_hash",    "type": "VARCHAR(255)",                "constraint": "NULL",           "note": "Nullable for GITHUB auth_provider users" },
+        { "name": "college_roll_no",  "type": "VARCHAR(20)",                 "constraint": "UNIQUE NULL" },
+        { "name": "department",       "type": "VARCHAR(60)",                 "constraint": "NULL",           "example": "Information Technology" },
+        { "name": "year_of_study",    "type": "TINYINT UNSIGNED",            "constraint": "NULL",           "note": "1 to 4" },
+        { "name": "graduation_year",  "type": "YEAR",                        "constraint": "NULL" },
+        { "name": "cgpa",             "type": "DECIMAL(4,2)",                "constraint": "NULL",           "note": "0.00 to 10.00 scale" },
         { "name": "is_active",        "type": "BOOLEAN",                     "constraint": "DEFAULT TRUE" },
         { "name": "created_at",       "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP" },
         { "name": "updated_at",       "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
@@ -49,6 +46,29 @@
           "fields": ["department", "graduation_year"],
           "reason": "Recruiter dashboard: filter students by batch and department"
         }
+      ]
+    },
+
+    {
+      "table": "STUDENT_LOCAL_AUTH",
+      "description": "Stores college email and password for local authentication.",
+      "fields": [
+        { "name": "student_id",    "type": "INT UNSIGNED", "constraint": "PRIMARY KEY REFERENCES STUDENT(student_id) ON DELETE CASCADE" },
+        { "name": "email",         "type": "VARCHAR(150)", "constraint": "UNIQUE NOT NULL", "note": "College email used for local login" },
+        { "name": "password_hash", "type": "VARCHAR(255)", "constraint": "NOT NULL" },
+        { "name": "updated_at",    "type": "DATETIME",    "constraint": "DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
+      ]
+    },
+
+    {
+      "table": "STUDENT_GITHUB_AUTH",
+      "description": "Stores GitHub-linked identity and personal email.",
+      "fields": [
+        { "name": "student_id",      "type": "INT UNSIGNED", "constraint": "PRIMARY KEY REFERENCES STUDENT(student_id) ON DELETE CASCADE" },
+        { "name": "github_id",       "type": "VARCHAR(50)",  "constraint": "UNIQUE NOT NULL" },
+        { "name": "github_username", "type": "VARCHAR(100)", "constraint": "NOT NULL" },
+        { "name": "email",           "type": "VARCHAR(150)", "constraint": "NULL", "note": "Personal email from GitHub" },
+        { "name": "updated_at",      "type": "DATETIME",    "constraint": "DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
       ]
     },
 
