@@ -226,78 +226,80 @@ export default function Profile() {
       </div>
 
       {/* Link Account Modal */}
-      <div className="modal-overlay" onClick={() => setShowModal(false)}>
-        <div className="modal" onClick={(e) => e.stopPropagation()}>
-          <div className="modal">
-            <div className="modal-header">
-              <h2>Link LeetCode Account</h2>
-              <button
-                className="btn btn-ghost btn-sm"
-                onClick={() => setShowModal(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleLinkAccount}>
-              <div className="modal-body">
-                <p
-                  style={{
-                    marginBottom: "var(--space-4)",
-                    color: "var(--color-text-secondary)",
-                    fontSize: "var(--font-size-sm)",
-                  }}
-                >
-                  Enter your LeetCode username to link your account. We will
-                  verify the account and start tracking your progress.
-                </p>
-                <div className="form-group">
-                  <label className="form-label">LeetCode Username</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="e.g. kowshi587"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    autoFocus
-                  />
-                  {error && <span className="form-error">{error}</span>}
-                </div>
-              </div>
-              <div className="modal-footer">
+      {showModal && (
+        <div className="modal-overlay" onClick={() => setShowModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal">
+              <div className="modal-header">
+                <h2>Link LeetCode Account</h2>
                 <button
-                  type="button"
-                  className="btn btn-ghost"
+                  className="btn btn-ghost btn-sm"
                   onClick={() => setShowModal(false)}
-                  disabled={submitting}
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <>
-                      <div
-                        className="spinner"
-                        style={{
-                          width: "16px",
-                          height: "16px",
-                          borderTopColor: "white",
-                        }}
-                      />
-                      Verifying...
-                    </>
-                  ) : (
-                    "Link Account"
-                  )}
+                  <X size={18} />
                 </button>
               </div>
-            </form>
+              <form onSubmit={handleLinkAccount}>
+                <div className="modal-body">
+                  <p
+                    style={{
+                      marginBottom: "var(--space-4)",
+                      color: "var(--color-text-secondary)",
+                      fontSize: "var(--font-size-sm)",
+                    }}
+                  >
+                    Enter your LeetCode username to link your account. We will
+                    verify the account and start tracking your progress.
+                  </p>
+                  <div className="form-group">
+                    <label className="form-label">LeetCode Username</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. kowshi587"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      autoFocus
+                    />
+                    {error && <span className="form-error">{error}</span>}
+                  </div>
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setShowModal(false)}
+                    disabled={submitting}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={submitting}
+                  >
+                    {submitting ? (
+                      <>
+                        <div
+                          className="spinner"
+                          style={{
+                            width: "16px",
+                            height: "16px",
+                            borderTopColor: "white",
+                          }}
+                        />
+                        Verifying...
+                      </>
+                    ) : (
+                      "Link Account"
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
