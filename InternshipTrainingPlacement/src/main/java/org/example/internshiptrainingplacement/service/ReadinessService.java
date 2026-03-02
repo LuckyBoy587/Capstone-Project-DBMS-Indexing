@@ -91,7 +91,9 @@ public class ReadinessService {
         double gapPunishment = 1.0 / (1.0 + input.averageGap);
         double volumeReward = Math.log(1.0 + input.totalProblemsSolved);
         double css = cssWeight * Math.pow(presence, 2) * gapPunishment * volumeReward;
-
+        double cssMax = 25.0;
+        double cssTotal = 100.0;
+        css = css * cssMax / cssTotal; // Scale CSS to its max weight
         // --- SES: Global Standing Score (max weight.ses) ---
         // Replacing raw acceptance rate with weighted global beats percentage standing
         double weightedBeats = (input.easyBeats * 0.2 + input.mediumBeats * 0.3 + input.hardBeats * 0.5);

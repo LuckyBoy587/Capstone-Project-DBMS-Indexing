@@ -124,6 +124,10 @@
         { "name": "longest_streak",        "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Longest consecutive active days" },
         { "name": "active_days_365",       "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total active days in last 365 days" },
         { "name": "active_days_30",        "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total active days in last 30 days" },
+        { "name": "total_active_days",     "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total active days (D)" },
+        { "name": "total_days_span",       "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total days from first log to last log (T)" },
+        { "name": "average_gap",           "type": "DOUBLE",                         "constraint": "DEFAULT 0.0", "note": "Average gap in days (G)" },
+        { "name": "total_problems_solved", "type": "SMALLINT UNSIGNED",              "constraint": "DEFAULT 0", "note": "Total problems solved (P)" },
         { "name": "contest_rating",        "type": "SMALLINT UNSIGNED",              "constraint": "NULL",      "note": "LeetCode contest rating. Fetched from userContestRanking.rating via GraphQL. NULL if student has never participated." },
         { "name": "created_at",            "type": "DATETIME",                       "constraint": "DEFAULT CURRENT_TIMESTAMP" }
       ],
@@ -171,18 +175,18 @@
         { "name": "student_id",            "type": "INT UNSIGNED",                "constraint": "NOT NULL REFERENCES STUDENT(student_id) ON DELETE CASCADE" },
         { "name": "total_score",           "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "0.00–100.00 weighted composite" },
         { "name": "dsa_score",             "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "Weight 40% — based on LeetCode weighted problem count" },
-        { "name": "consistency_score",     "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "Weight 20% — active days in last 30" },
-        { "name": "academic_score",        "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "Weight 20% — CGPA normalized to 100" },
-        { "name": "skill_score",           "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "Weight 20% — verified skill count * 10, capped at 100" },
-        { "name": "score_formula_version", "type": "VARCHAR(10)",                 "constraint": "DEFAULT 'v1.1'", "note": "Tracks which scoring algorithm version was used" },
+        { "name": "consistency_score",     "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "Weight 25% — weight * (D/T)^2 * (1 / (1 + G)) * log(1 + P)" },
+        { "name": "academic_score",        "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "Weight 0% — Academic score not in PRI spec" },
+        { "name": "skill_score",           "type": "DECIMAL(5,2)",                "constraint": "NOT NULL", "note": "Weight 0% — Skill score set to 0.00 for now" },
+        { "name": "score_formula_version", "type": "VARCHAR(10)",                 "constraint": "DEFAULT 'v1.3 (PRI)'", "note": "Tracks which scoring algorithm version was used" },
         { "name": "computed_at",           "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP" }
       ],
       "score_formula": {
-        "total_score":       "dsa_score*0.40 + consistency_score*0.20 + academic_score*0.20 + skill_score*0.20",
-        "dsa_score":         "LEAST(100, (easy_solved_total*1 + medium_solved_total*3 + hard_solved_total*5) / 3.0)",
-        "consistency_score": "(active_days_last_30 / 30.0) * 100",
-        "academic_score":    "(cgpa / 10.0) * 100",
-        "skill_score":       "LEAST(100, COUNT(is_verified = TRUE in STUDENT_SKILL) * 10)"
+        "total_score":       "pss + dbs + css + ses + vs",
+        "dsa_score":         "Total (pss + dbs + vs + ses) mapped to 40 max points",
+        "consistency_score": "weight * (D/T)^2 * (1 / (1 + G)) * log(1 + P)",
+        "academic_score":    "0.00",
+        "skill_score":       "0.00"
       },
       "indexes": [
         { "type": "INDEX", "fields": ["student_id", "computed_at"], "reason": "Fetch latest score or full score history for a student" },
