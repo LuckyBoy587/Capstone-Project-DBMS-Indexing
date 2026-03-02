@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   User,
   Mail,
@@ -14,17 +14,17 @@ import {
   Clock,
   Plus,
   X,
-} from 'lucide-react';
-import { getProfile, linkLeetCode } from '../api/student';
-import './Profile.css';
+} from "lucide-react";
+import { getProfile, linkLeetCode } from "../api/student";
+import "./Profile.css";
 
 export default function Profile() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetchProfile();
@@ -40,21 +40,25 @@ export default function Profile() {
 
   const handleLinkAccount = (e) => {
     e.preventDefault();
-    if (!username.trim()) {
-      setError('Username is required');
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername) {
+      setError("Username is required");
       return;
     }
 
     setSubmitting(true);
-    setError('');
-    linkLeetCode(username)
+    setError("");
+    linkLeetCode(trimmedUsername)
       .then(() => {
         setShowModal(false);
-        setUsername('');
+        setUsername("");
         fetchProfile();
       })
       .catch((err) => {
-        setError(err.response?.data?.message || 'Failed to link account. Please check the username.');
+        setError(
+          err.response?.data?.message ||
+            "Failed to link account. Please check the username.",
+        );
       })
       .finally(() => {
         setSubmitting(false);
@@ -89,7 +93,7 @@ export default function Profile() {
       {/* Profile Hero */}
       <div className="profile-hero card">
         <div className="profile-hero-avatar">
-          {profile.fullName?.charAt(0) || 'S'}
+          {profile.fullName?.charAt(0) || "S"}
         </div>
         <div className="profile-hero-info">
           <h2>{profile.fullName}</h2>
@@ -113,14 +117,22 @@ export default function Profile() {
         <div className="card">
           <h3 className="profile-section-title">Personal Information</h3>
           <div className="profile-fields">
-            <ProfileField icon={User} label="Full Name" value={profile.fullName} />
+            <ProfileField
+              icon={User}
+              label="Full Name"
+              value={profile.fullName}
+            />
             <ProfileField icon={Mail} label="Email" value={profile.email} />
             <ProfileField
               icon={Phone}
               label="Phone"
-              value={profile.phone || 'Not provided'}
+              value={profile.phone || "Not provided"}
             />
-            <ProfileField icon={Hash} label="Roll No" value={profile.collegeRollNo} />
+            <ProfileField
+              icon={Hash}
+              label="Roll No"
+              value={profile.collegeRollNo}
+            />
           </div>
         </div>
 
@@ -128,7 +140,11 @@ export default function Profile() {
         <div className="card">
           <h3 className="profile-section-title">Academic Details</h3>
           <div className="profile-fields">
-            <ProfileField icon={Building2} label="Department" value={profile.department} />
+            <ProfileField
+              icon={Building2}
+              label="Department"
+              value={profile.department}
+            />
             <ProfileField
               icon={Calendar}
               label="Year of Study"
@@ -152,7 +168,7 @@ export default function Profile() {
           <div className="profile-section-header">
             <h3 className="profile-section-title">Coding Platform</h3>
             {!profile.codingUsername && (
-              <button 
+              <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setShowModal(true)}
               >
@@ -165,7 +181,7 @@ export default function Profile() {
             <ProfileField
               icon={Code2}
               label="LeetCode Username"
-              value={profile.codingUsername || 'Not linked'}
+              value={profile.codingUsername || "Not linked"}
             />
             <ProfileField
               icon={profile.accountVerified ? CheckCircle2 : Clock}
@@ -173,10 +189,10 @@ export default function Profile() {
               value={
                 <span
                   className={`badge ${
-                    profile.accountVerified ? 'badge-success' : 'badge-warning'
+                    profile.accountVerified ? "badge-success" : "badge-warning"
                   }`}
                 >
-                  {profile.accountVerified ? 'Verified' : 'Pending'}
+                  {profile.accountVerified ? "Verified" : "Pending"}
                 </span>
               }
             />
@@ -202,7 +218,7 @@ export default function Profile() {
               value={
                 profile.lastSyncedAt
                   ? new Date(profile.lastSyncedAt).toLocaleString()
-                  : 'Never synced'
+                  : "Never synced"
               }
             />
           </div>
@@ -210,19 +226,29 @@ export default function Profile() {
       </div>
 
       {/* Link Account Modal */}
-      {showModal && (
-        <div className="modal-overlay">
+      <div className="modal-overlay" onClick={() => setShowModal(false)}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
           <div className="modal">
             <div className="modal-header">
               <h2>Link LeetCode Account</h2>
-              <button className="btn-ghost btn-sm" onClick={() => setShowModal(false)}>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowModal(false)}
+              >
                 <X size={18} />
               </button>
             </div>
             <form onSubmit={handleLinkAccount}>
               <div className="modal-body">
-                <p style={{ marginBottom: 'var(--space-4)', color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-                  Enter your LeetCode username to link your account. We will verify the account and start tracking your progress.
+                <p
+                  style={{
+                    marginBottom: "var(--space-4)",
+                    color: "var(--color-text-secondary)",
+                    fontSize: "var(--font-size-sm)",
+                  }}
+                >
+                  Enter your LeetCode username to link your account. We will
+                  verify the account and start tracking your progress.
                 </p>
                 <div className="form-group">
                   <label className="form-label">LeetCode Username</label>
@@ -238,31 +264,40 @@ export default function Profile() {
                 </div>
               </div>
               <div className="modal-footer">
-                <button 
-                  type="button" 
-                  className="btn btn-ghost" 
+                <button
+                  type="button"
+                  className="btn btn-ghost"
                   onClick={() => setShowModal(false)}
                   disabled={submitting}
                 >
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   className="btn btn-primary"
                   disabled={submitting}
                 >
                   {submitting ? (
                     <>
-                      <div className="spinner" style={{ width: '16px', height: '16px', borderTopColor: 'white' }} />
+                      <div
+                        className="spinner"
+                        style={{
+                          width: "16px",
+                          height: "16px",
+                          borderTopColor: "white",
+                        }}
+                      />
                       Verifying...
                     </>
-                  ) : 'Link Account'}
+                  ) : (
+                    "Link Account"
+                  )}
                 </button>
               </div>
             </form>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -282,7 +317,7 @@ function ProfileField({ icon: Icon, label, value }) {
 }
 
 function ordinal(n) {
-  const s = ['th', 'st', 'nd', 'rd'];
+  const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
   return s[(v - 20) % 10] || s[v] || s[0];
 }
