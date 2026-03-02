@@ -17,10 +17,12 @@ import org.example.internshiptrainingplacement.entity.DailyCodingProgress;
 import org.example.internshiptrainingplacement.entity.ReadinessScore;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
+import org.example.internshiptrainingplacement.entity.StudentLocalAuth;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.DailyCodingProgressRepository;
 import org.example.internshiptrainingplacement.repository.ReadinessScoreRepository;
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
+import org.example.internshiptrainingplacement.repository.StudentLocalAuthRepository;
 import org.example.internshiptrainingplacement.repository.StudentSkillRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -36,6 +38,7 @@ public class ReadinessService {
     private final DailyCodingProgressRepository dailyCodingProgressRepository;
     private final ReadinessScoreRepository readinessScoreRepository;
     private final StudentSkillRepository studentSkillRepository;
+    private final StudentLocalAuthRepository studentLocalAuthRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final ReadinessFormulaConfig formulaConfig;
 
@@ -43,12 +46,14 @@ public class ReadinessService {
                             DailyCodingProgressRepository dailyCodingProgressRepository,
                             ReadinessScoreRepository readinessScoreRepository,
                             StudentSkillRepository studentSkillRepository,
+                            StudentLocalAuthRepository studentLocalAuthRepository,
                             StudentGithubAuthRepository studentGithubAuthRepository,
                             ReadinessFormulaConfig formulaConfig) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.dailyCodingProgressRepository = dailyCodingProgressRepository;
         this.readinessScoreRepository = readinessScoreRepository;
         this.studentSkillRepository = studentSkillRepository;
+        this.studentLocalAuthRepository = studentLocalAuthRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.formulaConfig = formulaConfig;
     }
@@ -194,10 +199,19 @@ public class ReadinessService {
                             .map(StudentGithubAuth::getGithubUsername)
                             .orElse(null);
 
+                    String personalEmail = studentGithubAuthRepository.findById(student.getStudentId())
+                            .map(StudentGithubAuth::getEmail)
+                            .orElse(null);
+
+                    String collegeEmail = studentLocalAuthRepository.findById(student.getStudentId())
+                            .map(StudentLocalAuth::getEmail)
+                            .orElse(null);
+
                     return new RecruiterStudentResponse(
                             student.getStudentId(),
                             student.getFullName(),
-                            student.getEmail(),
+                            collegeEmail,
+                            personalEmail,
                             student.getDepartment(),
                             student.getYearOfStudy(),
                             student.getGraduationYear(),

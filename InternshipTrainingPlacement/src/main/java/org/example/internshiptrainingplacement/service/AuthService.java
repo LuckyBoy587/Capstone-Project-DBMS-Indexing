@@ -61,8 +61,9 @@ public class AuthService {
             throw new BadRequestException("email and password are required");
         }
 
+        // Search only in local auth (college mail)
         StudentLocalAuth localAuth = studentLocalAuthRepository.findByEmail(request.email())
-                .orElseThrow(() -> new UnauthorizedException("Student with email " + request.email() + " not found"));
+                .orElseThrow(() -> new UnauthorizedException("Student with college email " + request.email() + " not found"));
 
         Student student = localAuth.getStudent();
         if (student == null || !Boolean.TRUE.equals(student.getIsActive())) {
@@ -73,7 +74,7 @@ public class AuthService {
             throw new UnauthorizedException("Incorrect password");
         }
 
-        String token = jwtService.generateToken(student.getEmail());
+        String token = jwtService.generateToken(localAuth.getEmail());
         return new AuthLoginResponse(token, toStudentBasicDto(student));
     }
 
@@ -101,7 +102,8 @@ public class AuthService {
             throw new BadRequestException("No primary email found on GitHub account");
         }
 
-        Student student = studentGithubAuthRepository.findByGithubId(githubUser.getId())
+        final String githubEmail = githubUser.getEmail();
+        StudentGithubAuth githubAuthEntity = studentGithubAuthRepository.findByGithubId(githubUser.getId())
                 .map(githubAuth -> {
                     // Update username or personal email if they changed
                     boolean changed = false;
@@ -116,25 +118,28 @@ public class AuthService {
                     if (changed) {
                         studentGithubAuthRepository.save(githubAuth);
                     }
-                    return githubAuth.getStudent();
+                    return githubAuth;
                 })
                 .orElseGet(() -> {
                     // Search by primary email or look for an existing GitHub auth with this personal email?
                     // Usually we search by the primary email to link to an existing profile.
-                    return studentRepository.findByEmail(githubUser.getEmail())
+                    return studentRepository.findByEmail(githubEmail)
                             .map(existing -> {
                                 StudentGithubAuth newGithubAuth = new StudentGithubAuth();
                                 newGithubAuth.setStudent(existing);
                                 newGithubAuth.setGithubId(githubUser.getId());
                                 newGithubAuth.setGithubUsername(githubUser.getLogin());
-                                newGithubAuth.setEmail(githubUser.getEmail());
-                                studentGithubAuthRepository.save(newGithubAuth);
-                                return existing;
+                                newGithubAuth.setEmail(githubEmail);
+                                return studentGithubAuthRepository.save(newGithubAuth);
                             })
-                            .orElseGet(() -> createStudentWithGithub(githubUser));
+                            .orElseGet(() -> {
+                                Student newStudent = createStudentWithGithub(githubUser);
+                                return studentGithubAuthRepository.findById(newStudent.getStudentId()).orElseThrow();
+                            });
                 });
 
-        String token = jwtService.generateToken(student.getEmail());
+        Student student = githubAuthEntity.getStudent();
+        String token = jwtService.generateToken(githubAuthEntity.getEmail());
         return new AuthLoginResponse(token, toStudentBasicDto(student));
     }
 
@@ -146,14 +151,18 @@ public class AuthService {
     }
 
     private StudentBasicDto toStudentBasicDto(Student student) {
-        String githubUsername = studentGithubAuthRepository.findById(student.getStudentId())
-                .map(StudentGithubAuth::getGithubUsername)
-                .orElse(null);
+        StudentGithubAuth githubAuth = studentGithubAuthRepository.findById(student.getStudentId()).orElse(null);
+        StudentLocalAuth localAuth = studentLocalAuthRepository.findById(student.getStudentId()).orElse(null);
+        
+        String githubUsername = githubAuth != null ? githubAuth.getGithubUsername() : null;
+        String collegeEmail = localAuth != null ? localAuth.getEmail() : null;
+        String personalEmail = githubAuth != null ? githubAuth.getEmail() : null;
 
         return new StudentBasicDto(
                 student.getStudentId(),
                 student.getFullName(),
-                student.getEmail(),
+                collegeEmail,
+                personalEmail,
                 student.getDepartment(),
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
@@ -226,7 +235,6 @@ public class AuthService {
     private Student createStudentWithGithub(GithubUserInfo githubUser) {
         Student student = new Student();
         student.setFullName(!isBlank(githubUser.getName()) ? githubUser.getName() : githubUser.getLogin());
-        student.setEmail(githubUser.getEmail());
         student.setOnboardingStatus("GUEST");
         student.setIsActive(true);
         // College fields left as null initially for progressive onboarding

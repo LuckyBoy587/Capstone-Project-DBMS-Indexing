@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 public record RecruiterStudentResponse(
         Long studentId,
         String fullName,
-        String email,
+        String collegeEmail,
+        String personalEmail,
         String department,
         Integer yearOfStudy,
         Integer graduationYear,

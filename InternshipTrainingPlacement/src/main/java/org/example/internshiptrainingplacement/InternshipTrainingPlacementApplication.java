@@ -15,3 +15,4 @@ public class InternshipTrainingPlacementApplication {
         SpringApplication.run(InternshipTrainingPlacementApplication.class, args);
     }
 }
+    

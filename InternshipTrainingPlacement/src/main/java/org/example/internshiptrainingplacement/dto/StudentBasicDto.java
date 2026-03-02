@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 public record StudentBasicDto(
         Long studentId,
         String fullName,
-        String email,
+        String collegeEmail,
+        String personalEmail,
         String department,
         Integer yearOfStudy,
         Integer graduationYear,
