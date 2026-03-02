@@ -9,6 +9,10 @@ public record StudentProgressResponse(
         Integer mediumSolvedTotal,
         Integer hardSolvedTotal,
         Integer currentStreak,
+        Integer totalActiveDays,
+        Integer totalDaysSpan,
+        Double averageGap,
+        Integer totalProblemsSolved,
         Integer contestRating
 ) {
 }

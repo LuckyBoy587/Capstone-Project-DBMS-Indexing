@@ -167,6 +167,10 @@ public class ProgressService {
         todayProgress.setLongestStreak(stats.longestStreak);
         todayProgress.setActiveDays365(stats.activeDays365);
         todayProgress.setActiveDays30(stats.activeDays30);
+        todayProgress.setTotalActiveDays(stats.totalActiveDays);
+        todayProgress.setTotalDaysSpan(stats.totalDaysSpan);
+        todayProgress.setAverageGap(stats.averageGap);
+        todayProgress.setTotalProblemsSolved(stats.totalProblemsSolved);
         todayProgress.setEasyBeatsPercentage(stats.easyBeats);
         todayProgress.setMediumBeatsPercentage(stats.mediumBeats);
         todayProgress.setHardBeatsPercentage(stats.hardBeats);
@@ -195,6 +199,10 @@ public class ProgressService {
                 saved.getMediumSolvedTotal(),
                 saved.getHardSolvedTotal(),
                 saved.getCurrentStreak(),
+                saved.getTotalActiveDays(),
+                saved.getTotalDaysSpan(),
+                saved.getAverageGap(),
+                saved.getTotalProblemsSolved(),
                 saved.getContestRating(),
                 account.getLastSyncedAt()
         );
@@ -211,6 +219,10 @@ public class ProgressService {
                         progress.getMediumSolvedTotal(),
                         progress.getHardSolvedTotal(),
                         progress.getCurrentStreak(),
+                        progress.getTotalActiveDays(),
+                        progress.getTotalDaysSpan(),
+                        progress.getAverageGap(),
+                        progress.getTotalProblemsSolved(),
                         progress.getContestRating()
                 ));
     }

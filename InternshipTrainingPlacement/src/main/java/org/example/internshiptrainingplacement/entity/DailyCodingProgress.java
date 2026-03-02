@@ -66,6 +66,18 @@ public class DailyCodingProgress {
     @Column(name = "active_days_30")
     private Integer activeDays30;
 
+    @Column(name = "total_active_days")
+    private Integer totalActiveDays;
+
+    @Column(name = "total_days_span")
+    private Integer totalDaysSpan;
+
+    @Column(name = "average_gap")
+    private Double averageGap;
+
+    @Column(name = "total_problems_solved")
+    private Integer totalProblemsSolved;
+
     @Column(name = "easy_beats_percentage")
     private Double easyBeatsPercentage;
 
