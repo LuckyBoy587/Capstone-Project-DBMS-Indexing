@@ -167,6 +167,9 @@ public class ProgressService {
         todayProgress.setLongestStreak(stats.longestStreak);
         todayProgress.setActiveDays365(stats.activeDays365);
         todayProgress.setActiveDays30(stats.activeDays30);
+        todayProgress.setEasyBeatsPercentage(stats.easyBeats);
+        todayProgress.setMediumBeatsPercentage(stats.mediumBeats);
+        todayProgress.setHardBeatsPercentage(stats.hardBeats);
         todayProgress.setContestRating(stats.contestRating);
 
         log.debug("Saving DailyCodingProgress record");

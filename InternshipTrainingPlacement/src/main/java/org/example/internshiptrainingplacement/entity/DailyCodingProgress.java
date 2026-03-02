@@ -66,6 +66,15 @@ public class DailyCodingProgress {
     @Column(name = "active_days_30")
     private Integer activeDays30;
 
+    @Column(name = "easy_beats_percentage")
+    private Double easyBeatsPercentage;
+
+    @Column(name = "medium_beats_percentage")
+    private Double mediumBeatsPercentage;
+
+    @Column(name = "hard_beats_percentage")
+    private Double hardBeatsPercentage;
+
     @Column(name = "contest_rating")
     private Integer contestRating;
 

@@ -57,6 +57,12 @@ query getUserProfile($username: String!) {
     userContestRanking(username: $username) {
       rating
     }
+    userProfileUserQuestionProgressV2(userSlug: $username) {
+        userSessionBeatsPercentage {
+            difficulty
+            percentage
+        }
+    }
   }
 """;
 
@@ -81,12 +87,16 @@ query getUserProfile($username: String!) {
         public final int longestStreak;
         public final int activeDays365;
         public final int activeDays30;
+        public final double easyBeats;
+        public final double mediumBeats;
+        public final double hardBeats;
         public final Integer contestRating;
         public final int todaySubmissions;
 
         public LeetCodeStats(int easySolvedTotal, int mediumSolvedTotal, int hardSolvedTotal,
                              int totalAcceptedSubmissions, int totalSubmissions,
                              int currentStreak, int longestStreak, int activeDays365, int activeDays30,
+                             double easyBeats, double mediumBeats, double hardBeats,
                              Integer contestRating, int todaySubmissions) {
             this.easySolvedTotal = easySolvedTotal;
             this.mediumSolvedTotal = mediumSolvedTotal;
@@ -97,6 +107,9 @@ query getUserProfile($username: String!) {
             this.longestStreak = longestStreak;
             this.activeDays365 = activeDays365;
             this.activeDays30 = activeDays30;
+            this.easyBeats = easyBeats;
+            this.mediumBeats = mediumBeats;
+            this.hardBeats = hardBeats;
             this.contestRating = contestRating;
             this.todaySubmissions = todaySubmissions;
         }
@@ -241,6 +254,23 @@ query getUserProfile($username: String!) {
             log.debug("Computed activity for user '{}': streak={}, maxStreak={}, days365={}, days30={}",
                     username, currentStreak, longestStreak, activeDays365, activeDays30);
 
+            // Parse beats percentages
+            double easyBeats = 0;
+            double mediumBeats = 0;
+            double hardBeats = 0;
+            JsonNode beatsArray = data.path("userProfileUserQuestionProgressV2").path("userSessionBeatsPercentage");
+            if (beatsArray.isArray()) {
+                for (JsonNode node : beatsArray) {
+                    String diff = node.path("difficulty").asText();
+                    double pct = node.path("percentage").asDouble(0);
+                    switch (diff) {
+                        case "EASY" -> easyBeats = pct;
+                        case "MEDIUM" -> mediumBeats = pct;
+                        case "HARD" -> hardBeats = pct;
+                    }
+                }
+            }
+
             // Parse today's submission count directly from the calendar
             long todayEpoch = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
             int todaySubmissions = calendar.getOrDefault(String.valueOf(todayEpoch), 0);
@@ -255,7 +285,8 @@ query getUserProfile($username: String!) {
             }
 
             return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, totalAcceptedSubmissions, totalSubmissions,
-                    currentStreak, longestStreak, activeDays365, activeDays30, contestRating, todaySubmissions);
+                    currentStreak, longestStreak, activeDays365, activeDays30, 
+                    easyBeats, mediumBeats, hardBeats, contestRating, todaySubmissions);
         } catch (RuntimeException e) {
             log.error("Runtime error parsing LeetCode response for user '{}': {}", username, e.getMessage(), e);
             throw e;
