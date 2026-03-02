@@ -25,6 +25,7 @@ export default function GithubCallback() {
     const handleCallback = async () => {
       try {
         const { data } = await loginWithGithub(code);
+        console.log('GitHub login successful:', data);
         login(data.token, data.student);
         navigate('/', { replace: true });
       } catch (err) {
