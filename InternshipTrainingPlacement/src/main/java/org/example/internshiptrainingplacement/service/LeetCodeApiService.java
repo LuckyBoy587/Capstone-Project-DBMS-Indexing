@@ -87,6 +87,10 @@ query getUserProfile($username: String!) {
         public final int longestStreak;
         public final int activeDays365;
         public final int activeDays30;
+        public final int totalActiveDays;
+        public final int totalDaysSpan;
+        public final double averageGap;
+        public final int totalProblemsSolved;
         public final double easyBeats;
         public final double mediumBeats;
         public final double hardBeats;
@@ -96,6 +100,7 @@ query getUserProfile($username: String!) {
         public LeetCodeStats(int easySolvedTotal, int mediumSolvedTotal, int hardSolvedTotal,
                              int totalAcceptedSubmissions, int totalSubmissions,
                              int currentStreak, int longestStreak, int activeDays365, int activeDays30,
+                             int totalActiveDays, int totalDaysSpan, double averageGap, int totalProblemsSolved,
                              double easyBeats, double mediumBeats, double hardBeats,
                              Integer contestRating, int todaySubmissions) {
             this.easySolvedTotal = easySolvedTotal;
@@ -107,6 +112,10 @@ query getUserProfile($username: String!) {
             this.longestStreak = longestStreak;
             this.activeDays365 = activeDays365;
             this.activeDays30 = activeDays30;
+            this.totalActiveDays = totalActiveDays;
+            this.totalDaysSpan = totalDaysSpan;
+            this.averageGap = averageGap;
+            this.totalProblemsSolved = totalProblemsSolved;
             this.easyBeats = easyBeats;
             this.mediumBeats = mediumBeats;
             this.hardBeats = hardBeats;
@@ -243,16 +252,37 @@ query getUserProfile($username: String!) {
 
             int activeDays365 = 0;
             int activeDays30 = 0;
-            for (String ts : calendar.keySet()) {
-                long epoch = Long.parseLong(ts);
+            int totalProblemsSolved = 0;
+            long minEpoch = Long.MAX_VALUE;
+            long maxEpoch = Long.MIN_VALUE;
+
+            for (Map.Entry<String, Integer> entry : calendar.entrySet()) {
+                long epoch = Long.parseLong(entry.getKey());
+                int count = entry.getValue();
+                
                 if (epoch >= yearAgoEpoch) activeDays365++;
                 if (epoch >= monthAgoEpoch) activeDays30++;
+                
+                totalProblemsSolved += count;
+                if (epoch < minEpoch) minEpoch = epoch;
+                if (epoch > maxEpoch) maxEpoch = epoch;
+            }
+
+            int totalActiveDays = calendar.size();
+            int totalDaysSpan = 0;
+            double averageGap = 0.0;
+            if (totalActiveDays > 0) {
+                totalDaysSpan = (int) ((maxEpoch - minEpoch) / 86400) + 1;
+                if (totalActiveDays > 1) {
+                    averageGap = (double) (totalDaysSpan - totalActiveDays) / (totalActiveDays - 1);
+                }
             }
 
             int currentStreak = matchedUser.path("userCalendar").path("streak").asInt(0);
             int longestStreak = computeLongestStreak(calendar);
-            log.debug("Computed activity for user '{}': streak={}, maxStreak={}, days365={}, days30={}",
-                    username, currentStreak, longestStreak, activeDays365, activeDays30);
+            log.debug("Computed activity for user '{}': streak={}, maxStreak={}, days365={}, days30={}, totalActive={}, span={}, gap={}, totalP={}",
+                    username, currentStreak, longestStreak, activeDays365, activeDays30, 
+                    totalActiveDays, totalDaysSpan, averageGap, totalProblemsSolved);
 
             // Parse beats percentages
             double easyBeats = 0;
@@ -286,6 +316,7 @@ query getUserProfile($username: String!) {
 
             return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, totalAcceptedSubmissions, totalSubmissions,
                     currentStreak, longestStreak, activeDays365, activeDays30, 
+                    totalActiveDays, totalDaysSpan, averageGap, totalProblemsSolved,
                     easyBeats, mediumBeats, hardBeats, contestRating, todaySubmissions);
         } catch (RuntimeException e) {
             log.error("Runtime error parsing LeetCode response for user '{}': {}", username, e.getMessage(), e);

@@ -85,12 +85,15 @@ public class ReadinessService {
         double dbs = Math.min(dti / dtiMax, 1.0) * formulaConfig.getWeight().getDbs();
 
         // --- CSS: Consistency Score (max weight.css) ---
+        // Formula: weight * (D/T)^2 * (1 / (1 + G)) * log(1 + P)
         double cssWeight = formulaConfig.getWeight().getCss();
-        double css1 = Math.min(input.activeDays365 / 150.0, 1.0) * (cssWeight * 10.0 / 25.0);
-        double css2 = Math.min(input.longestStreak / 30.0, 1.0) * (cssWeight * 8.0 / 25.0);
-        double css3 = Math.min(input.activeDays30 / 15.0, 1.0) * (cssWeight * 7.0 / 25.0);
-        double css = css1 + css2 + css3;
-
+        double presence = (double) input.totalActiveDays / Math.max(input.totalDaysSpan, 1);
+        double gapPunishment = 1.0 / (1.0 + input.averageGap);
+        double volumeReward = Math.log(1.0 + input.totalProblemsSolved);
+        double css = cssWeight * Math.pow(presence, 2) * gapPunishment * volumeReward;
+        double cssMax = 25.0;
+        double cssTotal = 100.0;
+        css = css * cssMax / cssTotal; // Scale CSS to its max weight
         // --- SES: Global Standing Score (max weight.ses) ---
         // Replacing raw acceptance rate with weighted global beats percentage standing
         double weightedBeats = (input.easyBeats * 0.2 + input.mediumBeats * 0.3 + input.hardBeats * 0.5);
@@ -167,10 +170,14 @@ public class ReadinessService {
         dsaInputs.put("ses_target", "Weighted average of global standing (Beats %)");
 
         Map<String, Object> consistencyInputs = new LinkedHashMap<>();
-        consistencyInputs.put("current_streak", input.currentStreak);
-        consistencyInputs.put("longest_streak", input.longestStreak);
-        consistencyInputs.put("active_days_365", input.activeDays365);
-        consistencyInputs.put("active_days_30", input.activeDays30);
+        consistencyInputs.put("total_active_days", input.totalActiveDays);
+        consistencyInputs.put("total_days_span", input.totalDaysSpan);
+        consistencyInputs.put("average_gap", scale(input.averageGap));
+        consistencyInputs.put("total_problems_solved", input.totalProblemsSolved);
+        consistencyInputs.put("presence_score", scale((double) input.totalActiveDays / Math.max(input.totalDaysSpan, 1)));
+        consistencyInputs.put("gap_punishment", scale(1.0 / (1.0 + input.averageGap)));
+        consistencyInputs.put("volume_reward", scale(Math.log(1.0 + input.totalProblemsSolved)));
+        consistencyInputs.put("formula", "weight * (D/T)^2 * (1/(1+G)) * log(1+P)");
 
         Map<String, Object> academicInputs = new LinkedHashMap<>();
         academicInputs.put("note", "Academic score is not included in PRI v1.3");
@@ -282,6 +289,10 @@ public class ReadinessService {
         int maxStreak = latestProgress != null ? safeInt(latestProgress.getLongestStreak()) : 0;
         int activeDays365 = latestProgress != null ? safeInt(latestProgress.getActiveDays365()) : 0;
         int activeDays30 = latestProgress != null ? safeInt(latestProgress.getActiveDays30()) : 0;
+        int totalActiveDays = latestProgress != null ? safeInt(latestProgress.getTotalActiveDays()) : 0;
+        int totalDaysSpan = latestProgress != null ? safeInt(latestProgress.getTotalDaysSpan()) : 0;
+        double averageGap = latestProgress != null ? safeDouble(latestProgress.getAverageGap()) : 0.0;
+        int totalProblemsSolved = latestProgress != null ? safeInt(latestProgress.getTotalProblemsSolved()) : 0;
         double easyBeats = latestProgress != null ? safeDouble(latestProgress.getEasyBeatsPercentage()) : 0;
         double mediumBeats = latestProgress != null ? safeDouble(latestProgress.getMediumBeatsPercentage()) : 0;
         double hardBeats = latestProgress != null ? safeDouble(latestProgress.getHardBeatsPercentage()) : 0;
@@ -298,6 +309,7 @@ public class ReadinessService {
 
         return new CalculationInput(easy, medium, hard, totalAccepted, totalSubmissions,
                 streak, maxStreak, activeDays365, activeDays30, 
+                totalActiveDays, totalDaysSpan, averageGap, totalProblemsSolved,
                 easyBeats, mediumBeats, hardBeats, cgpa, verifiedSkills, proficiencyBreakdown);
     }
 
@@ -333,10 +345,12 @@ public class ReadinessService {
         double dti = (input.easySolved * 1.0 + input.mediumSolved * 4.0 + input.hardSolved * 9.0) / Math.max(totalSolved, 1.0);
         double dtiMax = (100 * 1.0 + 150 * 4.0 + 50 * 9.0) / 300.0;
         double dbs = Math.min(dti / dtiMax, 1.0) * formulaConfig.getWeight().getDbs();
+        
         double cssWeight = formulaConfig.getWeight().getCss();
-        double css = (Math.min(input.activeDays365 / 150.0, 1.0) * (cssWeight * 10.0 / 25.0))
-                + (Math.min(input.longestStreak / 30.0, 1.0) * (cssWeight * 8.0 / 25.0))
-                + (Math.min(input.activeDays30 / 15.0, 1.0) * (cssWeight * 7.0 / 25.0));
+        double presence = (double) input.totalActiveDays / Math.max(input.totalDaysSpan, 1);
+        double gapPunishment = 1.0 / (1.0 + input.averageGap);
+        double volumeReward = Math.log(1.0 + input.totalProblemsSolved);
+        double css = cssWeight * Math.pow(presence, 2) * gapPunishment * volumeReward;
         
         double weightedBeats = (input.easyBeats * 0.2 + input.mediumBeats * 0.3 + input.hardBeats * 0.5);
         double ses = (weightedBeats / 100.0) * formulaConfig.getWeight().getSes();
@@ -365,6 +379,10 @@ public class ReadinessService {
                                     int longestStreak,
                                     int activeDays365,
                                     int activeDays30,
+                                    int totalActiveDays,
+                                    int totalDaysSpan,
+                                    double averageGap,
+                                    int totalProblemsSolved,
                                     double easyBeats,
                                     double mediumBeats,
                                     double hardBeats,
