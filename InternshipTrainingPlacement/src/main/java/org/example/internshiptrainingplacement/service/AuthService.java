@@ -4,13 +4,17 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import org.example.internshiptrainingplacement.dto.auth.GithubUserInfo;
 import org.example.internshiptrainingplacement.dto.AuthLoginRequest;
 import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.dto.StudentBasicDto;
+import org.example.internshiptrainingplacement.dto.auth.GithubUserInfo;
 import org.example.internshiptrainingplacement.entity.Student;
+import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
+import org.example.internshiptrainingplacement.entity.StudentLocalAuth;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.UnauthorizedException;
+import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
+import org.example.internshiptrainingplacement.repository.StudentLocalAuthRepository;
 import org.example.internshiptrainingplacement.repository.StudentRepository;
 import org.example.internshiptrainingplacement.security.JwtService;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,12 +26,15 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 @Service
 public class AuthService {
 
     private final StudentRepository studentRepository;
+    private final StudentLocalAuthRepository studentLocalAuthRepository;
+    private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
 
@@ -37,8 +44,14 @@ public class AuthService {
     @Value("${spring.security.oauth2.client.registration.github.client-secret:}")
     private String githubClientSecret;
 
-    public AuthService(StudentRepository studentRepository, JwtService jwtService, PasswordEncoder passwordEncoder) {
+    public AuthService(StudentRepository studentRepository,
+                       StudentLocalAuthRepository studentLocalAuthRepository,
+                       StudentGithubAuthRepository studentGithubAuthRepository,
+                       JwtService jwtService,
+                       PasswordEncoder passwordEncoder) {
         this.studentRepository = studentRepository;
+        this.studentLocalAuthRepository = studentLocalAuthRepository;
+        this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
     }
@@ -48,10 +61,15 @@ public class AuthService {
             throw new BadRequestException("email and password are required");
         }
 
-        Student student = studentRepository.findByEmailIgnoreCaseAndIsActiveTrue(request.email())
-                .orElseThrow(() -> new UnauthorizedException("Student with email " + request.email() + " not found or inactive"));
+        StudentLocalAuth localAuth = studentLocalAuthRepository.findByEmail(request.email())
+                .orElseThrow(() -> new UnauthorizedException("Student with email " + request.email() + " not found"));
 
-        if (!passwordMatches(request.password(), student.getPasswordHash())) {
+        Student student = localAuth.getStudent();
+        if (student == null || !Boolean.TRUE.equals(student.getIsActive())) {
+            throw new UnauthorizedException("Student account is inactive");
+        }
+
+        if (!passwordMatches(request.password(), localAuth.getPasswordHash())) {
             throw new UnauthorizedException("Incorrect password");
         }
 
@@ -59,6 +77,7 @@ public class AuthService {
         return new AuthLoginResponse(token, toStudentBasicDto(student));
     }
 
+    @Transactional
     public AuthLoginResponse loginWithGithub(String code) {
         if (isBlank(code)) {
             throw new BadRequestException("GitHub authorization code is required");
@@ -82,15 +101,38 @@ public class AuthService {
             throw new BadRequestException("No primary email found on GitHub account");
         }
 
-        Student student = studentRepository.findByGithubId(githubUser.getId())
-                .orElseGet(() -> studentRepository.findByEmail(githubUser.getEmail())
-                        .map(existing -> {
-                            existing.setGithubId(githubUser.getId());
-                            existing.setAuthProvider("GITHUB");
-                            return studentRepository.save(existing);
-                        })
-                        .orElseGet(() -> createStudentFromGithub(githubUser))
-                );
+        Student student = studentGithubAuthRepository.findByGithubId(githubUser.getId())
+                .map(githubAuth -> {
+                    // Update username or personal email if they changed
+                    boolean changed = false;
+                    if (!Objects.equals(githubAuth.getGithubUsername(), githubUser.getLogin())) {
+                        githubAuth.setGithubUsername(githubUser.getLogin());
+                        changed = true;
+                    }
+                    if (!Objects.equals(githubAuth.getEmail(), githubUser.getEmail())) {
+                        githubAuth.setEmail(githubUser.getEmail());
+                        changed = true;
+                    }
+                    if (changed) {
+                        studentGithubAuthRepository.save(githubAuth);
+                    }
+                    return githubAuth.getStudent();
+                })
+                .orElseGet(() -> {
+                    // Search by primary email or look for an existing GitHub auth with this personal email?
+                    // Usually we search by the primary email to link to an existing profile.
+                    return studentRepository.findByEmail(githubUser.getEmail())
+                            .map(existing -> {
+                                StudentGithubAuth newGithubAuth = new StudentGithubAuth();
+                                newGithubAuth.setStudent(existing);
+                                newGithubAuth.setGithubId(githubUser.getId());
+                                newGithubAuth.setGithubUsername(githubUser.getLogin());
+                                newGithubAuth.setEmail(githubUser.getEmail());
+                                studentGithubAuthRepository.save(newGithubAuth);
+                                return existing;
+                            })
+                            .orElseGet(() -> createStudentWithGithub(githubUser));
+                });
 
         String token = jwtService.generateToken(student.getEmail());
         return new AuthLoginResponse(token, toStudentBasicDto(student));
@@ -100,19 +142,14 @@ public class AuthService {
         if (isBlank(rawPassword) || isBlank(storedHash)) {
             return false;
         }
-
-//        if (storedHash.startsWith("$2a$") || storedHash.startsWith("$2b$") || storedHash.startsWith("$2y$")) {
-//            try {
-//                return passwordEncoder.matches(rawPassword, storedHash);
-//            } catch (IllegalArgumentException ex) {
-//                return rawPassword.equals(storedHash);
-//            }
-//        }
-
         return rawPassword.equals(storedHash);
     }
 
     private StudentBasicDto toStudentBasicDto(Student student) {
+        String githubUsername = studentGithubAuthRepository.findById(student.getStudentId())
+                .map(StudentGithubAuth::getGithubUsername)
+                .orElse(null);
+
         return new StudentBasicDto(
                 student.getStudentId(),
                 student.getFullName(),
@@ -121,7 +158,9 @@ public class AuthService {
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
                 student.getCgpa(),
-                student.getOnboardingStatus()
+                student.getOnboardingStatus(),
+                githubUsername,
+                githubUsername != null ? "https://github.com/" + githubUsername : null
         );
     }
 
@@ -184,14 +223,11 @@ public class AuthService {
                 .orElseThrow(() -> new BadRequestException("No primary email found on GitHub account"));
     }
 
-    private Student createStudentFromGithub(GithubUserInfo githubUser) {
+    private Student createStudentWithGithub(GithubUserInfo githubUser) {
         Student student = new Student();
         student.setFullName(!isBlank(githubUser.getName()) ? githubUser.getName() : githubUser.getLogin());
         student.setEmail(githubUser.getEmail());
-        student.setGithubId(githubUser.getId());
-        student.setAuthProvider("GITHUB");
         student.setOnboardingStatus("GUEST");
-        student.setPasswordHash(null);
         student.setIsActive(true);
         // College fields left as null initially for progressive onboarding
         student.setDepartment(null);
@@ -199,7 +235,16 @@ public class AuthService {
         student.setGraduationYear(null);
         student.setCgpa(null);
         student.setCollegeRollNo(null);
-        return studentRepository.save(student);
+        student = studentRepository.save(student);
+
+        StudentGithubAuth githubAuth = new StudentGithubAuth();
+        githubAuth.setStudent(student);
+        githubAuth.setGithubId(githubUser.getId());
+        githubAuth.setGithubUsername(githubUser.getLogin());
+        githubAuth.setEmail(githubUser.getEmail());
+        studentGithubAuthRepository.save(githubAuth);
+
+        return student;
     }
 
     private boolean isBlank(String value) {

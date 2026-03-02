@@ -8,7 +8,5 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     Optional<Student> findByEmailIgnoreCaseAndIsActiveTrue(String email);
 
-    Optional<Student> findByGithubId(String githubId);
-
     Optional<Student> findByEmail(String email);
 }

@@ -11,14 +11,18 @@ import org.slf4j.LoggerFactory;
 import org.example.internshiptrainingplacement.dto.LeetCodeStatusResponse;
 import org.example.internshiptrainingplacement.dto.ProgressSyncResponse;
 import org.example.internshiptrainingplacement.dto.StudentProgressResponse;
+import org.example.internshiptrainingplacement.dto.LeetCodeAccountRequest;
 import org.example.internshiptrainingplacement.entity.DailyCodingProgress;
 import org.example.internshiptrainingplacement.entity.LeetCodeAccount;
 import org.example.internshiptrainingplacement.entity.Student;
+import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
+import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.exception.TooManyRequestsException;
 import org.example.internshiptrainingplacement.repository.DailyCodingProgressRepository;
 import org.example.internshiptrainingplacement.repository.LeetCodeAccountRepository;
+import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +41,7 @@ public class ProgressService {
     private final AuthenticatedStudentService authenticatedStudentService;
     private final LeetCodeAccountRepository leetCodeAccountRepository;
     private final DailyCodingProgressRepository dailyCodingProgressRepository;
+    private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final ReadinessService readinessService;
     private final LeetCodeApiService leetCodeApiService;
     private final Map<Long, String> lastSyncStatusByStudent = new ConcurrentHashMap<>();
@@ -44,11 +49,13 @@ public class ProgressService {
     public ProgressService(AuthenticatedStudentService authenticatedStudentService,
                            LeetCodeAccountRepository leetCodeAccountRepository,
                            DailyCodingProgressRepository dailyCodingProgressRepository,
+                           StudentGithubAuthRepository studentGithubAuthRepository,
                            ReadinessService readinessService,
                            LeetCodeApiService leetCodeApiService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.leetCodeAccountRepository = leetCodeAccountRepository;
         this.dailyCodingProgressRepository = dailyCodingProgressRepository;
+        this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.readinessService = readinessService;
         this.leetCodeApiService = leetCodeApiService;
     }
@@ -59,6 +66,57 @@ public class ProgressService {
         Student student = authenticatedStudentService.getAuthenticatedStudent();
         log.debug("Student ID: {}, Email: {}", student.getStudentId(), student.getEmail());
         return syncForStudent(student, false);
+    }
+
+    @Transactional
+    public LeetCodeStatusResponse linkLeetCodeAccount(LeetCodeAccountRequest request) {
+        log.info("Linking LeetCode account for authenticated student: {}", request.username());
+        Student student = authenticatedStudentService.getAuthenticatedStudent();
+
+        // 1. Check if username is already taken by another student
+        leetCodeAccountRepository.findByLeetcodeUsername(request.username())
+                .ifPresent(existing -> {
+                    if (!existing.getStudent().getStudentId().equals(student.getStudentId())) {
+                        throw new ConflictException("LeetCode username is already linked to another account");
+                    }
+                });
+
+        // 2. Ownership Verification via GitHub URL
+        String leetCodeGithubUrl = leetCodeApiService.fetchLeetCodeGithubUrl(request.username());
+        StudentGithubAuth githubAuth = studentGithubAuthRepository.findById(student.getStudentId())
+                .orElseThrow(() -> new BadRequestException("You must have a linked GitHub account to verify LeetCode ownership."));
+
+        String studentGithubUrl = "https://github.com/" + githubAuth.getGithubUsername();
+
+        if (leetCodeGithubUrl == null || !leetCodeGithubUrl.equalsIgnoreCase(studentGithubUrl)) {
+            log.warn("LeetCode ownership verification failed for student {}. Expected GitHub: {}, Found: {}",
+                    student.getStudentId(), studentGithubUrl, leetCodeGithubUrl);
+            throw new BadRequestException("LeetCode verification failed: Please link your GitHub account (" + studentGithubUrl + ") in your LeetCode profile settings.");
+        }
+
+        // 3. Resolve or create account record
+        LeetCodeAccount account = leetCodeAccountRepository.findByStudentStudentId(student.getStudentId())
+                .orElseGet(() -> {
+                    LeetCodeAccount newAccount = new LeetCodeAccount();
+                    newAccount.setStudent(student);
+                    newAccount.setIsVerified(false);
+                    return newAccount;
+                });
+
+        // 4. Update username and verify
+        account.setLeetcodeUsername(request.username());
+        account.setIsVerified(true);
+        leetCodeAccountRepository.save(account);
+
+        // 5. Initial sync to fetch stats
+        syncForStudent(student, true);
+
+        return new LeetCodeStatusResponse(
+                account.getLeetcodeUsername(),
+                account.getIsVerified(),
+                account.getLastSyncedAt(),
+                "SUCCESS"
+        );
     }
 
     @Transactional
@@ -76,10 +134,6 @@ public class ProgressService {
             } else {
                 log.debug("Enforcing manual rate limit for accountId={}", account.getAccountId());
                 enforceManualRateLimit(account);
-            }
-            if (!Boolean.TRUE.equals(account.getIsVerified())) {
-                log.warn("LeetCode account not verified for studentId={}", student.getStudentId());
-                throw new BadRequestException("LeetCode account not yet verified");
             }
         }
 
@@ -116,7 +170,7 @@ public class ProgressService {
         log.debug("Updating LeetCodeAccount: totalSolvedCache={}, lastSyncedAt=now", currentTotal);
         account.setTotalSolvedCache(currentTotal);
         account.setLastSyncedAt(LocalDateTime.now());
-        account.setIsVerified(Boolean.TRUE);
+        // Verification is a separate process (removed automatic setIsVerified(true))
         leetCodeAccountRepository.save(account);
         log.info("LeetCodeAccount updated: accountId={}", account.getAccountId());
 
@@ -172,8 +226,8 @@ public class ProgressService {
     }
 
     @Transactional(readOnly = true)
-    public List<LeetCodeAccount> getVerifiedAccountsForScheduledSync() {
-        return leetCodeAccountRepository.findByIsVerifiedTrue();
+    public List<LeetCodeAccount> getAccountsForScheduledSync() {
+        return leetCodeAccountRepository.findAll();
     }
 
     public void markSyncFailure(Long studentId, String message) {

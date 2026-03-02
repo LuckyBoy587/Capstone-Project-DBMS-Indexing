@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.example.internshiptrainingplacement.dto.ApplicationCreateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
+import org.example.internshiptrainingplacement.dto.LeetCodeAccountRequest;
 import org.example.internshiptrainingplacement.dto.LeetCodeStatusResponse;
 import org.example.internshiptrainingplacement.dto.ProgressSyncResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessBreakdownResponse;
@@ -96,6 +97,11 @@ public class StudentController {
     @GetMapping("/leetcode/status")
     public LeetCodeStatusResponse getLeetCodeStatus() {
         return progressService.getMyLeetCodeStatus();
+    }
+
+    @PostMapping("/leetcode")
+    public LeetCodeStatusResponse linkLeetCode(@Valid @RequestBody LeetCodeAccountRequest request) {
+        return progressService.linkLeetCodeAccount(request);
     }
 
     @GetMapping("/applications")

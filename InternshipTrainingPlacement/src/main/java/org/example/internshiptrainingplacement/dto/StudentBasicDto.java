@@ -10,6 +10,8 @@ public record StudentBasicDto(
         Integer yearOfStudy,
         Integer graduationYear,
         BigDecimal cgpa,
-        String onboardingStatus
+        String onboardingStatus,
+        String githubUsername,
+        String githubUrl
 ) {
 }

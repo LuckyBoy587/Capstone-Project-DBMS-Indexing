@@ -12,6 +12,8 @@ public record RecruiterStudentResponse(
         Integer graduationYear,
         BigDecimal cgpa,
         String onboardingStatus,
+        String githubUsername,
+        String githubUrl,
         BigDecimal latestTotalScore,
         LocalDateTime lastComputedAt
 ) {
