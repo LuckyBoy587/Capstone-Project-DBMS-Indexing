@@ -1,19 +1,31 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Github } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { loginUser } from '../api/auth';
 import './Login.css';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(searchParams.get('error') || '');
+
+  const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback";
+
+  useEffect(() => {
+    const urlError = searchParams.get('error');
+    if (urlError) setError(urlError);
+  }, [searchParams]);
+
+  const handleGithubLogin = () => {
+    window.location.href = GITHUB_AUTH_URL;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -153,6 +165,20 @@ export default function Login() {
                   <ArrowRight size={18} />
                 </>
               )}
+            </button>
+
+            <div className="login-separator">
+              <span>or continue with</span>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-lg login-github"
+              onClick={handleGithubLogin}
+              disabled={loading}
+            >
+              <Github size={18} />
+              Login with GitHub
             </button>
 
           </form>

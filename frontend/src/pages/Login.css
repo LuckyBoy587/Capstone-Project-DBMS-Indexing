@@ -236,6 +236,45 @@
   margin-top: var(--space-2);
 }
 
+.login-separator {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.login-separator::before,
+.login-separator::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.login-separator span {
+  margin: 0 var(--space-4);
+  white-space: nowrap;
+}
+
+.login-github {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background-color: #24292e;
+  color: white;
+  border: none;
+}
+
+.login-github:hover {
+  background-color: #1b1f23;
+  color: white;
+}
+
 .login-demo-hint {
   text-align: center;
   font-size: var(--font-size-xs);

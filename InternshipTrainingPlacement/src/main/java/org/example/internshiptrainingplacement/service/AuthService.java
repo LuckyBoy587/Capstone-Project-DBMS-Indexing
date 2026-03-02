@@ -182,7 +182,8 @@ public class AuthService {
         Map<String, String> body = Map.of(
                 "client_id", githubClientId,
                 "client_secret", githubClientSecret,
-                "code", code
+                "code", code,
+                "redirect_uri", "http://localhost:5173/auth/callback"
         );
 
         ResponseEntity<Map> response = rest.postForEntity(

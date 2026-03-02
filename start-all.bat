@@ -10,8 +10,8 @@ echo ============================================
 echo.
 
 REM Kill process on port 3000 (Frontend)
-echo Killing port 3000 (Frontend)...
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":3000"') do taskkill /pid %%a /f 2>nul
+echo Killing port 5173 (Frontend)...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":5173"') do taskkill /pid %%a /f 2>nul
 
 REM Kill process on port 8080 (Backend)
 echo Killing port 8080 (Backend)...
@@ -44,7 +44,7 @@ echo.
 echo ============================================
 echo Services starting in separate windows...
 echo Backend: http://localhost:8080
-echo Frontend: http://localhost:3000
+echo Frontend: http://localhost:5173
 echo ============================================
 echo.
 
