@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,11 +36,21 @@ query getUserProfile($username: String!) {
     private static final String QUERY = """
 query getUserProfile($username: String!) {
     matchedUser(username: $username) {
-      submissionCalendar
+      userCalendar {
+        submissionCalendar
+        streak
+        totalActiveDays
+      }
       submitStats {
         acSubmissionNum {
           difficulty
           count
+          submissions
+        }
+        totalSubmissionNum {
+          difficulty
+          count
+          submissions
         }
       }
     }
@@ -64,16 +75,28 @@ query getUserProfile($username: String!) {
         public final int easySolvedTotal;
         public final int mediumSolvedTotal;
         public final int hardSolvedTotal;
+        public final int totalAcceptedSubmissions;
+        public final int totalSubmissions;
         public final int currentStreak;
+        public final int longestStreak;
+        public final int activeDays365;
+        public final int activeDays30;
         public final Integer contestRating;
         public final int todaySubmissions;
 
         public LeetCodeStats(int easySolvedTotal, int mediumSolvedTotal, int hardSolvedTotal,
-                             int currentStreak, Integer contestRating, int todaySubmissions) {
+                             int totalAcceptedSubmissions, int totalSubmissions,
+                             int currentStreak, int longestStreak, int activeDays365, int activeDays30,
+                             Integer contestRating, int todaySubmissions) {
             this.easySolvedTotal = easySolvedTotal;
             this.mediumSolvedTotal = mediumSolvedTotal;
             this.hardSolvedTotal = hardSolvedTotal;
+            this.totalAcceptedSubmissions = totalAcceptedSubmissions;
+            this.totalSubmissions = totalSubmissions;
             this.currentStreak = currentStreak;
+            this.longestStreak = longestStreak;
+            this.activeDays365 = activeDays365;
+            this.activeDays30 = activeDays30;
             this.contestRating = contestRating;
             this.todaySubmissions = todaySubmissions;
         }
@@ -164,30 +187,59 @@ query getUserProfile($username: String!) {
             int easyTotal = 0;
             int mediumTotal = 0;
             int hardTotal = 0;
+            int totalAcceptedSubmissions = 0;
+            int totalSubmissions = 0;
 
-            JsonNode acSubmissionNum = matchedUser.path("submitStats").path("acSubmissionNum");
+            JsonNode submitStats = matchedUser.path("submitStats");
+            JsonNode acSubmissionNum = submitStats.path("acSubmissionNum");
             log.debug("Extracting acSubmissionNum for user '{}'", username);
             if (acSubmissionNum.isArray()) {
                 for (JsonNode node : acSubmissionNum) {
                     String difficulty = node.path("difficulty").asText();
                     int count = node.path("count").asInt(0);
+                    int submissions = node.path("submissions").asInt(0);
                     switch (difficulty) {
                         case "Easy"   -> easyTotal   = count;
                         case "Medium" -> mediumTotal = count;
                         case "Hard"   -> hardTotal   = count;
-                        default -> { /* "All" or unknown — skip */ }
+                        case "All"    -> totalAcceptedSubmissions = submissions;
                     }
                 }
             }
-            log.debug("Extracted submission counts: easy={}, medium={}, hard={}", easyTotal, mediumTotal, hardTotal);
 
-            // Parse submission calendar and compute streak
-            String calendarJson = matchedUser.path("submissionCalendar").asText("{}");
+            JsonNode totalSubmissionNum = submitStats.path("totalSubmissionNum");
+            if (totalSubmissionNum.isArray()) {
+                for (JsonNode node : totalSubmissionNum) {
+                    if ("All".equals(node.path("difficulty").asText())) {
+                        totalSubmissions = node.path("submissions").asInt(0);
+                    }
+                }
+            }
+            log.debug("Extracted submission counts: easy={}, medium={}, hard={}, totalAccepted={}, totalSubmissions={}",
+                    easyTotal, mediumTotal, hardTotal, totalAcceptedSubmissions, totalSubmissions);
+
+            // Parse submission calendar and compute streak/activity
+            String calendarJson = matchedUser.path("userCalendar").path("submissionCalendar").asText("{}");
             log.debug("Parsing submission calendar for user '{}'. Calendar length: {} chars", username, calendarJson.length());
             Map<String, Integer> calendar = objectMapper.readValue(
                     calendarJson, new TypeReference<Map<String, Integer>>() {});
-            int streak = computeStreak(calendar);
-            log.debug("Computed streak for user '{}': {}", username, streak);
+
+            long nowEpoch = System.currentTimeMillis() / 1000;
+            long yearAgoEpoch = nowEpoch - (365L * 24 * 60 * 60);
+            long monthAgoEpoch = nowEpoch - (30L * 24 * 60 * 60);
+
+            int activeDays365 = 0;
+            int activeDays30 = 0;
+            for (String ts : calendar.keySet()) {
+                long epoch = Long.parseLong(ts);
+                if (epoch >= yearAgoEpoch) activeDays365++;
+                if (epoch >= monthAgoEpoch) activeDays30++;
+            }
+
+            int currentStreak = matchedUser.path("userCalendar").path("streak").asInt(0);
+            int longestStreak = computeLongestStreak(calendar);
+            log.debug("Computed activity for user '{}': streak={}, maxStreak={}, days365={}, days30={}",
+                    username, currentStreak, longestStreak, activeDays365, activeDays30);
 
             // Parse today's submission count directly from the calendar
             long todayEpoch = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
@@ -200,15 +252,10 @@ query getUserProfile($username: String!) {
             if (!contestRankingNode.isMissingNode() && !contestRankingNode.isNull()) {
                 contestRating = contestRankingNode.path("rating").asInt(0);
                 log.debug("userContestRanking found for user '{}'. rating={}", username, contestRating);
-            } else {
-                log.debug("userContestRanking missing/null for user '{}'. Defaulting rating to 0", username);
             }
 
-            log.debug("Fetched LeetCode stats for '{}': easy={}, medium={}, hard={}, streak={}, rating={}, todaySubmissions={}",
-                    username, easyTotal, mediumTotal, hardTotal, streak, contestRating, todaySubmissions);
-
-            return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, streak, contestRating, todaySubmissions);
-
+            return new LeetCodeStats(easyTotal, mediumTotal, hardTotal, totalAcceptedSubmissions, totalSubmissions,
+                    currentStreak, longestStreak, activeDays365, activeDays30, contestRating, todaySubmissions);
         } catch (RuntimeException e) {
             log.error("Runtime error parsing LeetCode response for user '{}': {}", username, e.getMessage(), e);
             throw e;
@@ -218,6 +265,32 @@ query getUserProfile($username: String!) {
                     "Failed to parse LeetCode API response for user '" + username + "': " +
                     e.getMessage(), e);
         }
+    }
+
+    private int computeLongestStreak(Map<String, Integer> calendar) {
+        if (calendar.isEmpty()) return 0;
+        
+        List<Long> sortedDays = calendar.keySet().stream()
+                .map(Long::parseLong)
+                .map(ts -> ts / 86400)
+                .distinct()
+                .sorted()
+                .toList();
+
+        int maxStreak = 0;
+        int current = 0;
+        Long lastDay = null;
+
+        for (Long day : sortedDays) {
+            if (lastDay != null && day == lastDay + 1) {
+                current++;
+            } else {
+                current = 1;
+            }
+            maxStreak = Math.max(maxStreak, current);
+            lastDay = day;
+        }
+        return maxStreak;
     }
 
     /**

@@ -19,6 +19,22 @@ for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":8080"') do taskkill /pid %%
 
 echo.
 echo ============================================
+echo Setting up Database (MySQL)...
+echo ============================================
+echo.
+
+REM Update with your MySQL credentials if different
+set DB_USER=root
+set DB_PASS=root
+
+echo Running base_schema.sql...
+mysql -u%DB_USER% -p%DB_PASS% < "DB Setup\base_schema.sql"
+
+echo Running seed.sql...
+mysql -u%DB_USER% -p%DB_PASS% < "DB Setup\seed.sql"
+
+echo.
+echo ============================================
 echo Starting Backend (Spring Boot)...
 echo ============================================
 echo.

@@ -240,10 +240,10 @@ Add or update verification of technical skills (e.g., Java, React).
 
 ---
 
-## Flow 5: Readiness Score Analysis
+## Flow 5: Readiness Score Analysis (PRI v1.3)
 
 **User Intent:**
-Understand current employability score and how it's trending.
+Understand current employability score (Placement Readiness Index) and how it's trending based on coding performance.
 
 **Steps:**
 
@@ -252,18 +252,56 @@ Understand current employability score and how it's trending.
     **Auth:** Bearer Token (Student)
     **Data:**
     - **READ:** Most recent `READINESS_SCORE` record.
+    **Response:** `ReadinessScoreResponse` (Total Score, Version `v1.3 (PRI)`).
 
 2. **METHOD:** `POST /api/student/readiness/compute`
-    **Purpose:** (Optional) Manually trigger a score recalculation if the user feels data is stale.
+    **Purpose:** Manually trigger a score recalculation using the PRI formula.
     **Auth:** Bearer Token (Student)
     **Data:**
-    - **COMPUTED:** Aggregates weighted scores from DSA, Consistency, Academic, and Skills using the configured formula.
+    - **COMPUTED:** Aggregates PSS, DBS, CSS, SES, and VS from LeetCode data.
     - **STORED:** New `READINESS_SCORE` entry.
     **End Result:** Returns the newly computed score object.
 
 3. **METHOD:** `GET /api/student/readiness/breakdown`
-    **Purpose:** View detailed components (DSA, Consistency, Academic, Skill) of the score.
+    **Purpose:** View detailed components of the Placement Readiness Index.
     **Auth:** Bearer Token (Student)
+    **Frontend Note:** This is the primary endpoint for building "Readiness Dashboard" widgets.
+
+    **Response Structure (`ReadinessBreakdownResponse`):**
+    ```json
+    {
+      "totalScore": 85.50,
+      "formulaVersion": "v1.3 (PRI)",
+      "dsaScore": 62.10,        // Sum of PSS + DBS + VS
+      "consistencyScore": 23.40, // CSS (Consistency)
+      "skillScore": 10.00,       // SES (Submission Efficiency)
+      "academicScore": 0.00,     // Not used in PRI spec
+      "dsaInputs": {
+        "easy_count": 100,
+        "medium_count": 80,
+        "hard_count": 20,
+        "pss_weight": "E*1 + M*3 + H*7",
+        "dti_tilt": 3.45,
+        "volume_total": 200
+      },
+      "consistencyInputs": {
+        "current_streak": 15,
+        "longest_streak": 45,
+        "active_days_365": 180,
+        "active_days_30": 22
+      },
+      "academicInputs": {        // Mapped to SES in PRI spec
+        "total_accepted": 1200,
+        "total_submissions": 2000,
+        "acceptance_rate": "60.00%",
+        "ses_target": "55%"
+      },
+      "skillInputs": {
+        "verified_skill_count": 5,
+        "proficiency_breakdown": { "level_3": 2, "level_2": 3 }
+      }
+    }
+    ```
 
 4. **METHOD:** `GET /api/student/readiness/history`
     **Purpose:** View score trend over time (line chart).

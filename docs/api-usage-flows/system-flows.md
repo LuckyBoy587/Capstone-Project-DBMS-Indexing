@@ -24,22 +24,21 @@ Scheduled Cron Job (Defaults to 02:00 AM daily). `SyncSchedulerService.runNightl
 
     **Sub-steps:**
     - **A. Fetch & Update Progress (`DailyCodingProgress`) via LeetCode API**
-        - Calls `LeetCodeApiService.fetchUserStats(username)` which POSTs to `https://leetcode.com/graphql` with the required headers (`Content-Type`, `Referer`, `Origin`, `User-Agent`).
-        - Retrieves real cumulative Easy / Medium / Hard totals from `acSubmissionNum`.
-        - Computes `currentStreak` by walking backwards through `submissionCalendar` (Unix epoch → submission count map).
-        - Reads `contestRating` from `userContestRanking.rating` (defaults to `0` for unrated users).
-        - Derives `problemsSolvedToday` = yesterday's cumulative total subtracted from today's (defaults to `0` on first sync).
-        - **STORED:** Upserts today's `DAILY_CODING_PROGRESS` record; updates `LEETCODE_ACCOUNT.lastSyncedAt`.
-        - **ERROR HANDLING:** Each student is wrapped in `try/catch`. A failure logs `username` + error message and increments the `failed` counter without aborting the batch.
+        - Calls `LeetCodeApiService.fetchUserStats(username)` which POSTs to `https://leetcode.com/graphql`.
+        - Retrieves real cumulative Easy / Medium / Hard totals.
+        - Retrieves `totalAcceptedSubmissions` and `totalSubmissions`.
+        - Computes `longestStreak`, `activeDays365`, and `activeDays30` from the `submissionCalendar`.
+        - Reads `currentStreak` and `contestRating` (defaults to `0` for unrated users).
+        - **STORED:** Upserts today's `DAILY_CODING_PROGRESS` record with all 11 metrics; updates `LEETCODE_ACCOUNT.lastSyncedAt`.
 
     - **B. Recalculate Readiness (`ReadinessService.recalculateAfterSync`)**
-        - **COMPUTED:** Reads the fresh progress data + academic data + skills.
-        - Applies `ReadinessFormulaConfig` weights:
-            - DSA (from LeetCode progress)
-            - Consistency (Streak)
-            - Academic (CGPA)
-            - Skills (Verified count)
-        - **STORED:** Inserts a new `READINESS_SCORE` record for today.
+        - **COMPUTED:** Applies the **PRI v1.3** formula:
+            - **PSS** (Problem Solving Score): Weighted sum of difficulty counts.
+            - **DBS** (Difficulty Balance Score): Reward for balanced problem solving (DTI).
+            - **CSS** (Consistency Score): Multi-range activity and streak analysis.
+            - **SES** (Submission Efficiency Score): Acceptance rate quality.
+            - **VS** (Volume Score): Raw problem count breadth.
+        - **STORED:** Inserts a new `READINESS_SCORE` record (mapped to legacy DB fields for compatibility).
 
 **End Result:**
 By morning, all active students have up-to-date:

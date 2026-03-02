@@ -74,15 +74,32 @@ public class ReadinessService {
     public ReadinessScore recalculateForStudent(Student student) {
         CalculationInput input = loadInput(student);
 
-        double dsaScore = Math.min(100.0, (input.easySolved + (input.mediumSolved * 3.0) + (input.hardSolved * 5.0)) / 3.0);
-        double consistencyScore = Math.min(100.0, (input.currentStreak / 30.0) * 100.0);
-        double academicScore = Math.min(100.0, (input.cgpa / 10.0) * 100.0);
-        double skillScore = Math.min(100.0, input.verifiedSkillCount * 10.0);
+        // --- PSS: Problem Solving Score (max weight.pss) ---
+        double w = input.easySolved * 1.0 + input.mediumSolved * 3.0 + input.hardSolved * 7.0;
+        double pss = Math.min(w / 1500.0, 1.0) * formulaConfig.getWeight().getPss();
 
-        double totalScore = (dsaScore * formulaConfig.getWeight().getDsa())
-                + (consistencyScore * formulaConfig.getWeight().getConsistency())
-                + (academicScore * formulaConfig.getWeight().getAcademic())
-                + (skillScore * formulaConfig.getWeight().getSkill());
+        // --- DBS: Difficulty Balance Score (max weight.dbs) ---
+        double totalSolved = input.easySolved + input.mediumSolved + input.hardSolved;
+        double dti = (input.easySolved * 1.0 + input.mediumSolved * 4.0 + input.hardSolved * 9.0) / Math.max(totalSolved, 1.0);
+        double dtiMax = (100 * 1.0 + 150 * 4.0 + 50 * 9.0) / 300.0;
+        double dbs = Math.min(dti / dtiMax, 1.0) * formulaConfig.getWeight().getDbs();
+
+        // --- CSS: Consistency Score (max weight.css) ---
+        double cssWeight = formulaConfig.getWeight().getCss();
+        double css1 = Math.min(input.activeDays365 / 150.0, 1.0) * (cssWeight * 10.0 / 25.0);
+        double css2 = Math.min(input.longestStreak / 30.0, 1.0) * (cssWeight * 8.0 / 25.0);
+        double css3 = Math.min(input.activeDays30 / 15.0, 1.0) * (cssWeight * 7.0 / 25.0);
+        double css = css1 + css2 + css3;
+
+        // --- SES: Submission Efficiency Score (max weight.ses) ---
+        double acceptanceRate = (double) input.totalAcceptedSubmissions / Math.max(input.totalSubmissions, 1);
+        double ses = Math.min(acceptanceRate / 0.55, 1.0) * formulaConfig.getWeight().getSes();
+
+        // --- VS: Volume Score (max weight.vs) ---
+        double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
+
+        // --- Final PRI ---
+        double totalScore = pss + dbs + css + ses + vs;
 
         LocalDate today = LocalDate.now();
         ReadinessScore score = readinessScoreRepository
@@ -94,14 +111,22 @@ public class ReadinessService {
                 .orElseGet(ReadinessScore::new);
 
         score.setStudent(student);
-        score.setDsaScore(scale(dsaScore));
-        score.setConsistencyScore(scale(consistencyScore));
-        score.setAcademicScore(scale(academicScore));
-        score.setSkillScore(scale(skillScore));
+        score.setDsaScore(getDSAScore(pss, dbs, vs)); // Mapping PSS, DBS, VS to DSA field
+        score.setConsistencyScore(scale(css));
+        score.setSkillScore(scale(ses));          // Mapping SES to Skill field
+        score.setAcademicScore(BigDecimal.ZERO);  // Academic not in PRI spec
         score.setTotalScore(scale(totalScore));
-        score.setScoreFormulaVersion(formulaConfig.getFormula().getVersion());
+        score.setScoreFormulaVersion("v1.3 (PRI)");
 
         return readinessScoreRepository.save(score);
+    }
+
+    public BigDecimal getDSAScore(double pss, double dbs, double vs) {
+        double totalScore = pss + dbs + vs;
+        double totalWeight = formulaConfig.getWeight().getPss() + formulaConfig.getWeight().getDbs() + formulaConfig.getWeight().getVs();
+        int maxDSAScore = 40;
+        double convertedScore = totalScore * maxDSAScore / totalWeight; 
+        return scale(convertedScore);
     }
 
     @Transactional(readOnly = true)
@@ -128,16 +153,21 @@ public class ReadinessService {
         dsaInputs.put("easy_count", input.easySolved);
         dsaInputs.put("medium_count", input.mediumSolved);
         dsaInputs.put("hard_count", input.hardSolved);
-        dsaInputs.put("medium_weight", 3);
-        dsaInputs.put("hard_weight", 5);
+        dsaInputs.put("pss_weight", "E*1 + M*3 + H*7");
+        dsaInputs.put("dti_tilt", scale((input.easySolved * 1.0 + input.mediumSolved * 4.0 + input.hardSolved * 9.0) / Math.max(input.easySolved + input.mediumSolved + input.hardSolved, 1)));
+        dsaInputs.put("volume_total", input.easySolved + input.mediumSolved + input.hardSolved);
 
         Map<String, Object> consistencyInputs = new LinkedHashMap<>();
         consistencyInputs.put("current_streak", input.currentStreak);
-        consistencyInputs.put("active_days_last_30", input.activeDaysLast30);
+        consistencyInputs.put("longest_streak", input.longestStreak);
+        consistencyInputs.put("active_days_365", input.activeDays365);
+        consistencyInputs.put("active_days_30", input.activeDays30);
 
-        Map<String, Object> academicInputs = new LinkedHashMap<>();
-        academicInputs.put("raw_cgpa", scale(input.cgpa));
-        academicInputs.put("cgpa_to_score_multiplier", 10);
+        Map<String, Object> sesInputs = new LinkedHashMap<>();
+        sesInputs.put("total_accepted", input.totalAcceptedSubmissions);
+        sesInputs.put("total_submissions", input.totalSubmissions);
+        sesInputs.put("acceptance_rate", scale((double) input.totalAcceptedSubmissions / Math.max(input.totalSubmissions, 1) * 100) + "%");
+        sesInputs.put("ses_target", "55%");
 
         Map<String, Object> skillInputs = new LinkedHashMap<>();
         skillInputs.put("verified_skill_count", input.verifiedSkillCount);
@@ -153,7 +183,7 @@ public class ReadinessService {
                 latest.getComputedAt(),
                 dsaInputs,
                 consistencyInputs,
-                academicInputs,
+                sesInputs, // Using SES inputs in place of academicInputs
                 skillInputs
         );
     }
@@ -240,17 +270,13 @@ public class ReadinessService {
         int easy = latestProgress != null ? safeInt(latestProgress.getEasySolvedTotal()) : 0;
         int medium = latestProgress != null ? safeInt(latestProgress.getMediumSolvedTotal()) : 0;
         int hard = latestProgress != null ? safeInt(latestProgress.getHardSolvedTotal()) : 0;
+        int totalAccepted = latestProgress != null ? safeInt(latestProgress.getTotalAcceptedSubmissions()) : 0;
+        int totalSubmissions = latestProgress != null ? safeInt(latestProgress.getTotalSubmissions()) : 0;
         int streak = latestProgress != null ? safeInt(latestProgress.getCurrentStreak()) : 0;
+        int maxStreak = latestProgress != null ? safeInt(latestProgress.getLongestStreak()) : 0;
+        int activeDays365 = latestProgress != null ? safeInt(latestProgress.getActiveDays365()) : 0;
+        int activeDays30 = latestProgress != null ? safeInt(latestProgress.getActiveDays30()) : 0;
         double cgpa = student.getCgpa() != null ? student.getCgpa().doubleValue() : 0;
-
-        LocalDate today = LocalDate.now();
-        int activeDays = (int) dailyCodingProgressRepository
-                .countByStudentStudentIdAndProgressDateBetweenAndProblemsSolvedTodayGreaterThan(
-                        student.getStudentId(),
-                        today.minusDays(29),
-                        today,
-                        0
-                );
 
         long verifiedSkills = studentSkillRepository.countByStudentStudentIdAndIsVerifiedTrue(student.getStudentId());
         Map<String, Long> proficiencyBreakdown = studentSkillRepository.findByStudentStudentIdOrderByUpdatedAtDescSkillIdDesc(student.getStudentId())
@@ -261,7 +287,8 @@ public class ReadinessService {
                         java.util.stream.Collectors.counting()
                 ));
 
-        return new CalculationInput(easy, medium, hard, streak, cgpa, activeDays, verifiedSkills, proficiencyBreakdown);
+        return new CalculationInput(easy, medium, hard, totalAccepted, totalSubmissions,
+                streak, maxStreak, activeDays365, activeDays30, cgpa, verifiedSkills, proficiencyBreakdown);
     }
 
     private ReadinessScoreResponse toResponse(ReadinessScore score) {
@@ -286,23 +313,28 @@ public class ReadinessService {
     }
 
     private ReadinessScore buildTransientScore(Student student, CalculationInput input) {
-        double dsaScore = Math.min(100.0, (input.easySolved + (input.mediumSolved * 3.0) + (input.hardSolved * 5.0)) / 3.0);
-        double consistencyScore = Math.min(100.0, (input.currentStreak / 30.0) * 100.0);
-        double academicScore = Math.min(100.0, (input.cgpa / 10.0) * 100.0);
-        double skillScore = Math.min(100.0, input.verifiedSkillCount * 10.0);
-        double totalScore = (dsaScore * formulaConfig.getWeight().getDsa())
-                + (consistencyScore * formulaConfig.getWeight().getConsistency())
-                + (academicScore * formulaConfig.getWeight().getAcademic())
-                + (skillScore * formulaConfig.getWeight().getSkill());
+        double w = input.easySolved * 1.0 + input.mediumSolved * 3.0 + input.hardSolved * 7.0;
+        double pss = Math.min(w / 900.0, 1.0) * formulaConfig.getWeight().getPss();
+        double totalSolved = input.easySolved + input.mediumSolved + input.hardSolved;
+        double dti = (input.easySolved * 1.0 + input.mediumSolved * 4.0 + input.hardSolved * 9.0) / Math.max(totalSolved, 1.0);
+        double dtiMax = (100 * 1.0 + 150 * 4.0 + 50 * 9.0) / 300.0;
+        double dbs = Math.min(dti / dtiMax, 1.0) * formulaConfig.getWeight().getDbs();
+        double cssWeight = formulaConfig.getWeight().getCss();
+        double css = (Math.min(input.activeDays365 / 150.0, 1.0) * (cssWeight * 10.0 / 25.0))
+                + (Math.min(input.longestStreak / 30.0, 1.0) * (cssWeight * 8.0 / 25.0))
+                + (Math.min(input.activeDays30 / 15.0, 1.0) * (cssWeight * 7.0 / 25.0));
+        double ses = Math.min(((double) input.totalAcceptedSubmissions / Math.max(input.totalSubmissions, 1)) / 0.55, 1.0) * formulaConfig.getWeight().getSes();
+        double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
+        double totalScore = pss + dbs + css + ses + vs;
 
         ReadinessScore score = new ReadinessScore();
         score.setStudent(student);
-        score.setDsaScore(scale(dsaScore));
-        score.setConsistencyScore(scale(consistencyScore));
-        score.setAcademicScore(scale(academicScore));
-        score.setSkillScore(scale(skillScore));
+        score.setDsaScore(scale(pss + dbs + vs));
+        score.setConsistencyScore(scale(css));
+        score.setSkillScore(scale(ses));
+        score.setAcademicScore(BigDecimal.ZERO);
         score.setTotalScore(scale(totalScore));
-        score.setScoreFormulaVersion(formulaConfig.getFormula().getVersion());
+        score.setScoreFormulaVersion("v1.3 (PRI)");
         score.setComputedAt(LocalDateTime.now());
         return score;
     }
@@ -310,9 +342,13 @@ public class ReadinessService {
     private record CalculationInput(int easySolved,
                                     int mediumSolved,
                                     int hardSolved,
+                                    int totalAcceptedSubmissions,
+                                    int totalSubmissions,
                                     int currentStreak,
+                                    int longestStreak,
+                                    int activeDays365,
+                                    int activeDays30,
                                     double cgpa,
-                                    int activeDaysLast30,
                                     long verifiedSkillCount,
                                     Map<String, Long> proficiencyBreakdown) {
     }
