@@ -72,6 +72,21 @@
   border-bottom: 1px solid var(--color-border-light);
 }
 
+.profile-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.profile-section-header .profile-section-title {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 /* ─── Fields ──────────────────── */
 .profile-fields {
   display: flex;
