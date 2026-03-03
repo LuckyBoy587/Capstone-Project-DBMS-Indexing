@@ -101,9 +101,9 @@ public class ReadinessService {
 
         // --- VS: Volume Score (max weight.vs) ---
         double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
-
+        double dsaScore = getDSAScore(pss, dbs, vs, ses); // Calculate DSA score before total for accurate mapping
         // --- Final PRI ---
-        double totalScore = pss + dbs + css + ses + vs;
+        double totalScore = dsaScore + css; // Academic and Skill scores are currently set to 0
 
         LocalDate today = LocalDate.now();
         ReadinessScore score = readinessScoreRepository
@@ -115,7 +115,7 @@ public class ReadinessService {
                 .orElseGet(ReadinessScore::new);
 
         score.setStudent(student);
-        score.setDsaScore(getDSAScore(pss, dbs, vs, ses)); // Mapping PSS, DBS, VS, SES to DSA field
+        score.setDsaScore(scale(dsaScore)); // Mapping PSS, DBS, VS, SES to DSA field
         score.setConsistencyScore(scale(css));
         score.setSkillScore(BigDecimal.ZERO);      // Skill score set to 0 for now
         score.setAcademicScore(BigDecimal.ZERO);  // Academic not in PRI spec
@@ -125,13 +125,13 @@ public class ReadinessService {
         return readinessScoreRepository.save(score);
     }
 
-    public BigDecimal getDSAScore(double pss, double dbs, double vs, double ses) {
+    public double getDSAScore(double pss, double dbs, double vs, double ses) {
         double totalScore = pss + dbs + vs + ses;
         double totalWeight = formulaConfig.getWeight().getPss() + formulaConfig.getWeight().getDbs() + 
                              formulaConfig.getWeight().getVs() + formulaConfig.getWeight().getSes();
         int maxDSAScore = 40;
         double convertedScore = totalScore * maxDSAScore / totalWeight; 
-        return scale(convertedScore);
+        return convertedScore > maxDSAScore ? maxDSAScore : convertedScore; // Cap at maxDSAScore
     }
 
     @Transactional(readOnly = true)
@@ -356,6 +356,7 @@ public class ReadinessService {
         double ses = (weightedBeats / 100.0) * formulaConfig.getWeight().getSes();
         
         double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
+        double dsaScore = getDSAScore(pss, dbs, vs, ses);
         double totalScore = pss + dbs + css + ses + vs;
 
         ReadinessScore score = new ReadinessScore();
