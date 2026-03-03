@@ -11,24 +11,30 @@ TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
 TRUNCATE TABLE LEETCODE_ACCOUNT;
 TRUNCATE TABLE COMPANY;
+TRUNCATE TABLE STUDENT_COLLEGE_EMAIL_AUTH;
 TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT INTO STUDENT (
-  student_id, full_name, college_email, onboarding_status, phone, college_roll_no, department,
+  student_id, full_name, onboarding_status, phone, college_roll_no, department,
   year_of_study, graduation_year, cgpa, is_active, created_at, updated_at
 ) VALUES
-  (1, 'Alice Johnson', 'alice@skcet.ac.in', 'COMPLETED', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
-  (2, 'Brian Kumar', 'brian@skcet.ac.in', 'COMPLETED', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
-  (3, 'Charu Patel', 'charu@skcet.ac.in', 'COMPLETED', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
-  (4, 'Github User', 'github.user@skcet.ac.in', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
+  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
+  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
+  (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
 
 INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) VALUES
   (1, 'gh_alice', 'alice_gh', 'alice@personal.com'),
   (2, 'gh_brian', 'brian_gh', 'brian@personal.com'),
   (3, 'gh_charu', 'charu_gh', 'charu@personal.com'),
   (4, 'gh_12345', 'ghuser_demo', 'gh.user@personal.com');
+
+INSERT INTO STUDENT_COLLEGE_EMAIL_AUTH (student_id, college_email, google_sub) VALUES
+  (1, 'alice@skcet.ac.in', 'google_sub_alice_001'),
+  (2, 'brian@skcet.ac.in', 'google_sub_brian_002'),
+  (3, 'charu@skcet.ac.in', 'google_sub_charu_003');
 
 INSERT INTO COMPANY (
   company_id, company_name, industry, website_url, min_cgpa_required,

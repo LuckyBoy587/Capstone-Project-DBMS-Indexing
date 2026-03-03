@@ -33,6 +33,7 @@ public class SecurityConfig {
                     .requestMatchers(
                         "/api/v1/auth/github/login",
                         "/api/auth/github/login",
+                        "/api/auth/college-email/login",
                         "/api/auth/register-student",
                         "/api/auth/verify-google"
                     ).permitAll()

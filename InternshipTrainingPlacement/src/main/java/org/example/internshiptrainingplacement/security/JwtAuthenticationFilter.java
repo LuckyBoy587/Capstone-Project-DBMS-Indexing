@@ -53,7 +53,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
         try {
             String email = jwtService.extractSubject(token);
-            Student student = studentRepository.findByEmailIgnoreCaseAndIsActiveTrue(email).orElse(null);
+            Student student = studentRepository.findByAnyEmailAndIsActiveTrue(email).orElse(null);
 
             boolean recruiterExists = false;
             try {

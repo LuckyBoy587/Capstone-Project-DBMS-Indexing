@@ -11,4 +11,5 @@ public class GoogleTokenVerifyResponse {
     private String email;
     private String name;
     private String rollNo;
+    private String sub;
 }

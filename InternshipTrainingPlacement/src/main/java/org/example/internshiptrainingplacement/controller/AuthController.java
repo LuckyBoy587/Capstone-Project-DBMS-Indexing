@@ -45,4 +45,11 @@ public class AuthController {
         logger.debug("Processing student registration request");
         return authService.registerStudent(request);
     }
+
+    @PostMapping("/college-email/login")
+    public AuthLoginResponse collegeEmailLogin(@RequestBody Map<String, String> request) {
+        logger.debug("Processing college email login request");
+        String token = request.get("token");
+        return authService.loginWithCollegeEmail(token);
+    }
 }

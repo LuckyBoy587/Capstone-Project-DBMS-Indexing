@@ -23,7 +23,7 @@ public class AuthenticatedStudentService {
         }
 
         String email = String.valueOf(authentication.getPrincipal());
-        return studentRepository.findByEmailIgnoreCaseAndIsActiveTrue(email)
+        return studentRepository.findByAnyEmailAndIsActiveTrue(email)
                 .orElseThrow(() -> new UnauthorizedException("Invalid authentication context"));
     }
 }

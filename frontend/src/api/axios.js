@@ -18,8 +18,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isLoginRequest = error.config?.url?.includes('/auth/github/login');
-    if (error.response?.status === 401 && !isLoginRequest) {
+    const isAuthRequest = error.config?.url?.includes('/auth/');
+    if (error.response?.status === 401 && !isAuthRequest) {
       localStorage.removeItem('itp_token');
       localStorage.removeItem('itp_student');
       window.location.href = '/login';

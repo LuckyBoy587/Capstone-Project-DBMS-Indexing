@@ -8,9 +8,11 @@ import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.dto.StudentBasicDto;
 import org.example.internshiptrainingplacement.dto.auth.GithubUserInfo;
 import org.example.internshiptrainingplacement.entity.Student;
+import org.example.internshiptrainingplacement.entity.StudentCollegeEmailAuth;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.UnauthorizedException;
+import org.example.internshiptrainingplacement.repository.StudentCollegeEmailAuthRepository;
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
 import org.example.internshiptrainingplacement.dto.StudentRegisterRequest;
 import org.example.internshiptrainingplacement.dto.GoogleTokenVerifyResponse;
@@ -42,6 +44,7 @@ public class AuthService {
 
     private final StudentRepository studentRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
+    private final StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository;
     private final JwtService jwtService;
 
     @Value("${spring.security.oauth2.client.registration.github.client-id:}")
@@ -55,9 +58,11 @@ public class AuthService {
 
     public AuthService(StudentRepository studentRepository,
                        StudentGithubAuthRepository studentGithubAuthRepository,
+                       StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository,
                        JwtService jwtService) {
         this.studentRepository = studentRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
+        this.studentCollegeEmailAuthRepository = studentCollegeEmailAuthRepository;
         this.jwtService = jwtService;
     }
 
@@ -105,9 +110,7 @@ public class AuthService {
                     return githubAuth;
                 })
                 .orElseGet(() -> {
-                    // Search by primary email or look for an existing GitHub auth with this personal email?
-                    // Usually we search by the primary email to link to an existing profile.
-                    return studentRepository.findByEmail(githubEmail)
+                    return studentRepository.findByGithubEmail(githubEmail)
                             .map(existing -> {
                                 StudentGithubAuth newGithubAuth = new StudentGithubAuth();
                                 newGithubAuth.setStudent(existing);
@@ -120,7 +123,13 @@ public class AuthService {
                 });
 
         Student student = githubAuthEntity.getStudent();
-        String token = jwtService.generateToken(githubAuthEntity.getEmail());
+
+        // Generate JWT with college email (primary identifier) if available, else GitHub email
+        String jwtEmail = studentCollegeEmailAuthRepository.findById(student.getStudentId())
+                .map(StudentCollegeEmailAuth::getCollegeEmail)
+                .orElse(githubAuthEntity.getEmail());
+
+        String token = jwtService.generateToken(jwtEmail);
         return new AuthLoginResponse(token, toStudentBasicDto(student));
     }
 
@@ -147,13 +156,18 @@ public class AuthService {
             githubUser.setEmail(fetchPrimaryGithubEmail(accessToken));
         }
 
-        // 2. Verify Google Token (reusing the new standalone method logic)
+        // 2. Verify Google Token
         GoogleTokenVerifyResponse googleVerifyInfo = verifyGoogleToken(request.getGoogleToken());
         String collegeEmail = googleVerifyInfo.getEmail();
+        String googleSub = googleVerifyInfo.getSub();
 
         // 3. Check if student already exists by college email
-        if (studentRepository.findByEmail(collegeEmail).isPresent()) {
+        if (studentCollegeEmailAuthRepository.findByCollegeEmail(collegeEmail).isPresent()) {
             throw new BadRequestException("Student with this college email already exists");
+        }
+        // Check if student exists by google sub
+        if (googleSub != null && studentCollegeEmailAuthRepository.findByGoogleSub(googleSub).isPresent()) {
+            throw new BadRequestException("This Google account is already registered");
         }
         // Check if student exists by github id
         if (studentGithubAuthRepository.findByGithubId(githubUser.getId()).isPresent()) {
@@ -163,7 +177,6 @@ public class AuthService {
         // 4. Create Student
         Student student = new Student();
         student.setFullName(!isBlank(request.getFullName()) ? request.getFullName() : githubUser.getName());
-        student.setCollegeEmail(collegeEmail);
         student.setPhone(request.getPhone());
         student.setCollegeRollNo(request.getCollegeRollNo());
         student.setDepartment(request.getDepartment());
@@ -182,20 +195,29 @@ public class AuthService {
         githubAuth.setEmail(githubUser.getEmail());
         studentGithubAuthRepository.save(githubAuth);
 
-        String token = jwtService.generateToken(student.getCollegeEmail());
+        // 6. Create College Email Auth
+        StudentCollegeEmailAuth collegeEmailAuth = new StudentCollegeEmailAuth();
+        collegeEmailAuth.setStudent(student);
+        collegeEmailAuth.setCollegeEmail(collegeEmail);
+        collegeEmailAuth.setGoogleSub(googleSub);
+        studentCollegeEmailAuthRepository.save(collegeEmailAuth);
+
+        String token = jwtService.generateToken(collegeEmail);
         return new AuthLoginResponse(token, toStudentBasicDto(student));
     }
 
     private StudentBasicDto toStudentBasicDto(Student student) {
         StudentGithubAuth githubAuth = studentGithubAuthRepository.findById(student.getStudentId()).orElse(null);
-        
+        StudentCollegeEmailAuth collegeEmailAuth = studentCollegeEmailAuthRepository.findById(student.getStudentId()).orElse(null);
+
         String githubUsername = githubAuth != null ? githubAuth.getGithubUsername() : null;
         String personalEmail = githubAuth != null ? githubAuth.getEmail() : null;
+        String collegeEmail = collegeEmailAuth != null ? collegeEmailAuth.getCollegeEmail() : null;
 
         return new StudentBasicDto(
                 student.getStudentId(),
                 student.getFullName(),
-                student.getCollegeEmail(),
+                collegeEmail,
                 personalEmail,
                 student.getDepartment(),
                 student.getYearOfStudy(),
@@ -284,7 +306,8 @@ public class AuthService {
                 GoogleIdToken.Payload payload = idToken.getPayload();
                 String collegeEmail = payload.getEmail();
                 Boolean emailVerified = payload.getEmailVerified();
-                
+                String sub = payload.getSubject();
+
                 if (!Boolean.TRUE.equals(emailVerified)) {
                     throw new UnauthorizedException("Google email is not verified");
                 }
@@ -293,11 +316,11 @@ public class AuthService {
                 }
 
                 String name = (String) payload.get("name");
-                
+
                 // Extract roll number (e.g., from 727721eucs123@skcet.ac.in -> 727721eucs123)
                 String rollNo = collegeEmail.substring(0, collegeEmail.indexOf('@')).toUpperCase();
 
-                return new GoogleTokenVerifyResponse(collegeEmail, name, rollNo);
+                return new GoogleTokenVerifyResponse(collegeEmail, name, rollNo, sub);
 
             } else {
                 throw new UnauthorizedException("Invalid Google token");
@@ -307,7 +330,30 @@ public class AuthService {
         }
     }
 
-    // Removed createStudentWithGithub as it is no longer used since registration requires Google OAuth
+    @Transactional
+    public AuthLoginResponse loginWithCollegeEmail(String googleToken) {
+        logger.debug("Starting college email login process");
+        if (isBlank(googleToken)) {
+            throw new BadRequestException("Google token is required");
+        }
+
+        GoogleTokenVerifyResponse googleVerifyInfo = verifyGoogleToken(googleToken);
+        String collegeEmail = googleVerifyInfo.getEmail();
+        String googleSub = googleVerifyInfo.getSub();
+
+        // Look up by google_sub first (most reliable), then fall back to college_email
+        StudentCollegeEmailAuth collegeEmailAuth = studentCollegeEmailAuthRepository.findByGoogleSub(googleSub)
+                .or(() -> studentCollegeEmailAuthRepository.findByCollegeEmail(collegeEmail))
+                .orElseThrow(() -> new UnauthorizedException("User not registered. Please create an account."));
+
+        Student student = collegeEmailAuth.getStudent();
+        if (!Boolean.TRUE.equals(student.getIsActive())) {
+            throw new UnauthorizedException("Account is deactivated");
+        }
+
+        String token = jwtService.generateToken(collegeEmailAuth.getCollegeEmail());
+        return new AuthLoginResponse(token, toStudentBasicDto(student));
+    }
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
