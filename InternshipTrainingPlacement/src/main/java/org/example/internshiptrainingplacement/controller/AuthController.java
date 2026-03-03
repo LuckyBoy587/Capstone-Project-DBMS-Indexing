@@ -1,11 +1,8 @@
 package org.example.internshiptrainingplacement.controller;
 
-import org.example.internshiptrainingplacement.dto.AuthLoginRequest;
 import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.service.AuthService;
-import jakarta.validation.Valid;
 import java.util.Map;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,11 +18,6 @@ public class AuthController {
 
     public AuthController(AuthService authService) {
         this.authService = authService;
-    }
-
-    @PostMapping("/login")
-    public AuthLoginResponse login(@Valid @RequestBody AuthLoginRequest request) {
-        return authService.login(request);
     }
 
     @PostMapping("/github/login")

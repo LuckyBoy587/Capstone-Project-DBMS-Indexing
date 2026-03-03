@@ -146,23 +146,21 @@ src/main/java/org/example/internshiptrainingplacement/
 
 ### 4.1 Authentication Endpoints
 
-#### POST `/api/auth/login`
+#### POST `/api/auth/github/login`
 
-**Description**: Authenticate a student and receive a JWT token.
+**Description**: Finalize GitHub OAuth login by exchanging authorization code for a JWT token.
 
 **Request Body**:
 
 ```json
 {
-  "email": "alice.johnson@example.com",
-  "password": "securePassword123"
+  "code": "8e3c...f1a2"
 }
 ```
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| email | string | Yes | Valid email format |
-| password | string | Yes | Student's password |
+| code | string | Yes | GitHub authorization code |
 
 **Response** (200 OK):
 
@@ -172,11 +170,12 @@ src/main/java/org/example/internshiptrainingplacement/
   "student": {
     "studentId": 1,
     "fullName": "Alice Johnson",
-    "email": "alice.johnson@example.com",
+    "personalEmail": "alice@personal.com",
     "department": "Computer Science",
     "yearOfStudy": 3,
     "graduationYear": 2025,
-    "cgpa": 3.85
+    "cgpa": 3.85,
+    "githubUsername": "alice_codes"
   }
 }
 ```
@@ -184,20 +183,16 @@ src/main/java/org/example/internshiptrainingplacement/
 **Status Codes**:
 
 - **200 OK**: Login successful
-- **400 Bad Request**: Invalid email format or missing fields
-- **401 Unauthorized**: Invalid email or password
+- **400 Bad Request**: Missing code or GitHub profile error
+- **401 Unauthorized**: Invalid or expired code
 
 **Auth Required**: No
 
 ---
 
-#### GET `/api/auth/github/callback?code=...`
+#### POST `/api/auth/github/login` (Replaces Callback)
 
-**Description**: Exchange GitHub OAuth authorization code for a GitHub access token, fetch GitHub profile/email, link or create the student account, and return the same JWT response shape as regular login.
-
-**Query Parameters**:
-
-| Param | Type | Required | Notes |
+**Description**: Finalizes login via GitHub. See above.
 |-------|------|----------|-------|
 | code | string | Yes | OAuth authorization code returned by GitHub |
 

@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Github } from 'lucide-react';
+import { GraduationCap, ArrowRight, AlertCircle, Github } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { loginUser } from '../api/auth';
 import './Login.css';
 
 export default function Login() {
@@ -10,9 +9,6 @@ export default function Login() {
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(searchParams.get('error') || '');
 
@@ -24,27 +20,9 @@ export default function Login() {
   }, [searchParams]);
 
   const handleGithubLogin = () => {
-    window.location.href = GITHUB_AUTH_URL;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
     setError('');
     setLoading(true);
-
-    try {
-      const { data } = await loginUser(email, password);
-      login(data.token, data.student);
-      navigate('/', { replace: true });
-    } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        'Invalid credentials. Please try again.';
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
+    window.location.href = GITHUB_AUTH_URL;
   };
 
   return (
@@ -89,11 +67,11 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Right panel – form */}
+        {/* Right panel – login */}
         <div className="login-form-panel">
-          <form className="login-form" onSubmit={handleSubmit}>
+          <div className="login-form">
             <div className="login-form-header">
-              <h2>Welcome back</h2>
+              <h2>Welcome</h2>
               <p>Sign in to your student account</p>
             </div>
 
@@ -104,84 +82,33 @@ export default function Login() {
               </div>
             )}
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="email">
-                Email Address
-              </label>
-              <div className="login-input-wrap">
-                <Mail size={18} className="login-input-icon" />
-                <input
-                  id="email"
-                  type="email"
-                  className="form-input login-input"
-                  placeholder="student@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoFocus
-                />
-              </div>
+            <div className="login-github-container">
+              <button
+                type="button"
+                className="btn btn-primary btn-lg login-github"
+                onClick={handleGithubLogin}
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <span className="spinner" />
+                    Connecting to GitHub…
+                  </>
+                ) : (
+                  <>
+                    <Github size={20} />
+                    Login with GitHub
+                    <ArrowRight size={18} />
+                  </>
+                )}
+              </button>
+              
+              <p className="login-help-text">
+                Currently, we only support GitHub authentication. 
+                Other login methods (like college email) are planned for future updates.
+              </p>
             </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">
-                Password
-              </label>
-              <div className="login-input-wrap">
-                <Lock size={18} className="login-input-icon" />
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  className="form-input login-input"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="login-eye-btn"
-                  onClick={() => setShowPassword(!showPassword)}
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary btn-lg login-submit"
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <span className="spinner" />
-                  Signing in…
-                </>
-              ) : (
-                <>
-                  Sign In
-                  <ArrowRight size={18} />
-                </>
-              )}
-            </button>
-
-            <div className="login-separator">
-              <span>or continue with</span>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-secondary btn-lg login-github"
-              onClick={handleGithubLogin}
-              disabled={loading}
-            >
-              <Github size={18} />
-              Login with GitHub
-            </button>
-
-          </form>
+          </div>
         </div>
       </div>
     </div>
