@@ -17,12 +17,10 @@ import org.example.internshiptrainingplacement.entity.DailyCodingProgress;
 import org.example.internshiptrainingplacement.entity.ReadinessScore;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
-import org.example.internshiptrainingplacement.entity.StudentLocalAuth;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.DailyCodingProgressRepository;
 import org.example.internshiptrainingplacement.repository.ReadinessScoreRepository;
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
-import org.example.internshiptrainingplacement.repository.StudentLocalAuthRepository;
 import org.example.internshiptrainingplacement.repository.StudentSkillRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -38,7 +36,6 @@ public class ReadinessService {
     private final DailyCodingProgressRepository dailyCodingProgressRepository;
     private final ReadinessScoreRepository readinessScoreRepository;
     private final StudentSkillRepository studentSkillRepository;
-    private final StudentLocalAuthRepository studentLocalAuthRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final ReadinessFormulaConfig formulaConfig;
 
@@ -46,14 +43,12 @@ public class ReadinessService {
                             DailyCodingProgressRepository dailyCodingProgressRepository,
                             ReadinessScoreRepository readinessScoreRepository,
                             StudentSkillRepository studentSkillRepository,
-                            StudentLocalAuthRepository studentLocalAuthRepository,
                             StudentGithubAuthRepository studentGithubAuthRepository,
                             ReadinessFormulaConfig formulaConfig) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.dailyCodingProgressRepository = dailyCodingProgressRepository;
         this.readinessScoreRepository = readinessScoreRepository;
         this.studentSkillRepository = studentSkillRepository;
-        this.studentLocalAuthRepository = studentLocalAuthRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.formulaConfig = formulaConfig;
     }
@@ -246,14 +241,10 @@ public class ReadinessService {
                             .map(StudentGithubAuth::getEmail)
                             .orElse(null);
 
-                    String collegeEmail = studentLocalAuthRepository.findById(student.getStudentId())
-                            .map(StudentLocalAuth::getEmail)
-                            .orElse(null);
-
                     return new RecruiterStudentResponse(
                             student.getStudentId(),
                             student.getFullName(),
-                            collegeEmail,
+                            null, // collegeEmail is removed for now
                             personalEmail,
                             student.getDepartment(),
                             student.getYearOfStudy(),
@@ -340,7 +331,7 @@ public class ReadinessService {
 
     private ReadinessScore buildTransientScore(Student student, CalculationInput input) {
         double w = input.easySolved * 1.0 + input.mediumSolved * 3.0 + input.hardSolved * 7.0;
-        double pss = Math.min(w / 900.0, 1.0) * formulaConfig.getWeight().getPss();
+        double pss = Math.min(w / 2100.0, 1.0) * formulaConfig.getWeight().getPss();
         double totalSolved = input.easySolved + input.mediumSolved + input.hardSolved;
         double dti = (input.easySolved * 1.0 + input.mediumSolved * 4.0 + input.hardSolved * 9.0) / Math.max(totalSolved, 1.0);
         double dtiMax = (100 * 1.0 + 150 * 4.0 + 50 * 9.0) / 300.0;
@@ -357,11 +348,11 @@ public class ReadinessService {
         
         double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
         double dsaScore = getDSAScore(pss, dbs, vs, ses);
-        double totalScore = pss + dbs + css + ses + vs;
+        double totalScore = dsaScore + css;
 
         ReadinessScore score = new ReadinessScore();
         score.setStudent(student);
-        score.setDsaScore(getDSAScore(pss, dbs, vs, ses));
+        score.setDsaScore(scale(dsaScore));
         score.setConsistencyScore(scale(css));
         score.setSkillScore(BigDecimal.ZERO);
         score.setAcademicScore(BigDecimal.ZERO);

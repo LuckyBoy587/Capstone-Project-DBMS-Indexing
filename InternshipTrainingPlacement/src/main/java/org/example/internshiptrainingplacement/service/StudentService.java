@@ -4,10 +4,8 @@ import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
 import org.example.internshiptrainingplacement.entity.LeetCodeAccount;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
-import org.example.internshiptrainingplacement.entity.StudentLocalAuth;
 import org.example.internshiptrainingplacement.repository.LeetCodeAccountRepository;
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
-import org.example.internshiptrainingplacement.repository.StudentLocalAuthRepository;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,16 +14,13 @@ public class StudentService {
     private final AuthenticatedStudentService authenticatedStudentService;
     private final LeetCodeAccountRepository leetCodeAccountRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
-    private final StudentLocalAuthRepository studentLocalAuthRepository;
 
     public StudentService(AuthenticatedStudentService authenticatedStudentService,
                           LeetCodeAccountRepository leetCodeAccountRepository,
-                          StudentGithubAuthRepository studentGithubAuthRepository,
-                          StudentLocalAuthRepository studentLocalAuthRepository) {
+                          StudentGithubAuthRepository studentGithubAuthRepository) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.leetCodeAccountRepository = leetCodeAccountRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
-        this.studentLocalAuthRepository = studentLocalAuthRepository;
     }
 
     public StudentProfileResponse getMyProfile() {
@@ -41,17 +36,13 @@ public class StudentService {
                 .map(StudentGithubAuth::getEmail)
                 .orElse(null);
 
-        String collegeEmail = studentLocalAuthRepository.findById(student.getStudentId())
-                .map(StudentLocalAuth::getEmail)
-                .orElse(null);
-
-        String displayEmail = collegeEmail != null ? collegeEmail : personalEmail;
+        String displayEmail = personalEmail;
 
         return new StudentProfileResponse(
                 student.getStudentId(),
                 student.getFullName(),
                 displayEmail,
-                collegeEmail,
+                null, // collegeEmail is removed for now
                 personalEmail,
                 student.getPhone(),
                 student.getCollegeRollNo(),

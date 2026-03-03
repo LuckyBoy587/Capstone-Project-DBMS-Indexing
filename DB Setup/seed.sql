@@ -11,7 +11,6 @@ TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
 TRUNCATE TABLE LEETCODE_ACCOUNT;
 TRUNCATE TABLE COMPANY;
-TRUNCATE TABLE STUDENT_LOCAL_AUTH;
 TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -25,12 +24,10 @@ INSERT INTO STUDENT (
   (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
   (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
 
-INSERT INTO STUDENT_LOCAL_AUTH (student_id, email, password_hash) VALUES
-  (1, 'alice.j@college.edu', 'demo123'),
-  (2, 'brian.k@college.edu', '$2b$12$brian_hash_demo'),
-  (3, 'charu.p@college.edu', '$2b$12$charu_hash_demo');
-
 INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) VALUES
+  (1, 'gh_alice', 'alice_gh', 'alice@personal.com'),
+  (2, 'gh_brian', 'brian_gh', 'brian@personal.com'),
+  (3, 'gh_charu', 'charu_gh', 'charu@personal.com'),
   (4, 'gh_12345', 'ghuser_demo', 'gh.user@personal.com');
 
 INSERT INTO COMPANY (

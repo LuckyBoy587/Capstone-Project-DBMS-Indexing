@@ -4,17 +4,14 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import org.example.internshiptrainingplacement.dto.AuthLoginRequest;
 import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.dto.StudentBasicDto;
 import org.example.internshiptrainingplacement.dto.auth.GithubUserInfo;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
-import org.example.internshiptrainingplacement.entity.StudentLocalAuth;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.UnauthorizedException;
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
-import org.example.internshiptrainingplacement.repository.StudentLocalAuthRepository;
 import org.example.internshiptrainingplacement.repository.StudentRepository;
 import org.example.internshiptrainingplacement.security.JwtService;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,7 +21,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
@@ -33,10 +29,8 @@ import org.springframework.web.client.RestTemplate;
 public class AuthService {
 
     private final StudentRepository studentRepository;
-    private final StudentLocalAuthRepository studentLocalAuthRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final JwtService jwtService;
-    // private final PasswordEncoder passwordEncoder;
 
     @Value("${spring.security.oauth2.client.registration.github.client-id:}")
     private String githubClientId;
@@ -45,37 +39,11 @@ public class AuthService {
     private String githubClientSecret;
 
     public AuthService(StudentRepository studentRepository,
-                       StudentLocalAuthRepository studentLocalAuthRepository,
                        StudentGithubAuthRepository studentGithubAuthRepository,
-                       JwtService jwtService,
-                       PasswordEncoder passwordEncoder) {
+                       JwtService jwtService) {
         this.studentRepository = studentRepository;
-        this.studentLocalAuthRepository = studentLocalAuthRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.jwtService = jwtService;
-        // this.passwordEncoder = passwordEncoder;
-    }
-
-    public AuthLoginResponse login(AuthLoginRequest request) {
-        if (request == null || isBlank(request.email()) || isBlank(request.password())) {
-            throw new BadRequestException("email and password are required");
-        }
-
-        // Search only in local auth (college mail)
-        StudentLocalAuth localAuth = studentLocalAuthRepository.findByEmail(request.email())
-                .orElseThrow(() -> new UnauthorizedException("Student with college email " + request.email() + " not found"));
-
-        Student student = localAuth.getStudent();
-        if (student == null || !Boolean.TRUE.equals(student.getIsActive())) {
-            throw new UnauthorizedException("Student account is inactive");
-        }
-
-        if (!passwordMatches(request.password(), localAuth.getPasswordHash())) {
-            throw new UnauthorizedException("Incorrect password");
-        }
-
-        String token = jwtService.generateToken(localAuth.getEmail());
-        return new AuthLoginResponse(token, toStudentBasicDto(student));
     }
 
     @Transactional
@@ -143,25 +111,16 @@ public class AuthService {
         return new AuthLoginResponse(token, toStudentBasicDto(student));
     }
 
-    private boolean passwordMatches(String rawPassword, String storedHash) {
-        if (isBlank(rawPassword) || isBlank(storedHash)) {
-            return false;
-        }
-        return rawPassword.equals(storedHash);
-    }
-
     private StudentBasicDto toStudentBasicDto(Student student) {
         StudentGithubAuth githubAuth = studentGithubAuthRepository.findById(student.getStudentId()).orElse(null);
-        StudentLocalAuth localAuth = studentLocalAuthRepository.findById(student.getStudentId()).orElse(null);
         
         String githubUsername = githubAuth != null ? githubAuth.getGithubUsername() : null;
-        String collegeEmail = localAuth != null ? localAuth.getEmail() : null;
         String personalEmail = githubAuth != null ? githubAuth.getEmail() : null;
 
         return new StudentBasicDto(
                 student.getStudentId(),
                 student.getFullName(),
-                collegeEmail,
+                null, // collegeEmail is removed for now
                 personalEmail,
                 student.getDepartment(),
                 student.getYearOfStudy(),

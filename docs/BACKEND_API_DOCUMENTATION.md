@@ -15,12 +15,16 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 - **Student Skill Tracking**: Students manage and document their technical skills
 - **LeetCode Integration**: Automatic syncing of coding progress from LeetCode
 - **Readiness Score Calculation**: The **Placement Readiness Index (PRI v1.3)** formula computes placement readiness based on:
-  - **Problem Solving Score (PSS)** (40%): Weighted difficulty (Hard=7x, Medium=3x, Easy=1x)
-  - **Consistency Score (CSS)** (25%): Annual/Monthly activity + Max Streak
-  - **Difficulty Balance Score (DBS)** (15%): Reward for balanced problem mix (DTI)
-  - **Submission Efficiency Score (SES)** (10%): Code quality (Acceptance Rate)
-  - **Volume Score (VS)** (10%): Raw breadth of problem exposure
-- **Company Applications**: Students apply for internships, recruiters manage applications
+  - **DSA Score (40 pts)**: A composite score derived from:
+    - **Problem Solving Score (PSS)**: Weighted difficulty (Hard=7x, Medium=3x, Easy=1x), normalized by 2100.
+    - **Difficulty Balance Score (DBS)**: Reward for balanced problem mix using Difficulty Tilt Index (DTI), normalized against a target distribution (100E, 150M, 50H).
+    - **Global Standing Score (SES)**: Weighted average of global standing (Beats %): (Easy*0.2 + Medium*0.3 + Hard*0.5).
+    - **Volume Score (VS)**: Raw breadth of problem exposure, normalized by 300 problems.
+  - **Consistency Score (CSS) (25 pts)**: Based on activity presence, gap punishment, and volume reward.
+    - Formula: `Weight * (Presence)^2 * (1 / (1 + AvgGap)) * log(1 + TotalProblems)`
+  - **Academic Score**: Currently 0 (Reserved for CGPA integration).
+  - **Skill Score**: Currently 0 (Reserved for verified technical skills).
+  - **Total PRI**: `DSA Score + Consistency Score` (Max 65 in v1.3).
 - **Recruiter Dashboard**: Recruiters can filter and view qualified students
 - **Automated Sync**: Nightly automatic syncing of student progress
 
@@ -146,23 +150,21 @@ src/main/java/org/example/internshiptrainingplacement/
 
 ### 4.1 Authentication Endpoints
 
-#### POST `/api/auth/login`
+#### POST `/api/auth/github/login`
 
-**Description**: Authenticate a student and receive a JWT token.
+**Description**: Finalize GitHub OAuth login by exchanging authorization code for a JWT token.
 
 **Request Body**:
 
 ```json
 {
-  "email": "alice.johnson@example.com",
-  "password": "securePassword123"
+  "code": "8e3c...f1a2"
 }
 ```
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| email | string | Yes | Valid email format |
-| password | string | Yes | Student's password |
+| code | string | Yes | GitHub authorization code |
 
 **Response** (200 OK):
 
@@ -172,11 +174,12 @@ src/main/java/org/example/internshiptrainingplacement/
   "student": {
     "studentId": 1,
     "fullName": "Alice Johnson",
-    "email": "alice.johnson@example.com",
+    "personalEmail": "alice@personal.com",
     "department": "Computer Science",
     "yearOfStudy": 3,
     "graduationYear": 2025,
-    "cgpa": 3.85
+    "cgpa": 3.85,
+    "githubUsername": "alice_codes"
   }
 }
 ```
@@ -184,20 +187,16 @@ src/main/java/org/example/internshiptrainingplacement/
 **Status Codes**:
 
 - **200 OK**: Login successful
-- **400 Bad Request**: Invalid email format or missing fields
-- **401 Unauthorized**: Invalid email or password
+- **400 Bad Request**: Missing code or GitHub profile error
+- **401 Unauthorized**: Invalid or expired code
 
 **Auth Required**: No
 
 ---
 
-#### GET `/api/auth/github/callback?code=...`
+#### POST `/api/auth/github/login` (Replaces Callback)
 
-**Description**: Exchange GitHub OAuth authorization code for a GitHub access token, fetch GitHub profile/email, link or create the student account, and return the same JWT response shape as regular login.
-
-**Query Parameters**:
-
-| Param | Type | Required | Notes |
+**Description**: Finalizes login via GitHub. See above.
 |-------|------|----------|-------|
 | code | string | Yes | OAuth authorization code returned by GitHub |
 
@@ -1248,11 +1247,15 @@ spring.application.name=skill-progress-platform
 #### 4. **Readiness Score System**
 
 - Compute readiness using the **Placement Readiness Index (PRI v1.3)**:
-  - **PSS** (40%): Problem Solving Score (Weighted Difficulty)
-  - **CSS** (25%): Consistency Score (Annual/Monthly Activity + Max Streak)
-  - **DBS** (15%): Difficulty Balance Score (Difficulty Tilt Index)
-  - **SES** (10%): Submission Efficiency Score (Acceptance Rate)
-  - **VS** (10%): Volume Score (Total Problems Solved)
+  - **DSA Score** (Max 40): Composite of PSS, DBS, SES, and VS.
+    - **PSS**: `min((E*1 + M*3 + H*7) / 2100, 1.0) * Weight`
+    - **DBS**: `min(DTI / DTI_Max, 1.0) * Weight` where `DTI_Max` is ~4.33.
+    - **SES**: `(Weighted_Beats / 100) * Weight` where `Weighted_Beats = E_beats*0.2 + M_beats*0.3 + H_beats*0.5`.
+    - **VS**: `min(TotalSolved / 300, 1.0) * Weight`
+  - **Consistency Score** (Max 25):
+    - `(Presence^2) * (1 / (1 + Gap)) * log(1 + Problems) * (25/100)`
+  - **Academic Score** (Max 0): Not included in PRI v1.3.
+  - **Skill Score** (Max 0): Not included in PRI v1.3.
 - Store readiness history for trend tracking
 - Retrieve detailed breakdown with input calculations (PSS, DBS, CSS, SES, VS)
 - View historical scores with optional date filtering

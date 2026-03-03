@@ -165,7 +165,7 @@
   flex-shrink: 0;
 }
 
-/* ─── Right form panel ───────── */
+/* ─── Right login panel ───────── */
 .login-form-panel {
   flex: 1;
   padding: var(--space-12);
@@ -179,115 +179,58 @@
   max-width: 380px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-8);
 }
 
 .login-form-header h2 {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-2xl);
   font-weight: 700;
   color: var(--color-text);
+  margin-bottom: var(--space-1);
 }
 
 .login-form-header p {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
-  margin-top: var(--space-1);
 }
 
-.login-input-wrap {
-  position: relative;
+.login-github-container {
   display: flex;
-  align-items: center;
-}
-
-.login-input-icon {
-  position: absolute;
-  left: var(--space-4);
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-
-.login-input {
-  padding-left: 44px !important;
-  padding-right: 44px !important;
-  width: 100%;
-}
-
-.login-eye-btn {
-  position: absolute;
-  right: var(--space-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  transition: color var(--transition);
-}
-
-.login-eye-btn:hover {
-  color: var(--color-text-secondary);
-}
-
-.login-submit {
-  width: 100%;
-  margin-top: var(--space-2);
-}
-
-.login-separator {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  margin: var(--space-2) 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.login-separator::before,
-.login-separator::after {
-  content: '';
-  flex: 1;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.login-separator span {
-  margin: 0 var(--space-4);
-  white-space: nowrap;
+  flex-direction: column;
+  gap: var(--space-6);
 }
 
 .login-github {
   width: 100%;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   background-color: #24292e;
-  color: white;
+  color: white !important;
   border: none;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .login-github:hover {
   background-color: #1b1f23;
-  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
-.login-demo-hint {
+.login-github:active {
+  transform: translateY(0);
+}
+
+.login-help-text {
   text-align: center;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   line-height: 1.6;
-}
-
-.login-demo-hint code {
-  background: var(--color-surface-alt);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  font-size: 0.7rem;
-  color: var(--color-text-secondary);
+  padding: 0 var(--space-4);
 }
 
 /* ─── Error Alert ────────────── */
