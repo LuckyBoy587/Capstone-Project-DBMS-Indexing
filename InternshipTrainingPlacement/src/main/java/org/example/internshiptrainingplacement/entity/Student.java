@@ -25,6 +25,9 @@ public class Student {
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
+    @Column(name = "college_email", nullable = false, unique = true, length = 150)
+    private String collegeEmail;
+
     @Column(name = "phone", length = 15)
     private String phone;
 

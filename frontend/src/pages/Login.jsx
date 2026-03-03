@@ -12,7 +12,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(searchParams.get('error') || '');
 
-  const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback";
+  const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=login";
 
   useEffect(() => {
     const urlError = searchParams.get('error');
@@ -103,9 +103,8 @@ export default function Login() {
                 )}
               </button>
               
-              <p className="login-help-text">
-                Currently, we only support GitHub authentication. 
-                Other login methods (like college email) are planned for future updates.
+              <p className="login-help-text mt-3 text-center" style={{ marginTop: '1rem' }}>
+                Don't have an account? <a href="/register">Register here</a>
               </p>
             </div>
           </div>

@@ -1,7 +1,9 @@
 package org.example.internshiptrainingplacement.controller;
 
 import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
+import org.example.internshiptrainingplacement.dto.StudentRegisterRequest;
 import org.example.internshiptrainingplacement.service.AuthService;
+import org.example.internshiptrainingplacement.dto.GoogleTokenVerifyResponse;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -9,10 +11,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
-@RequestMapping({"/api/v1/auth", "/api/auth"})
+@RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthService authService;
 
@@ -22,7 +28,21 @@ public class AuthController {
 
     @PostMapping("/github/login")
     public AuthLoginResponse githubLogin(@RequestBody Map<String, String> request) {
+        logger.debug("Processing GitHub login request");
         String code = request.get("code");
         return authService.loginWithGithub(code);
+    }
+
+    @PostMapping("/verify-google")
+    public GoogleTokenVerifyResponse verifyGoogle(@RequestBody Map<String, String> request) {
+        logger.debug("Processing Google token verification request");
+        String token = request.get("token");
+        return authService.verifyGoogleToken(token);
+    }
+
+    @PostMapping("/register-student")
+    public AuthLoginResponse registerStudent(@RequestBody StudentRegisterRequest request) {
+        logger.debug("Processing student registration request");
+        return authService.registerStudent(request);
     }
 }
