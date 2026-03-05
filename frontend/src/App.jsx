@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import GithubCallback from './pages/GithubCallback';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
@@ -24,6 +25,10 @@ export default function App() {
       <Route
         path="/login"
         element={token ? <Navigate to="/" replace /> : <Login />}
+      />
+      <Route
+        path="/register"
+        element={token ? <Navigate to="/" replace /> : <Register />}
       />
       <Route path="/auth/callback" element={<GithubCallback />} />
       <Route

@@ -3,8 +3,10 @@ package org.example.internshiptrainingplacement.service;
 import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
 import org.example.internshiptrainingplacement.entity.LeetCodeAccount;
 import org.example.internshiptrainingplacement.entity.Student;
+import org.example.internshiptrainingplacement.entity.StudentCollegeEmailAuth;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
 import org.example.internshiptrainingplacement.repository.LeetCodeAccountRepository;
+import org.example.internshiptrainingplacement.repository.StudentCollegeEmailAuthRepository;
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
 import org.springframework.stereotype.Service;
 
@@ -14,13 +16,16 @@ public class StudentService {
     private final AuthenticatedStudentService authenticatedStudentService;
     private final LeetCodeAccountRepository leetCodeAccountRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
+    private final StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository;
 
     public StudentService(AuthenticatedStudentService authenticatedStudentService,
                           LeetCodeAccountRepository leetCodeAccountRepository,
-                          StudentGithubAuthRepository studentGithubAuthRepository) {
+                          StudentGithubAuthRepository studentGithubAuthRepository,
+                          StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.leetCodeAccountRepository = leetCodeAccountRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
+        this.studentCollegeEmailAuthRepository = studentCollegeEmailAuthRepository;
     }
 
     public StudentProfileResponse getMyProfile() {
@@ -36,13 +41,17 @@ public class StudentService {
                 .map(StudentGithubAuth::getEmail)
                 .orElse(null);
 
-        String displayEmail = personalEmail;
+        String collegeEmail = studentCollegeEmailAuthRepository.findById(student.getStudentId())
+                .map(StudentCollegeEmailAuth::getCollegeEmail)
+                .orElse(null);
+
+        String displayEmail = collegeEmail != null ? collegeEmail : personalEmail;
 
         return new StudentProfileResponse(
                 student.getStudentId(),
                 student.getFullName(),
                 displayEmail,
-                null, // collegeEmail is removed for now
+                collegeEmail,
                 personalEmail,
                 student.getPhone(),
                 student.getCollegeRollNo(),
@@ -60,4 +69,3 @@ public class StudentService {
         );
     }
 }
-

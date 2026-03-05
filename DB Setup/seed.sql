@@ -11,6 +11,7 @@ TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
 TRUNCATE TABLE LEETCODE_ACCOUNT;
 TRUNCATE TABLE COMPANY;
+TRUNCATE TABLE STUDENT_COLLEGE_EMAIL_AUTH;
 TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -29,6 +30,11 @@ INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) 
   (2, 'gh_brian', 'brian_gh', 'brian@personal.com'),
   (3, 'gh_charu', 'charu_gh', 'charu@personal.com'),
   (4, 'gh_12345', 'ghuser_demo', 'gh.user@personal.com');
+
+INSERT INTO STUDENT_COLLEGE_EMAIL_AUTH (student_id, college_email, google_sub) VALUES
+  (1, 'alice@skcet.ac.in', 'google_sub_alice_001'),
+  (2, 'brian@skcet.ac.in', 'google_sub_brian_002'),
+  (3, 'charu@skcet.ac.in', 'google_sub_charu_003');
 
 INSERT INTO COMPANY (
   company_id, company_name, industry, website_url, min_cgpa_required,

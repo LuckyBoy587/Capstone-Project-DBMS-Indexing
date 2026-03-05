@@ -17,8 +17,16 @@ export default function GithubCallback() {
     effectRan.current = true;
 
     const code = searchParams.get('code');
+    const state = searchParams.get('state');
     if (!code) {
       navigate('/login?error=No+code+provided+from+GitHub');
+      return;
+    }
+    console.log(`Code: ${code}, State: ${state}`);
+
+    // Branch logic based on the 'state' parameter
+    if (state === 'register') {
+      navigate(`/register?code=${code}`, { replace: true });
       return;
     }
 

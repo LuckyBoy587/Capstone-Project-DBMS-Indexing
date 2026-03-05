@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GraduationCap, ArrowRight, AlertCircle, Github } from 'lucide-react';
+import { GraduationCap, ArrowRight, AlertCircle, Github, Mail } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
+import { loginWithCollegeEmail } from '../api/auth';
 import './Login.css';
 
 export default function Login() {
@@ -12,7 +14,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(searchParams.get('error') || '');
 
-  const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback";
+  const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=login";
 
   useEffect(() => {
     const urlError = searchParams.get('error');
@@ -23,6 +25,20 @@ export default function Login() {
     setError('');
     setLoading(true);
     window.location.href = GITHUB_AUTH_URL;
+  };
+
+  const handleCollegeEmailLogin = async (credentialResponse) => {
+    setError('');
+    setLoading(true);
+    try {
+      const { data } = await loginWithCollegeEmail(credentialResponse.credential);
+      login(data.token, data.student);
+      navigate('/', { replace: true });
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'College email login failed';
+      setError(msg);
+      setLoading(false);
+    }
   };
 
   return (
@@ -82,17 +98,19 @@ export default function Login() {
               </div>
             )}
 
-            <div className="login-github-container">
+            <div className="login-methods-container">
+              {/* GitHub login */}
               <button
                 type="button"
                 className="btn btn-primary btn-lg login-github"
                 onClick={handleGithubLogin}
                 disabled={loading}
+                id="github-login-btn"
               >
                 {loading ? (
                   <>
                     <span className="spinner" />
-                    Connecting to GitHub…
+                    Connecting…
                   </>
                 ) : (
                   <>
@@ -102,10 +120,34 @@ export default function Login() {
                   </>
                 )}
               </button>
-              
-              <p className="login-help-text">
-                Currently, we only support GitHub authentication. 
-                Other login methods (like college email) are planned for future updates.
+
+              {/* Divider */}
+              <div className="login-divider">
+                <span>or</span>
+              </div>
+
+              {/* College Email login via Google */}
+              <div className="login-google-container" id="college-email-login">
+                <div className="login-google-label">
+                  <Mail size={16} />
+                  <span>Login with College Email</span>
+                </div>
+                <GoogleLogin
+                  onSuccess={handleCollegeEmailLogin}
+                  onError={() => {
+                    setError('Google Login Failed');
+                  }}
+                  useOneTap={false}
+                  text="signin_with"
+                  shape="rectangular"
+                  width="320"
+                  theme="outline"
+                />
+                <p className="login-google-hint">Use your @skcet.ac.in account</p>
+              </div>
+
+              <p className="login-help-text" style={{ marginTop: '1rem' }}>
+                Don't have an account? <a href="/register">Register here</a>
               </p>
             </div>
           </div>
