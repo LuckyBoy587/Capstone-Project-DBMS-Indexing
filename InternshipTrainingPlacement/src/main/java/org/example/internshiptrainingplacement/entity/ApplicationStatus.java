@@ -2,6 +2,8 @@ package org.example.internshiptrainingplacement.entity;
 
 public enum ApplicationStatus {
     APPLIED("applied"),
+    PENDING_MENTOR_APPROVAL("pending_mentor_approval"),
+    APPROVED_BY_MENTOR("approved_by_mentor"),
     SHORTLISTED("shortlisted"),
     INTERVIEWED("interviewed"),
     SELECTED("selected"),
