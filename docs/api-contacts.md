@@ -75,9 +75,36 @@
 
 ---
 
+## Placement Cell Endpoints (Planned)
+
+### Base Path: `/api/v1/placement-cell`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST   | `/opportunities` | Create a new internship opportunity |
+| GET    | `/opportunities` | List all opportunities with filters |
+| GET    | `/applications`  | Monitor all applications across the campus |
+| GET    | `/analytics/stats` | Get placement rate, average stipend, top skills |
+| PATCH  | `/applications/{id}/verify` | Final verification of an application for certificate generation |
+
+---
+
+## Faculty Mentor Endpoints (Planned)
+
+### Base Path: `/api/v1/faculty-mentor`
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET    | `/approvals/pending` | List applications awaiting mentor approval |
+| PATCH  | `/approvals/{id}` | Approve or reject a student's internship request |
+
+---
+
 ## Summary
 
 - **Authentication**: 1 endpoint
 - **Recruiter**: 2 endpoints
 - **Student**: 15 endpoints
-- **Total**: 18 API endpoints
+- **Placement Cell**: 5 endpoints (Planned)
+- **Faculty Mentor**: 2 endpoints (Planned)
+- **Total**: 25 API endpoints

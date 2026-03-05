@@ -145,6 +145,7 @@ src/main/java/org/example/internshiptrainingplacement/
 - Student endpoints: `/api/student` or `/api/v1/students/me`
 - Recruiter endpoints: `/api/recruiter` or `/api/v1/recruiter`
 - Auth endpoints: `/api/auth` or `/api/v1/auth`
+- Placement Cell endpoints: `/api/v1/placement-cell` (See [Placement Cell Integration](./placement-cell-integration.md))
 
 ---
 
