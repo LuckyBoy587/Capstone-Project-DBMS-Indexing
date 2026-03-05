@@ -10,6 +10,7 @@ import Progress from './pages/Progress';
 import Readiness from './pages/Readiness';
 import Applications from './pages/Applications';
 import Skills from './pages/Skills';
+import PlacementOperations from './pages/PlacementOperations';
 
 function ProtectedRoute({ children }) {
   const { token } = useAuth();
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="readiness" element={<Readiness />} />
         <Route path="applications" element={<Applications />} />
         <Route path="skills" element={<Skills />} />
+        <Route path="placement" element={<PlacementOperations />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

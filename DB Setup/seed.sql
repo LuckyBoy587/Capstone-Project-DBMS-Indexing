@@ -8,6 +8,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE PLACEMENT_CELL_USER;
 TRUNCATE TABLE FACULTY_MENTOR;
 TRUNCATE TABLE APPLICATION;
+TRUNCATE TABLE OPPORTUNITY;
 TRUNCATE TABLE READINESS_SCORE;
 TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
@@ -45,6 +46,15 @@ INSERT INTO COMPANY (
   (1, 'Asteria Tech', 'Product', 'https://asteria.example.com', 7.00, 70.00, 'Dynamic Programming,SQL,System Design', 'recruiting@asteria.example.com', '2026-01-10 09:00:00'),
   (2, 'NexFin Labs', 'Fintech', 'https://nexfin.example.com', 6.50, 65.00, 'React,Node.js,Database', 'talent@nexfin.example.com', '2026-01-11 09:30:00'),
   (3, 'CloudOrbit Systems', 'SaaS', 'https://cloudorbit.example.com', 8.00, 80.00, 'System Design,Operating Systems,Graphs', 'jobs@cloudorbit.example.com', '2026-01-12 10:00:00');
+
+INSERT INTO OPPORTUNITY (
+  opportunity_id, company_id, title, description, stipend_range, location,
+  is_ppo_eligible, min_cgpa, min_readiness_score, required_skills,
+  deadline, status, created_at
+) VALUES
+  (1, 1, 'Backend Engineer Intern', 'Build scalable Java backend services and APIs.', '25k-35k', 'Coimbatore', TRUE, 7.00, 70.00, 'Java,Spring Boot,SQL', '2026-03-31 23:59:00', 'OPEN', '2026-02-01 10:00:00'),
+  (2, 2, 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', '20k-30k', 'Remote', TRUE, 6.50, 65.00, 'React,JavaScript,CSS', '2026-03-28 23:59:00', 'OPEN', '2026-02-02 10:15:00'),
+  (3, 3, 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', '30k-40k', 'Bengaluru', FALSE, 8.00, 80.00, 'System Design,Docker,Linux', '2026-04-05 23:59:00', 'OPEN', '2026-02-03 10:30:00');
 
 INSERT INTO LEETCODE_ACCOUNT (
   account_id, student_id, leetcode_username, is_verified,
@@ -90,13 +100,13 @@ INSERT INTO READINESS_SCORE (
   (4, 3, 90.10, 96.00, 86.67, 91.00, 80.00, 'v1.1', '2026-02-20 23:40:00');
 
 INSERT INTO APPLICATION (
-  application_id, student_id, company_id, status, readiness_score_at_apply,
+  application_id, student_id, company_id, opportunity_id, status, readiness_score_at_apply,
   applied_at, updated_at, notes
 ) VALUES
-  (1, 1, 1, 'shortlisted', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
-  (2, 1, 2, 'interviewed', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
-  (3, 2, 1, 'applied', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Application received, pending screening.'),
-  (4, 3, 3, 'selected', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
+  (1, 1, 1, 1, 'shortlisted', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
+  (2, 1, 2, 2, 'interviewed', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
+  (3, 2, 1, 1, 'applied', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Application received, pending screening.'),
+  (4, 3, 3, 3, 'selected', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
 
 INSERT INTO FACULTY_MENTOR (
   mentor_id, full_name, department, email, password_hash, is_active, created_at

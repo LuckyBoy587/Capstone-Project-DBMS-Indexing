@@ -3,6 +3,7 @@ package org.example.internshiptrainingplacement.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -44,6 +45,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .requestMatchers("/api/student/**", "/api/v1/students/**").hasRole("STUDENT")
                         .requestMatchers("/api/recruiter/**", "/api/v1/recruiter/**").hasRole("RECRUITER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/placement-cell/**").authenticated()
                         .requestMatchers("/api/v1/placement-cell/**").hasRole("PLACEMENT_CELL")
                         .requestMatchers("/api/v1/faculty-mentor/**").hasRole("FACULTY_MENTOR")
                         .requestMatchers("/api/v1/interviews/**").authenticated()

@@ -136,10 +136,37 @@ CREATE TABLE COMPANY (
   CONSTRAINT chk_company_min_readiness CHECK (min_readiness_score BETWEEN 0.00 AND 100.00)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE OPPORTUNITY (
+  opportunity_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  company_id INT UNSIGNED NOT NULL,
+  title VARCHAR(100) NOT NULL,
+  description TEXT NULL,
+  stipend_range VARCHAR(50) NULL,
+  location VARCHAR(100) NULL,
+  is_ppo_eligible BOOLEAN DEFAULT FALSE,
+  min_cgpa DECIMAL(4,2) NULL,
+  min_readiness_score DECIMAL(5,2) NULL,
+  required_skills TEXT NULL,
+  deadline DATETIME NULL,
+  status VARCHAR(20) DEFAULT 'OPEN',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_opportunity_company
+    FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
+  CONSTRAINT chk_opportunity_min_cgpa
+    CHECK (min_cgpa IS NULL OR min_cgpa BETWEEN 0.00 AND 10.00),
+  CONSTRAINT chk_opportunity_min_readiness
+    CHECK (min_readiness_score IS NULL OR min_readiness_score BETWEEN 0.00 AND 100.00),
+  CONSTRAINT chk_opportunity_status
+    CHECK (status IN ('OPEN', 'CLOSED', 'DRAFT')),
+  INDEX idx_opportunity_company_status (company_id, status),
+  INDEX idx_opportunity_deadline (deadline)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE APPLICATION (
   application_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   student_id INT UNSIGNED NOT NULL,
   company_id INT UNSIGNED NOT NULL,
+  opportunity_id INT UNSIGNED NULL,
   status VARCHAR(20) DEFAULT 'applied',
   readiness_score_at_apply DECIMAL(5,2) NULL,
   applied_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -150,11 +177,14 @@ CREATE TABLE APPLICATION (
     FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
   CONSTRAINT fk_application_company
     FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
+  CONSTRAINT fk_application_opportunity
+    FOREIGN KEY (opportunity_id) REFERENCES OPPORTUNITY(opportunity_id) ON DELETE SET NULL,
   CONSTRAINT chk_application_status
     CHECK (status IN ('applied', 'shortlisted', 'interviewed', 'selected', 'rejected')),
   CONSTRAINT chk_application_readiness_at_apply
     CHECK (readiness_score_at_apply IS NULL OR readiness_score_at_apply BETWEEN 0.00 AND 100.00),
-  INDEX idx_application_company_status (company_id, status)
+  INDEX idx_application_company_status (company_id, status),
+  INDEX idx_application_opportunity (opportunity_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE FACULTY_MENTOR (

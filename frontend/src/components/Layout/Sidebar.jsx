@@ -5,6 +5,7 @@ import {
   Code2,
   Gauge,
   Briefcase,
+  ClipboardList,
   Wrench,
   LogOut,
   GraduationCap,
@@ -18,6 +19,7 @@ const navItems = [
   { to: '/progress',    icon: Code2,           label: 'Progress'  },
   { to: '/readiness',   icon: Gauge,           label: 'Readiness' },
   { to: '/applications',icon: Briefcase,       label: 'Applications' },
+  { to: '/placement',   icon: ClipboardList,   label: 'Placement' },
   { to: '/skills',      icon: Wrench,          label: 'Skills'    },
 ];
 
