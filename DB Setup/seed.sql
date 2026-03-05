@@ -5,6 +5,8 @@ SET NAMES utf8mb4;
 
 -- Make the seed script re-runnable.
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE PLACEMENT_CELL_USER;
+TRUNCATE TABLE FACULTY_MENTOR;
 TRUNCATE TABLE APPLICATION;
 TRUNCATE TABLE READINESS_SCORE;
 TRUNCATE TABLE STUDENT_SKILL;
@@ -95,3 +97,14 @@ INSERT INTO APPLICATION (
   (2, 1, 2, 'interviewed', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
   (3, 2, 1, 'applied', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Application received, pending screening.'),
   (4, 3, 3, 'selected', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
+
+INSERT INTO FACULTY_MENTOR (
+  mentor_id, full_name, department, email, password_hash, is_active, created_at
+) VALUES
+  (1, 'Dr. Priya Raman', 'Information Technology', 'mentor1@skcet.ac.in', '{noop}mentor123', TRUE, '2026-02-01 09:00:00'),
+  (2, 'Dr. Karthik Raj', 'Computer Science', 'mentor2@skcet.ac.in', '{noop}mentor123', TRUE, '2026-02-01 09:05:00');
+
+INSERT INTO PLACEMENT_CELL_USER (
+  placement_user_id, full_name, email, password_hash, is_active, created_at
+) VALUES
+  (1, 'Placement Cell Admin', 'placement@skcet.ac.in', '{noop}place123', TRUE, '2026-02-01 09:10:00');

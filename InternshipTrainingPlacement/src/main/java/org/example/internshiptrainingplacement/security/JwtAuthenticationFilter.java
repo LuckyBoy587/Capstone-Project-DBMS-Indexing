@@ -8,8 +8,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import org.example.internshiptrainingplacement.entity.FacultyMentor;
+import org.example.internshiptrainingplacement.entity.PlacementCellUser;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.repository.CompanyRepository;
+import org.example.internshiptrainingplacement.repository.FacultyMentorRepository;
+import org.example.internshiptrainingplacement.repository.PlacementCellUserRepository;
 import org.example.internshiptrainingplacement.repository.StudentRepository;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -25,13 +29,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final StudentRepository studentRepository;
     private final CompanyRepository companyRepository;
+    private final FacultyMentorRepository facultyMentorRepository;
+    private final PlacementCellUserRepository placementCellUserRepository;
 
     public JwtAuthenticationFilter(JwtService jwtService,
                                    StudentRepository studentRepository,
-                                   CompanyRepository companyRepository) {
+                                   CompanyRepository companyRepository,
+                                   FacultyMentorRepository facultyMentorRepository,
+                                   PlacementCellUserRepository placementCellUserRepository) {
         this.jwtService = jwtService;
         this.studentRepository = studentRepository;
         this.companyRepository = companyRepository;
+        this.facultyMentorRepository = facultyMentorRepository;
+        this.placementCellUserRepository = placementCellUserRepository;
     }
 
     @Override
@@ -53,7 +63,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
         try {
             String email = jwtService.extractSubject(token);
+            List<String> tokenRoles = jwtService.extractRoles(token);
             Student student = studentRepository.findByAnyEmailAndIsActiveTrue(email).orElse(null);
+            FacultyMentor facultyMentor = facultyMentorRepository.findByEmailIgnoreCaseAndIsActiveTrue(email).orElse(null);
+            PlacementCellUser placementCellUser = placementCellUserRepository.findByEmailIgnoreCaseAndIsActiveTrue(email).orElse(null);
 
             boolean recruiterExists = false;
             try {
@@ -62,13 +75,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // Gracefully handle missing company table or DB errors
             }
 
-            if ((student != null || recruiterExists) && jwtService.isTokenValid(token, email)) {
+            if ((student != null || recruiterExists || facultyMentor != null || placementCellUser != null)
+                    && jwtService.isTokenValid(token, email)) {
                 List<SimpleGrantedAuthority> roles = new ArrayList<>();
                 if (student != null) {
                     roles.add(new SimpleGrantedAuthority("ROLE_STUDENT"));
                 }
                 if (recruiterExists) {
                     roles.add(new SimpleGrantedAuthority("ROLE_RECRUITER"));
+                }
+                if (facultyMentor != null && tokenRoles.contains("FACULTY_MENTOR")) {
+                    roles.add(new SimpleGrantedAuthority("ROLE_FACULTY_MENTOR"));
+                }
+                if (placementCellUser != null && tokenRoles.contains("PLACEMENT_CELL")) {
+                    roles.add(new SimpleGrantedAuthority("ROLE_PLACEMENT_CELL"));
                 }
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(

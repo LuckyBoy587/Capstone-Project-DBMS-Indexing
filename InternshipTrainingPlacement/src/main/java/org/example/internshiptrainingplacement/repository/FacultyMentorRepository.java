@@ -8,4 +8,6 @@ import java.util.Optional;
 @Repository
 public interface FacultyMentorRepository extends JpaRepository<FacultyMentor, Long> {
     Optional<FacultyMentor> findByEmailIgnoreCase(String email);
+
+    Optional<FacultyMentor> findByEmailIgnoreCaseAndIsActiveTrue(String email);
 }
