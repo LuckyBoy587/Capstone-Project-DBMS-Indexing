@@ -127,13 +127,8 @@ CREATE TABLE COMPANY (
   company_name VARCHAR(100) NOT NULL UNIQUE,
   industry VARCHAR(60) NULL,
   website_url VARCHAR(255) NULL,
-  min_cgpa_required DECIMAL(4,2) DEFAULT 6.00,
-  min_readiness_score DECIMAL(5,2) DEFAULT 50.00,
-  required_skills_csv TEXT NULL,
   recruiter_email VARCHAR(150) NULL,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT chk_company_min_cgpa CHECK (min_cgpa_required BETWEEN 0.00 AND 10.00),
-  CONSTRAINT chk_company_min_readiness CHECK (min_readiness_score BETWEEN 0.00 AND 100.00)
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE OPPORTUNITY (
@@ -172,7 +167,7 @@ CREATE TABLE APPLICATION (
   applied_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   notes TEXT NULL,
-  CONSTRAINT uq_application_student_company UNIQUE (student_id, company_id),
+  CONSTRAINT uq_application_student_opportunity UNIQUE (student_id, opportunity_id),
   CONSTRAINT fk_application_student
     FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
   CONSTRAINT fk_application_company
@@ -183,7 +178,7 @@ CREATE TABLE APPLICATION (
     CHECK (status IN ('applied', 'shortlisted', 'interviewed', 'selected', 'rejected')),
   CONSTRAINT chk_application_readiness_at_apply
     CHECK (readiness_score_at_apply IS NULL OR readiness_score_at_apply BETWEEN 0.00 AND 100.00),
-  INDEX idx_application_company_status (company_id, status),
+  INDEX idx_application_opportunity_status (opportunity_id, status),
   INDEX idx_application_opportunity (opportunity_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

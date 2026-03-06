@@ -7,6 +7,8 @@ public record ApplicationResponse(
         Long applicationId,
         Long companyId,
         String companyName,
+        Long opportunityId,
+        String opportunityTitle,
         String status,
         BigDecimal readinessScoreAtApplication,
         LocalDateTime appliedAt,

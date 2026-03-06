@@ -26,7 +26,7 @@ import {
   updateRecruiterApplicationStatus,
   verifyApplication,
 } from '../api/placement';
-import { createApplication, getApplications } from '../api/student';
+import { createApplication, getApplications, getEligibleOpportunities } from '../api/student';
 import { useAuth } from '../context/AuthContext';
 import './PlacementOperations.css';
 
@@ -100,9 +100,10 @@ export default function PlacementOperations() {
         scheduleRes,
         studentsRes,
         myAppsRes,
+        eligibleOppRes,
       ] = await Promise.allSettled([
         canViewPlacementReadOnly ? getPlacementStats() : Promise.resolve({ data: null }),
-        canViewPlacementReadOnly ? listOpportunities() : Promise.resolve({ data: [] }),
+        canViewPlacementReadOnly && !isStudentOnlyView ? listOpportunities() : Promise.resolve({ data: [] }),
         canViewPlacementReadOnly ? listAllApplications() : Promise.resolve({ data: [] }),
         canFacultyMentor ? getPendingApprovals() : Promise.resolve({ data: [] }),
         canInterviews ? getMySchedule() : Promise.resolve({ data: [] }),
@@ -112,10 +113,19 @@ export default function PlacementOperations() {
         isStudentOnlyView
           ? getApplications(0, 100)
           : Promise.resolve({ data: { content: [] } }),
+        isStudentOnlyView
+          ? getEligibleOpportunities()
+          : Promise.resolve({ data: [] }),
       ]);
 
       setStats(canViewPlacementReadOnly && statsRes.status === 'fulfilled' ? statsRes.value.data : null);
-      setOpportunities(canViewPlacementReadOnly ? normalizeArray(opportunitiesRes) : []);
+
+      if (isStudentOnlyView) {
+        setOpportunities(normalizeArray(eligibleOppRes));
+      } else {
+        setOpportunities(canViewPlacementReadOnly ? normalizeArray(opportunitiesRes) : []);
+      }
+
       setAllApplications(canViewPlacementReadOnly ? normalizeArray(appsRes) : []);
       setPendingApprovals(canFacultyMentor ? normalizeArray(approvalsRes) : []);
       setSchedule(canInterviews ? normalizeArray(scheduleRes) : []);
@@ -226,13 +236,13 @@ export default function PlacementOperations() {
     }
   };
 
-  const handleStudentApply = async (companyId) => {
-    if (!isStudentOnlyView || !companyId) return;
+  const handleStudentApply = async (companyId, opportunityId) => {
+    if (!isStudentOnlyView || !companyId || !opportunityId) return;
 
-    setApplyingCompanyId(companyId);
+    setApplyingCompanyId(opportunityId);
     setMessage(null);
     try {
-      await createApplication(companyId);
+      await createApplication(companyId, opportunityId);
       setMessage({ type: 'success', text: 'Application submitted successfully.' });
       setSelectedOpportunity(null);
       fetchAll(studentPage, false);
@@ -266,7 +276,7 @@ export default function PlacementOperations() {
   }
 
   if (isStudentOnlyView) {
-    const appliedCompanyIds = new Set(myApplications.map((a) => a.companyId));
+    const appliedOpportunityIds = new Set(myApplications.map((a) => a.opportunityId));
 
     return (
       <div className="placement-page">
@@ -433,16 +443,16 @@ export default function PlacementOperations() {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => handleStudentApply(selectedOpportunity.companyId)}
+                  onClick={() => handleStudentApply(selectedOpportunity.companyId, selectedOpportunity.opportunityId)}
                   disabled={
-                    !selectedOpportunity.companyId
-                    || appliedCompanyIds.has(selectedOpportunity.companyId)
-                    || applyingCompanyId === selectedOpportunity.companyId
+                    !selectedOpportunity.opportunityId
+                    || appliedOpportunityIds.has(selectedOpportunity.opportunityId)
+                    || applyingCompanyId === selectedOpportunity.opportunityId
                   }
                 >
-                  {appliedCompanyIds.has(selectedOpportunity.companyId)
+                  {appliedOpportunityIds.has(selectedOpportunity.opportunityId)
                     ? 'Applied'
-                    : applyingCompanyId === selectedOpportunity.companyId
+                    : applyingCompanyId === selectedOpportunity.opportunityId
                       ? 'Applying...'
                       : 'Apply'}
                 </button>

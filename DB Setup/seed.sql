@@ -40,12 +40,11 @@ INSERT INTO STUDENT_COLLEGE_EMAIL_AUTH (student_id, college_email, google_sub) V
   (3, 'charu@skcet.ac.in', 'google_sub_charu_003');
 
 INSERT INTO COMPANY (
-  company_id, company_name, industry, website_url, min_cgpa_required,
-  min_readiness_score, required_skills_csv, recruiter_email, created_at
+  company_id, company_name, industry, website_url, recruiter_email, created_at
 ) VALUES
-  (1, 'Asteria Tech', 'Product', 'https://asteria.example.com', 7.00, 70.00, 'Dynamic Programming,SQL,System Design', 'recruiting@asteria.example.com', '2026-01-10 09:00:00'),
-  (2, 'NexFin Labs', 'Fintech', 'https://nexfin.example.com', 6.50, 65.00, 'React,Node.js,Database', 'talent@nexfin.example.com', '2026-01-11 09:30:00'),
-  (3, 'CloudOrbit Systems', 'SaaS', 'https://cloudorbit.example.com', 8.00, 80.00, 'System Design,Operating Systems,Graphs', 'jobs@cloudorbit.example.com', '2026-01-12 10:00:00');
+  (1, 'Asteria Tech', 'Product', 'https://asteria.example.com', 'recruiting@asteria.example.com', '2026-01-10 09:00:00'),
+  (2, 'NexFin Labs', 'Fintech', 'https://nexfin.example.com', 'talent@nexfin.example.com', '2026-01-11 09:30:00'),
+  (3, 'CloudOrbit Systems', 'SaaS', 'https://cloudorbit.example.com', 'jobs@cloudorbit.example.com', '2026-01-12 10:00:00');
 
 INSERT INTO OPPORTUNITY (
   opportunity_id, company_id, title, description, stipend_range, location,
@@ -53,7 +52,7 @@ INSERT INTO OPPORTUNITY (
   deadline, status, created_at
 ) VALUES
   (1, 1, 'Backend Engineer Intern', 'Build scalable Java backend services and APIs.', '25k-35k', 'Coimbatore', TRUE, 7.00, 70.00, 'Java,Spring Boot,SQL', '2026-03-31 23:59:00', 'OPEN', '2026-02-01 10:00:00'),
-  (2, 2, 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', '20k-30k', 'Remote', TRUE, 6.50, 65.00, 'React,JavaScript,CSS', '2026-03-28 23:59:00', 'OPEN', '2026-02-02 10:15:00'),
+  (2, 2, 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', '20k-30k', 'Remote', TRUE, 6.50, 55.00, 'React,JavaScript,CSS', '2026-03-28 23:59:00', 'OPEN', '2026-02-02 10:15:00'),
   (3, 3, 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', '30k-40k', 'Bengaluru', FALSE, 8.00, 80.00, 'System Design,Docker,Linux', '2026-04-05 23:59:00', 'OPEN', '2026-02-03 10:30:00');
 
 INSERT INTO LEETCODE_ACCOUNT (

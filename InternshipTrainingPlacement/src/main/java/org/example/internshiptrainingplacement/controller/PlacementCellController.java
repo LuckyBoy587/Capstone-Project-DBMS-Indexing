@@ -1,5 +1,6 @@
 package org.example.internshiptrainingplacement.controller;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -55,9 +56,9 @@ public class PlacementCellController {
         opportunity.setStipendRange("25k-35k");
         opportunity.setLocation("Coimbatore");
         opportunity.setIsPpoEligible(Boolean.TRUE);
-        opportunity.setMinCgpa(company.getMinCgpaRequired());
-        opportunity.setMinReadinessScore(company.getMinReadinessScore());
-        opportunity.setRequiredSkills(company.getRequiredSkillsCsv());
+        opportunity.setMinCgpa(new BigDecimal("7.50"));
+        opportunity.setMinReadinessScore(new BigDecimal("60.00"));
+        opportunity.setRequiredSkills("Java, Spring Boot, SQL");
         opportunity.setDeadline(LocalDateTime.now().plusDays(21));
         opportunity.setStatus("OPEN");
 
@@ -102,7 +103,7 @@ public class PlacementCellController {
         double placementRate = totalApps == 0 ? 0.0 : (selectedCount * 100.0) / totalApps;
 
         String averageStipend = deriveAverageStipend(opportunities);
-        String topSkills = deriveTopSkills(companies);
+        String topSkills = deriveTopSkills(opportunities);
 
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("placementRate", String.format(Locale.US, "%.1f%%", placementRate));
@@ -169,13 +170,13 @@ public class PlacementCellController {
         return item;
     }
 
-    private String deriveTopSkills(List<Company> companies) {
+    private String deriveTopSkills(List<Opportunity> opportunities) {
         Map<String, Integer> frequency = new LinkedHashMap<>();
-        for (Company company : companies) {
-            if (company.getRequiredSkillsCsv() == null || company.getRequiredSkillsCsv().isBlank()) {
+        for (Opportunity opportunity : opportunities) {
+            if (opportunity.getRequiredSkills() == null || opportunity.getRequiredSkills().isBlank()) {
                 continue;
             }
-            String[] skills = company.getRequiredSkillsCsv().split(",");
+            String[] skills = opportunity.getRequiredSkills().split(",");
             for (String raw : skills) {
                 String skill = raw.trim();
                 if (!skill.isEmpty()) {
