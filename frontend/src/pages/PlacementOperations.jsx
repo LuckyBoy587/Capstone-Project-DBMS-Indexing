@@ -4,12 +4,14 @@ import {
   Building2,
   CheckCircle2,
   ClipboardCheck,
+  Eye,
   Filter,
   Plus,
   RefreshCw,
   Send,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react';
 import {
   createOpportunity,
@@ -50,6 +52,7 @@ export default function PlacementOperations() {
   const [schedule, setSchedule] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
   const [applyingCompanyId, setApplyingCompanyId] = useState(null);
+  const [selectedOpportunity, setSelectedOpportunity] = useState(null);
 
   const [students, setStudents] = useState([]);
   const [studentsMeta, setStudentsMeta] = useState({ page: 0, totalPages: 1, totalElements: 0 });
@@ -231,6 +234,7 @@ export default function PlacementOperations() {
     try {
       await createApplication(companyId);
       setMessage({ type: 'success', text: 'Application submitted successfully.' });
+      setSelectedOpportunity(null);
       fetchAll(studentPage, false);
     } catch (err) {
       setMessage({ type: 'danger', text: extractError(err, 'Failed to apply for this opportunity.') });
@@ -308,7 +312,6 @@ export default function PlacementOperations() {
                 {opportunities.length ? (
                   opportunities.map((item) => {
                     const companyId = item.companyId;
-                    const alreadyApplied = appliedCompanyIds.has(companyId);
                     return (
                       <tr key={item.opportunityId || `${companyId}-${item.title}`}>
                         <td>{item.companyName || 'N/A'}</td>
@@ -321,15 +324,11 @@ export default function PlacementOperations() {
                         </td>
                         <td>
                           <button
-                            className="btn btn-sm btn-primary"
-                            onClick={() => handleStudentApply(companyId)}
-                            disabled={!companyId || alreadyApplied || applyingCompanyId === companyId}
+                            className="btn btn-sm btn-outline"
+                            onClick={() => setSelectedOpportunity(item)}
                           >
-                            {alreadyApplied
-                              ? 'Applied'
-                              : applyingCompanyId === companyId
-                                ? 'Applying...'
-                                : 'Apply'}
+                            <Eye size={14} />
+                            View
                           </button>
                         </td>
                       </tr>
@@ -344,6 +343,113 @@ export default function PlacementOperations() {
             </table>
           </div>
         </section>
+
+        {selectedOpportunity && (
+          <div className="modal-overlay" onClick={() => setSelectedOpportunity(null)}>
+            <div className="modal placement-offer-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>{selectedOpportunity.title || 'Internship Opportunity'}</h2>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setSelectedOpportunity(null)}
+                  aria-label="Close offer details"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="modal-body">
+                <div className="offer-layout">
+                  <aside className="offer-company-panel">
+                    <div className="offer-company-avatar">
+                      {(selectedOpportunity.companyName || '?').slice(0, 1).toUpperCase()}
+                    </div>
+                    <h3>{selectedOpportunity.companyName || 'N/A'}</h3>
+                    <p>{selectedOpportunity.industry || 'N/A'}</p>
+                    <span className="badge badge-neutral">{selectedOpportunity.location || 'N/A'}</span>
+                  </aside>
+
+                  <section className="offer-details-panel">
+                    <div className="offer-details-grid">
+                      <div className="detail-row">
+                        <span className="detail-label">Stipend</span>
+                        <span className="detail-value">{selectedOpportunity.stipendRange || 'N/A'}</span>
+                      </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Deadline</span>
+                        <span className="detail-value">{formatDate(selectedOpportunity.deadline)}</span>
+                      </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Readiness Required</span>
+                        <span className="detail-value">{selectedOpportunity.minReadinessScore ?? 'N/A'}</span>
+                      </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Minimum CGPA</span>
+                        <span className="detail-value">{selectedOpportunity.minCgpa ?? 'N/A'}</span>
+                      </div>
+                      <div className="detail-row">
+                        <span className="detail-label">PPO Eligible</span>
+                        <span className="detail-value">{formatBoolean(selectedOpportunity.isPpoEligible)}</span>
+                      </div>
+                    </div>
+
+                    <div className="offer-skills">
+                      <span className="detail-label">Skills Required</span>
+                      <p className="detail-value">{formatSkills(selectedOpportunity.requiredSkills)}</p>
+                    </div>
+                  </section>
+
+                  <section className="offer-description-panel">
+                    <span className="detail-label">Job Description</span>
+                    <p className="detail-notes">
+                      {selectedOpportunity.description || 'No detailed description provided yet.'}
+                    </p>
+                    {selectedOpportunity.websiteUrl && (
+                      <div className="offer-website">
+                        <span className="detail-label">Company Website</span>
+                        <a
+                          className="placement-link"
+                          href={selectedOpportunity.websiteUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {selectedOpportunity.websiteUrl}
+                        </a>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setSelectedOpportunity(null)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => handleStudentApply(selectedOpportunity.companyId)}
+                  disabled={
+                    !selectedOpportunity.companyId
+                    || appliedCompanyIds.has(selectedOpportunity.companyId)
+                    || applyingCompanyId === selectedOpportunity.companyId
+                  }
+                >
+                  {appliedCompanyIds.has(selectedOpportunity.companyId)
+                    ? 'Applied'
+                    : applyingCompanyId === selectedOpportunity.companyId
+                      ? 'Applying...'
+                      : 'Apply'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -758,6 +864,21 @@ function formatDate(value) {
 
 function countOrDash(list) {
   return Array.isArray(list) ? list.length : 'N/A';
+}
+
+function formatSkills(value) {
+  if (!value) return 'N/A';
+  if (Array.isArray(value)) return value.join(', ');
+  return String(value)
+    .split(',')
+    .map((skill) => skill.trim())
+    .filter(Boolean)
+    .join(', ') || 'N/A';
+}
+
+function formatBoolean(value) {
+  if (value === null || value === undefined) return 'N/A';
+  return value ? 'Yes' : 'No';
 }
 
 function extractError(err, fallback) {

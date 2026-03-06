@@ -138,14 +138,19 @@ public class PlacementCellController {
         item.put("opportunityId", o.getOpportunityId());
         item.put("companyId", o.getCompany() != null ? o.getCompany().getCompanyId() : null);
         item.put("companyName", o.getCompany() != null ? o.getCompany().getCompanyName() : null);
+        item.put("industry", o.getCompany() != null ? o.getCompany().getIndustry() : null);
+        item.put("websiteUrl", o.getCompany() != null ? o.getCompany().getWebsiteUrl() : null);
         item.put("title", o.getTitle());
         item.put("description", o.getDescription());
         item.put("stipendRange", o.getStipendRange());
         item.put("location", o.getLocation());
+        item.put("isPpoEligible", o.getIsPpoEligible());
         item.put("minCgpa", o.getMinCgpa());
         item.put("minReadinessScore", o.getMinReadinessScore());
+        item.put("requiredSkills", o.getRequiredSkills());
         item.put("status", o.getStatus());
         item.put("deadline", o.getDeadline());
+        item.put("createdAt", o.getCreatedAt());
         return item;
     }
 
