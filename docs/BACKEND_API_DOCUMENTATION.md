@@ -45,7 +45,7 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 | **Java Version** | Java | 17 |
 | **Database** | MySQL | Latest (via mysql-connector-j) |
 | **Authentication** | JWT + GitHub OAuth2 (callback exchange) | JJWT 0.12.6 + Spring Security OAuth2 Client |
-| **Password Encoding** | BCrypt | Built-in Spring Security |
+| **Password Encoding** | BCrypt | `BCryptPasswordEncoder` (Direct) or `{bcrypt}` prefix with `DelegatingPasswordEncoder` |
 | **ORM** | Hibernate JPA | Spring Data JPA |
 | **Validation** | Jakarta Bean Validation | Spring Validation |
 | **Caching** | Caffeine Cache | Latest |
@@ -192,6 +192,48 @@ src/main/java/org/example/internshiptrainingplacement/
 - **401 Unauthorized**: Invalid or expired code
 
 **Auth Required**: No
+
+---
+
+#### POST `/api/auth/placement-cell/login`
+
+**Description**: Login for Placement Cell staff members.
+
+**Request Body**:
+```json
+{
+  "email": "placement@skcet.ac.in",
+  "password": "..."
+}
+```
+
+**Response** (200 OK):
+```json
+{
+  "token": "...",
+  "role": "PLACEMENT_CELL",
+  "email": "placement@skcet.ac.in",
+  "name": "Placement Cell Admin"
+}
+```
+
+---
+
+#### POST `/api/auth/faculty-mentor/login`
+
+**Description**: Login for Faculty Mentors.
+
+**Request Body**: Same as above.
+
+**Response** (200 OK):
+```json
+{
+  "token": "...",
+  "role": "FACULTY_MENTOR",
+  "email": "mentor1@skcet.ac.in",
+  "name": "Dr. Priya Raman"
+}
+```
 
 ---
 
@@ -1064,10 +1106,11 @@ src/main/java/org/example/internshiptrainingplacement/
 
 | Endpoint | Role Required | Protected |
 |----------|---------------|-----------|
-| POST `/api/auth/login` | - | No (public) |
-| GET `/api/auth/github/callback` | - | No (public) |
+| POST `/api/auth/**` | - | No (public) |
 | GET/POST `/api/student/**` | STUDENT | Yes |
 | GET/PATCH `/api/recruiter/**` | RECRUITER | Yes |
+| GET/POST `/api/v1/placement-cell/**` | PLACEMENT_CELL | Yes |
+| GET/PATCH `/api/v1/faculty-mentor/**` | FACULTY_MENTOR | Yes |
 
 ### GitHub OAuth2 Configuration
 
