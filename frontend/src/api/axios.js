@@ -21,7 +21,7 @@ api.interceptors.response.use(
     const isAuthRequest = error.config?.url?.includes('/auth/');
     if (error.response?.status === 401 && !isAuthRequest) {
       localStorage.removeItem('itp_token');
-      localStorage.removeItem('itp_student');
+      localStorage.removeItem('itp_user');
       window.location.href = '/login';
     }
     return Promise.reject(error);

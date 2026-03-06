@@ -1,3 +1,14 @@
+.official-login-link {
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.official-login-link:hover {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
 /* ═══════════════════════════════════════
    Login Page
    ═══════════════════════════════════════ */

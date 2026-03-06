@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import jakarta.validation.Valid;
+import org.example.internshiptrainingplacement.dto.OpportunityCreateRequest;
 import org.example.internshiptrainingplacement.entity.Application;
 import org.example.internshiptrainingplacement.entity.Company;
 import org.example.internshiptrainingplacement.entity.Opportunity;
@@ -42,24 +44,21 @@ public class PlacementCellController {
 
     @PostMapping("/opportunities")
     @Transactional
-    public ResponseEntity<?> createOpportunity() {
-        Company company = companyRepository.findAll(Sort.by(Sort.Direction.ASC, "companyId"))
-                .stream()
-                .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException("No companies available to attach an opportunity"));
+    public ResponseEntity<?> createOpportunity(@Valid @RequestBody OpportunityCreateRequest request) {
+        Company company = companyRepository.findById(request.companyId())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + request.companyId()));
 
-        long nextSeq = opportunityRepository.count() + 1;
         Opportunity opportunity = new Opportunity();
         opportunity.setCompany(company);
-        opportunity.setTitle("Campus Internship Role " + nextSeq);
-        opportunity.setDescription("Auto-generated sample role for placement operations demo.");
-        opportunity.setStipendRange("25k-35k");
-        opportunity.setLocation("Coimbatore");
-        opportunity.setIsPpoEligible(Boolean.TRUE);
-        opportunity.setMinCgpa(new BigDecimal("7.50"));
-        opportunity.setMinReadinessScore(new BigDecimal("60.00"));
-        opportunity.setRequiredSkills("Java, Spring Boot, SQL");
-        opportunity.setDeadline(LocalDateTime.now().plusDays(21));
+        opportunity.setTitle(request.title());
+        opportunity.setDescription(request.description());
+        opportunity.setStipendRange(request.stipendRange());
+        opportunity.setLocation(request.location());
+        opportunity.setIsPpoEligible(request.isPpoEligible() != null ? request.isPpoEligible() : Boolean.FALSE);
+        opportunity.setMinCgpa(request.minCgpa());
+        opportunity.setMinReadinessScore(request.minReadinessScore());
+        opportunity.setRequiredSkills(request.requiredSkills());
+        opportunity.setDeadline(request.deadline());
         opportunity.setStatus("OPEN");
 
         Opportunity saved = opportunityRepository.save(opportunity);
@@ -73,6 +72,21 @@ public class PlacementCellController {
                 .findAll(Sort.by(Sort.Direction.DESC, "opportunityId"))
                 .stream()
                 .map(this::toOpportunityMap)
+                .toList();
+        return ResponseEntity.ok(payload);
+    }
+
+    @GetMapping("/companies")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> listCompanies() {
+        List<Map<String, Object>> payload = companyRepository.findAll(Sort.by(Sort.Direction.ASC, "companyName"))
+                .stream()
+                .map(c -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("companyId", c.getCompanyId());
+                    m.put("companyName", c.getCompanyName());
+                    return m;
+                })
                 .toList();
         return ResponseEntity.ok(payload);
     }

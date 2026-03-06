@@ -110,10 +110,10 @@ INSERT INTO APPLICATION (
 INSERT INTO FACULTY_MENTOR (
   mentor_id, full_name, department, email, password_hash, is_active, created_at
 ) VALUES
-  (1, 'Dr. Priya Raman', 'Information Technology', 'mentor1@skcet.ac.in', '{noop}mentor123', TRUE, '2026-02-01 09:00:00'),
-  (2, 'Dr. Karthik Raj', 'Computer Science', 'mentor2@skcet.ac.in', '{noop}mentor123', TRUE, '2026-02-01 09:05:00');
+  (1, 'Dr. Priya Raman', 'Information Technology', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
+  (2, 'Dr. Karthik Raj', 'Computer Science', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
 
 INSERT INTO PLACEMENT_CELL_USER (
   placement_user_id, full_name, email, password_hash, is_active, created_at
 ) VALUES
-  (1, 'Placement Cell Admin', 'placement@skcet.ac.in', '{noop}place123', TRUE, '2026-02-01 09:10:00');
+  (1, 'Placement Cell Admin', 'placement@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:10:00');

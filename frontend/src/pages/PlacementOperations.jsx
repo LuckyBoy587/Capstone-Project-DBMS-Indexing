@@ -25,6 +25,7 @@ import {
   updateApproval,
   updateRecruiterApplicationStatus,
   verifyApplication,
+  listCompanies,
 } from '../api/placement';
 import { createApplication, getApplications, getEligibleOpportunities } from '../api/student';
 import { useAuth } from '../context/AuthContext';
@@ -53,6 +54,21 @@ export default function PlacementOperations() {
   const [myApplications, setMyApplications] = useState([]);
   const [applyingCompanyId, setApplyingCompanyId] = useState(null);
   const [selectedOpportunity, setSelectedOpportunity] = useState(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [companies, setCompanies] = useState([]);
+
+  const [createForm, setCreateForm] = useState({
+    companyId: '',
+    title: '',
+    description: '',
+    stipendRange: '',
+    location: '',
+    isPpoEligible: true,
+    minCgpa: '7.5',
+    minReadinessScore: '60',
+    requiredSkills: '',
+    deadline: '',
+  });
 
   const [students, setStudents] = useState([]);
   const [studentsMeta, setStudentsMeta] = useState({ page: 0, totalPages: 1, totalElements: 0 });
@@ -101,6 +117,7 @@ export default function PlacementOperations() {
         studentsRes,
         myAppsRes,
         eligibleOppRes,
+        companiesRes,
       ] = await Promise.allSettled([
         canViewPlacementReadOnly ? getPlacementStats() : Promise.resolve({ data: null }),
         canViewPlacementReadOnly && !isStudentOnlyView ? listOpportunities() : Promise.resolve({ data: [] }),
@@ -116,9 +133,13 @@ export default function PlacementOperations() {
         isStudentOnlyView
           ? getEligibleOpportunities()
           : Promise.resolve({ data: [] }),
+        canPlacementCell
+          ? listCompanies()
+          : Promise.resolve({ data: [] }),
       ]);
 
       setStats(canViewPlacementReadOnly && statsRes.status === 'fulfilled' ? statsRes.value.data : null);
+      setCompanies(canPlacementCell && companiesRes.status === 'fulfilled' ? companiesRes.value.data : []);
 
       if (isStudentOnlyView) {
         setOpportunities(normalizeArray(eligibleOppRes));
@@ -161,15 +182,39 @@ export default function PlacementOperations() {
     fetchAll(studentPage, false);
   };
 
-  const handleCreateOpportunity = async () => {
+  const handleCreateOpportunity = async (e) => {
+    e.preventDefault();
     if (!canPlacementCell) return;
     setMessage(null);
+    setRefreshing(true);
     try {
-      await createOpportunity();
-      setMessage({ type: 'success', text: 'Opportunity action sent successfully.' });
+      const payload = {
+        ...createForm,
+        companyId: Number(createForm.companyId),
+        minCgpa: createForm.minCgpa ? Number(createForm.minCgpa) : null,
+        minReadinessScore: createForm.minReadinessScore ? Number(createForm.minReadinessScore) : null,
+        deadline: createForm.deadline ? new Date(createForm.deadline).toISOString() : null,
+      };
+      await createOpportunity(payload);
+      setMessage({ type: 'success', text: 'Opportunity created successfully.' });
+      setShowCreateModal(false);
+      setCreateForm({
+        companyId: '',
+        title: '',
+        description: '',
+        stipendRange: '',
+        location: '',
+        isPpoEligible: true,
+        minCgpa: '7.5',
+        minReadinessScore: '60',
+        requiredSkills: '',
+        deadline: '',
+      });
       fetchAll(studentPage, false);
     } catch (err) {
       setMessage({ type: 'danger', text: extractError(err, 'Failed to create opportunity.') });
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -501,7 +546,7 @@ export default function PlacementOperations() {
         <section className="card">
           <div className="placement-card-header">
             <h3>Placement Cell</h3>
-            <button className="btn btn-sm btn-primary" onClick={handleCreateOpportunity} disabled={!canPlacementCell}>
+            <button className="btn btn-sm btn-primary" onClick={() => setShowCreateModal(true)} disabled={!canPlacementCell}>
               <Plus size={14} />
               Create Opportunity
             </button>
@@ -824,6 +869,154 @@ export default function PlacementOperations() {
         </section>
         ) : null}
       </div>
+
+      {showCreateModal && (
+        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+            <div className="modal-header">
+              <h2>Create New Opportunity</h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowCreateModal(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateOpportunity}>
+              <div className="modal-body">
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Company</label>
+                    <select
+                      className="form-select"
+                      value={createForm.companyId}
+                      onChange={(e) => setCreateForm({ ...createForm, companyId: e.target.value })}
+                      required
+                    >
+                      <option value="">Select Company</option>
+                      {companies.map(c => (
+                        <option key={c.companyId} value={c.companyId}>{c.companyName}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Title / Role</label>
+                    <input
+                      className="form-input"
+                      value={createForm.title}
+                      onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
+                      placeholder="e.g. SDE Intern"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Description</label>
+                  <textarea
+                    className="form-input"
+                    rows={3}
+                    value={createForm.description}
+                    onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
+                    placeholder="Brief job description..."
+                  />
+                </div>
+
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Stipend Range</label>
+                    <input
+                      className="form-input"
+                      value={createForm.stipendRange}
+                      onChange={(e) => setCreateForm({ ...createForm, stipendRange: e.target.value })}
+                      placeholder="e.g. 25k - 35k"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Location</label>
+                    <input
+                      className="form-input"
+                      value={createForm.location}
+                      onChange={(e) => setCreateForm({ ...createForm, location: e.target.value })}
+                      placeholder="e.g. Coimbatore / Remote"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Min CGPA</label>
+                    <input
+                      className="form-input"
+                      type="number"
+                      step="0.01"
+                      value={createForm.minCgpa}
+                      onChange={(e) => setCreateForm({ ...createForm, minCgpa: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Min Readiness</label>
+                    <input
+                      className="form-input"
+                      type="number"
+                      value={createForm.minReadinessScore}
+                      onChange={(e) => setCreateForm({ ...createForm, minReadinessScore: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Deadline</label>
+                    <input
+                      className="form-input"
+                      type="datetime-local"
+                      value={createForm.deadline}
+                      onChange={(e) => setCreateForm({ ...createForm, deadline: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Required Skills (CSV)</label>
+                    <input
+                      className="form-input"
+                      value={createForm.requiredSkills}
+                      onChange={(e) => setCreateForm({ ...createForm, requiredSkills: e.target.value })}
+                      placeholder="Java, React, SQL"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group checkbox-group">
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={createForm.isPpoEligible}
+                      onChange={(e) => setCreateForm({ ...createForm, isPpoEligible: e.target.checked })}
+                    />
+                    <span>PPO Eligible</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setShowCreateModal(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={refreshing}>
+                  {refreshing ? 'Creating...' : 'Create Opportunity'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

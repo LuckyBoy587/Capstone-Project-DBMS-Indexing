@@ -1,8 +1,9 @@
 import api from './axios';
 
 // Placement Cell
-export const createOpportunity = () => api.post('/v1/placement-cell/opportunities');
+export const createOpportunity = (payload) => api.post('/v1/placement-cell/opportunities', payload);
 export const listOpportunities = () => api.get('/v1/placement-cell/opportunities');
+export const listCompanies = () => api.get('/v1/placement-cell/companies');
 export const listAllApplications = () => api.get('/v1/placement-cell/applications');
 export const getPlacementStats = () => api.get('/v1/placement-cell/analytics/stats');
 export const verifyApplication = (applicationId) =>

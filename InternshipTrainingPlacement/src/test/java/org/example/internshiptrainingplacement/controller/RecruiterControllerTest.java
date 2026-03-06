@@ -102,7 +102,7 @@ class RecruiterControllerTest {
         int calls;
 
         StubApplicationService() {
-            super(null, null, null, null, null);
+            super(null, null, null, null, null, null);
         }
 
         @Override

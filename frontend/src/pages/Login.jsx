@@ -149,6 +149,14 @@ export default function Login() {
               <p className="login-help-text" style={{ marginTop: '1rem' }}>
                 Don't have an account? <a href="/register">Register here</a>
               </p>
+
+              <div className="login-divider" style={{ margin: '1.5rem 0 1rem' }}>
+                <span>Staff Access</span>
+              </div>
+
+              <p className="login-help-text">
+                <a href="/officials/login" className="official-login-link">Staff/Official Login</a>
+              </p>
             </div>
           </div>
         </div>

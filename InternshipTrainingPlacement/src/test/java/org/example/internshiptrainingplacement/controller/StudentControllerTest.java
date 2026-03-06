@@ -204,7 +204,7 @@ class StudentControllerTest {
         Long getOneId;
 
         StubApplicationService() {
-            super(null, null, null, null, null);
+            super(null, null, null, null, null, null);
         }
 
         @Override
