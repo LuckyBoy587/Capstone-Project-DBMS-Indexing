@@ -309,27 +309,37 @@ Understand current employability score (Placement Readiness Index) and how it's 
 
 ---
 
-## Flow 6: Applying to Companies
+## Flow 6: Browsing & Applying to Opportunities
 
 **User Intent:**
-Browse job openings and submit applications.
+Discover internship roles for which they are eligible and submit targeted applications.
 
 **Steps:**
 
-1. **METHOD:** `GET /api/student/applications`
-    **Purpose:** View list of past applications and their status.
-    **Auth:** Bearer Token (Student)
-
-2. **METHOD:** `POST /api/student/applications`
-    **Purpose:** Apply to a specific company/job.
+1. **METHOD:** `GET /api/student/eligible-opportunities`
+    **Purpose:** Discover open internship roles where the student meets the specific requirements (CGPA and Readiness Score).
     **Auth:** Bearer Token (Student)
     **Data:**
-    - **READ:** Validate eligibility (CGPA, Readiness Score).
-    - **STORED:** Create `APPLICATION` record with status `APPLIED`.
-    **End Result:** Application submitted successfully.
+    - **READ:** Fetches all `OPPORTUNITY` records with status `OPEN`.
+    - **COMPUTED:** Filters roles by comparing the student's current `cgpa` and latest `totalScore` against the opportunity's `min_cgpa` and `min_readiness_score`.
+    **End Result:** Returns a list of `OpportunityResponse` objects containing role details (Title, Stipend, Skills, Deadline).
 
-3. **METHOD:** `GET /api/student/applications/{id}`
-    **Purpose:** View details of a specific application.
+2. **METHOD:** `GET /api/student/applications`
+    **Purpose:** View list of past applications and their status to avoid duplicate effort.
+    **Auth:** Bearer Token (Student)
+
+3. **METHOD:** `POST /api/student/applications`
+    **Purpose:** Apply for a specific internship role (Opportunity).
+    **Auth:** Bearer Token (Student)
+    **Data:**
+    - **READ:** Validates that the `opportunityId` exists and is `OPEN`.
+    - **VALIDATED:** Re-verifies eligibility (CGPA/Readiness) server-side.
+    - **CHECKED:** Ensures the student hasn't already applied to this *specific* opportunity.
+    - **STORED:** Creates an `APPLICATION` record linked to both the `Company` and the specific `Opportunity`.
+    **End Result:** Application submitted successfully with status `applied`.
+
+4. **METHOD:** `GET /api/student/applications/{id}`
+    **Purpose:** View details of a specific application, including recruiter notes and snapshot of readiness at time of application.
     **Auth:** Bearer Token (Student)
 
 ---

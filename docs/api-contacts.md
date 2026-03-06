@@ -60,8 +60,9 @@
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
+| GET | `/eligible-opportunities` | Retrieve list of internship roles where student meets criteria |
 | GET | `/applications` | Retrieve paginated list of student's applications |
-| POST | `/applications` | Create a new application for an internship position |
+| POST | `/applications` | Create a new application for a specific opportunity |
 | GET | `/applications/{id}` | Retrieve details of a specific application by ID |
 
 #### Skills
@@ -75,21 +76,21 @@
 
 ---
 
-## Placement Cell Endpoints (Planned)
+## Placement Cell Endpoints
 
 ### Base Path: `/api/v1/placement-cell`
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST   | `/opportunities` | Create a new internship opportunity |
-| GET    | `/opportunities` | List all opportunities with filters |
+| GET    | `/opportunities` | List all opportunities |
 | GET    | `/applications`  | Monitor all applications across the campus |
 | GET    | `/analytics/stats` | Get placement rate, average stipend, top skills |
-| PATCH  | `/applications/{id}/verify` | Final verification of an application for certificate generation |
+| PATCH  | `/applications/{id}/verify` | Final verification of an application |
 
 ---
 
-## Faculty Mentor Endpoints (Planned)
+## Faculty Mentor Endpoints
 
 ### Base Path: `/api/v1/faculty-mentor`
 
@@ -104,7 +105,7 @@
 
 - **Authentication**: 1 endpoint
 - **Recruiter**: 2 endpoints
-- **Student**: 15 endpoints
-- **Placement Cell**: 5 endpoints (Planned)
-- **Faculty Mentor**: 2 endpoints (Planned)
+- **Student**: 16 endpoints
+- **Placement Cell**: 5 endpoints
+- **Faculty Mentor**: 2 endpoints
 - **Total**: 25 API endpoints

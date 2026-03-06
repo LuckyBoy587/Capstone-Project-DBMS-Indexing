@@ -19,7 +19,7 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 ### A. Placement Cell & Students
 
 - **Publishing**: Placement Cell posts opportunities with specific criteria (CGPA, Readiness Score, Skills).
-- **Matching**: The system automatically notifies students whose profiles meet the opportunity's criteria.
+- **Filtering**: Students can access a dedicated view of only those opportunities for which they are eligible based on their current PRI and CGPA.
 - **Tracking**: Students see their application status (Applied → Mentor Approved → Shortlisted → Selected).
 
 ### B. Placement Cell & Faculty Mentors
@@ -40,8 +40,6 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 
 ### 3.1 Opportunity
 
-*Currently represented by the `Company` entity, but recommended to split into a dedicated `Opportunity` entity for multi-role support.*
-
 **Table**: `OPPORTUNITY`
 
 | Field | Type | Description |
@@ -55,7 +53,7 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 | `is_ppo_eligible` | BOOLEAN | Pre-Placement Offer conversion potential |
 | `min_cgpa` | DECIMAL(4,2) | Eligibility criterion |
 | `min_readiness_score`| DECIMAL(5,2)| Placement Readiness Index (PRI) requirement |
-| `required_skills` | JSON/CSV | Mandatory technical competencies |
+| `required_skills` | TEXT | Mandatory technical competencies |
 | `deadline` | DATETIME | Application closing date |
 | `status` | VARCHAR(20) | OPEN, CLOSED, DRAFT |
 
@@ -123,6 +121,14 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 |--------|----------|-------------|
 | **POST** | `/schedule` | Sync and book an interview slot |
 | **GET** | `/my-schedule` | View upcoming interviews (Student/Recruiter role) |
+
+### 4.4 Student Workspace (`/api/v1/students/me`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| **GET** | `/eligible-opportunities` | List internship roles where student meets criteria |
+| **POST** | `/applications` | Apply for a specific role |
+| **GET** | `/applications` | View my application status history |
 
 ---
 

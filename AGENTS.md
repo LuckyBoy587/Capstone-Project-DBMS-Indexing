@@ -16,8 +16,8 @@ The **Internship Training & Placement (ITP) Platform** is a comprehensive system
 - **Placement Readiness Index (PRI v1.3)**: A weighted formula calculating readiness based on DSA (Problem Solving, Difficulty Balance, Global Standing, Volume) and Consistency.
 - **LeetCode Integration**: Automated and manual syncing of coding progress.
 - **Skill Management**: CRUD operations for technical skills with proficiency levels.
-- **Application Workflow**: Student applies -> Faculty Mentor approves -> Recruiter shortlists/interviews/selects.
-- **Placement Cell Integration**: Centralized dashboard for opportunity management, analytics, and certification.
+- **Application Workflow**: Student applies for specific Opportunity -> Faculty Mentor approves -> Recruiter shortlists/interview/selects.
+- **Placement Cell Integration**: Centralized dashboard for company and opportunity management, analytics, and certification.
 
 ---
 
@@ -102,6 +102,7 @@ Use the root `start-all.bat` script to kill existing processes on ports 5173/808
 - `docs/`: Detailed functional and API documentation.
   - `docs/BACKEND_API_DOCUMENTATION.md`: Full API reference.
   - `docs/placement-cell-integration.md`: Workflow and role definitions.
+- `InternshipTrainingPlacement/src/main/java/org/example/internshiptrainingplacement/entity/Opportunity.java`: Management of specific job roles.
 - `DB Setup/`: SQL scripts for schema and sample data.
 - `start-all.bat`: Orchestration script for local development.
 
