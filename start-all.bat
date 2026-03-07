@@ -25,14 +25,6 @@ for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":8080" ^| findstr "LISTENING
 
 timeout /t 2 >nul
 
-echo.
-echo ============================================
-echo Starting Backend (Spring Boot)...
-echo ============================================
-echo.
-
-cd InternshipTrainingPlacement
-start "Backend" cmd /k "mvnw.cmd spring-boot:run"
 
 echo.
 echo ============================================
@@ -40,9 +32,19 @@ echo Starting Frontend (Vite Dev Server)...
 echo ============================================
 echo.
 
-cd ..\frontend
+cd frontend
 call npm install
 start "Frontend" cmd /k "npm run dev"
+
+
+echo.
+echo ============================================
+echo Starting Backend (Spring Boot)...
+echo ============================================
+echo.
+
+cd ..\InternshipTrainingPlacement
+start "Backend" cmd /k "mvnw.cmd spring-boot:run"
 
 cd ..
 

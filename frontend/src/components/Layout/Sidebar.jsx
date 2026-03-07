@@ -23,9 +23,15 @@ const studentNavItems = [
   { to: '/skills',      icon: Wrench,          label: 'Skills'    },
 ];
 
+const staffNavItems = [
+  { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/applications',icon: Briefcase,       label: 'Applications' },
+  { to: '/placement',   icon: ClipboardList,   label: 'Placement' },
+];
+
 export default function Sidebar({ isOpen, onClose }) {
   const { user, roles = [], logout } = useAuth();
-  const items = studentNavItems;
+  const items = roles.includes('STUDENT') ? studentNavItems : staffNavItems;
 
   return (
     <>

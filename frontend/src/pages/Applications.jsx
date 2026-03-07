@@ -14,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { getApplications, createApplication, getApplication } from '../api/student';
+import { useAuth } from '../context/AuthContext';
+import CellApplications from './CellApplications';
 import './Applications.css';
 
 const STATUS_CONFIG = {
@@ -25,6 +27,16 @@ const STATUS_CONFIG = {
 };
 
 export default function Applications() {
+  const { roles = [] } = useAuth();
+  
+  if (roles.includes('PLACEMENT_CELL')) {
+    return <CellApplications />;
+  }
+
+  return <StudentApplications />;
+}
+
+function StudentApplications() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [apps, setApps] = useState(null);

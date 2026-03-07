@@ -21,7 +21,17 @@ function ProtectedRoute({ children }) {
 function IndexRoute() {
   const { roles = [] } = useAuth();
   if (roles.includes('STUDENT')) return <Dashboard />;
-  return <Navigate to="/login" replace />;
+  if (roles.includes('PLACEMENT_CELL')) return <Navigate to="/placement" replace />;
+  if (roles.includes('FACULTY_MENTOR')) return <Navigate to="/applications" replace />; 
+  
+  // If we have a token but no known roles, don't just redirect to login (loop!)
+  // Show a basic landing or profile, or handle the case where roles are still parsing
+  return (
+    <div className="loading-container">
+      <div className="spinner" />
+      <span>Redirecting based on your role...</span>
+    </div>
+  );
 }
 
 export default function App() {

@@ -395,7 +395,7 @@ public class AuthService {
         }
 
         PlacementCellUser placementUser = placementCellUserRepository.findByEmailIgnoreCaseAndIsActiveTrue(request.email())
-                .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
+                .orElseThrow(() -> new UnauthorizedException("User not found or inactive"));
 
         if (!passwordEncoder.matches(request.password(), placementUser.getPasswordHash())) {
             throw new UnauthorizedException("Invalid email or password");

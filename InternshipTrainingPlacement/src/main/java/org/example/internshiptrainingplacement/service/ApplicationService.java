@@ -21,6 +21,8 @@ import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ApplicationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
 
     private static final Map<ApplicationStatus, Set<ApplicationStatus>> VALID_TRANSITIONS = Map.of(
             ApplicationStatus.APPLIED, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.REJECTED),
@@ -166,6 +170,7 @@ public class ApplicationService {
                         checkEligibility(student, d);
                         return true;
                     } catch (BadRequestException e) {
+                        logger.debug("Drive {} is not eligible for student {}: {}", d.getDriveId(), student.getStudentId(), e.getMessage());
                         return false;
                     }
                 })

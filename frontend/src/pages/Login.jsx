@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GraduationCap, ArrowRight, AlertCircle, Github, Mail } from 'lucide-react';
+import { GraduationCap, ArrowRight, AlertCircle, Github, Mail, UserCheck } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
-import { loginWithCollegeEmail } from '../api/auth';
+import { loginWithCollegeEmail, loginPlacementCell, loginFacultyMentor } from '../api/auth';
 import './Login.css';
 
 export default function Login() {
@@ -13,6 +13,8 @@ export default function Login() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(searchParams.get('error') || '');
+  const [loginMode, setLoginMode] = useState('student'); // 'student' or 'staff'
+  const [staffForm, setStaffForm] = useState({ email: '', password: '', type: 'placement' });
 
   const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=login";
 
@@ -36,6 +38,29 @@ export default function Login() {
       navigate('/', { replace: true });
     } catch (err) {
       const msg = err.response?.data?.message || err.response?.data?.error || 'College email login failed';
+      setError(msg);
+      setLoading(false);
+    }
+  };
+
+  const handleStaffLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const loginFn = staffForm.type === 'placement' ? loginPlacementCell : loginFacultyMentor;
+      const { data } = await loginFn(staffForm.email, staffForm.password);
+      
+      // data: { token, role, email, name }
+      login(data.token, {
+        fullName: data.name,
+        email: data.email,
+        role: data.role
+      });
+      
+      navigate('/', { replace: true });
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Staff login failed';
       setError(msg);
       setLoading(false);
     }
@@ -88,7 +113,22 @@ export default function Login() {
           <div className="login-form">
             <div className="login-form-header">
               <h2>Welcome</h2>
-              <p>Sign in to your student account</p>
+              <p>Sign in to your account</p>
+              
+              <div className="login-mode-tabs">
+                <button 
+                  className={`login-mode-btn ${loginMode === 'student' ? 'active' : ''}`}
+                  onClick={() => setLoginMode('student')}
+                >
+                  Student
+                </button>
+                <button 
+                  className={`login-mode-btn ${loginMode === 'staff' ? 'active' : ''}`}
+                  onClick={() => setLoginMode('staff')}
+                >
+                  Staff
+                </button>
+              </div>
             </div>
 
             {error && (
@@ -98,58 +138,110 @@ export default function Login() {
               </div>
             )}
 
-            <div className="login-methods-container">
-              {/* GitHub login */}
-              <button
-                type="button"
-                className="btn btn-primary btn-lg login-github"
-                onClick={handleGithubLogin}
-                disabled={loading}
-                id="github-login-btn"
-              >
-                {loading ? (
-                  <>
-                    <span className="spinner" />
-                    Connecting…
-                  </>
-                ) : (
-                  <>
-                    <Github size={20} />
-                    Login with GitHub
-                    <ArrowRight size={18} />
-                  </>
-                )}
-              </button>
+            {loginMode === 'student' ? (
+              <div className="login-methods-container">
+                {/* GitHub login */}
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg login-github"
+                  onClick={handleGithubLogin}
+                  disabled={loading}
+                  id="github-login-btn"
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner" />
+                      Connecting…
+                    </>
+                  ) : (
+                    <>
+                      <Github size={20} />
+                      Login with GitHub
+                      <ArrowRight size={18} />
+                    </>
+                  )}
+                </button>
 
-              {/* Divider */}
-              <div className="login-divider">
-                <span>or</span>
-              </div>
-
-              {/* College Email login via Google */}
-              <div className="login-google-container" id="college-email-login">
-                <div className="login-google-label">
-                  <Mail size={16} />
-                  <span>Login with College Email</span>
+                {/* Divider */}
+                <div className="login-divider">
+                  <span>or</span>
                 </div>
-                <GoogleLogin
-                  onSuccess={handleCollegeEmailLogin}
-                  onError={() => {
-                    setError('Google Login Failed');
-                  }}
-                  useOneTap={false}
-                  text="signin_with"
-                  shape="rectangular"
-                  width="320"
-                  theme="outline"
-                />
-                <p className="login-google-hint">Use your @skcet.ac.in account</p>
-              </div>
 
-              <p className="login-help-text" style={{ marginTop: '1rem' }}>
-                Don't have an account? <a href="/register">Register here</a>
-              </p>
-            </div>
+                {/* College Email login via Google */}
+                <div className="login-google-container" id="college-email-login">
+                  <div className="login-google-label">
+                    <Mail size={16} />
+                    <span>Login with College Email</span>
+                  </div>
+                  <GoogleLogin
+                    onSuccess={handleCollegeEmailLogin}
+                    onError={() => {
+                      setError('Google Login Failed');
+                    }}
+                    useOneTap={false}
+                    text="signin_with"
+                    shape="rectangular"
+                    width="320"
+                    theme="outline"
+                  />
+                  <p className="login-google-hint">Use your @skcet.ac.in account</p>
+                </div>
+
+                <p className="login-help-text" style={{ marginTop: '1rem' }}>
+                  Don't have an account? <a href="/register">Register here</a>
+                </p>
+              </div>
+            ) : (
+              <form className="login-staff-form" onSubmit={handleStaffLogin}>
+                <div className="form-group">
+                  <label>Staff Type</label>
+                  <select 
+                    className="form-control" 
+                    value={staffForm.type}
+                    onChange={(e) => setStaffForm({...staffForm, type: e.target.value})}
+                  >
+                    <option value="placement">Placement Cell</option>
+                    <option value="mentor">Faculty Mentor</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Email Address</label>
+                  <input 
+                    type="email" 
+                    className="form-control" 
+                    placeholder="Enter staff email"
+                    required
+                    autoComplete="email"
+                    value={staffForm.email}
+                    onChange={(e) => setStaffForm({...staffForm, email: e.target.value})}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Password</label>
+                  <input 
+                    type="password" 
+                    className="form-control" 
+                    placeholder="••••••••"
+                    required
+                    value={staffForm.password}
+                    onChange={(e) => setStaffForm({...staffForm, password: e.target.value})}
+                  />
+                </div>
+                <button 
+                  type="submit" 
+                  className="btn btn-primary btn-lg w-full" 
+                  disabled={loading}
+                  style={{ marginTop: '1rem' }}
+                >
+                  {loading ? <span className="spinner" /> : (
+                    <>
+                      <UserCheck size={20} />
+                      Staff Sign In
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>

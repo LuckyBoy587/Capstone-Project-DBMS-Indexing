@@ -208,6 +208,44 @@
 .login-form-header p {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+  margin-bottom: var(--space-4);
+}
+
+.login-mode-tabs {
+  display: flex;
+  background: var(--color-surface-alt, #f1f5f9);
+  padding: 4px;
+  border-radius: var(--radius-lg, 12px);
+  margin-top: var(--space-2);
+}
+
+.login-mode-btn {
+  flex: 1;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.login-mode-btn.active {
+  background: var(--color-surface, #ffffff);
+  color: var(--color-primary);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.login-staff-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.w-full {
+  width: 100%;
 }
 
 .login-methods-container {
