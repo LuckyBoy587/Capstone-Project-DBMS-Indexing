@@ -68,9 +68,10 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 ```
 src/main/java/org/example/internshiptrainingplacement/
 ├── controller/           # REST API endpoints
-│   ├── AuthController.java           # Login + GitHub callback endpoints
+│   ├── AuthController.java           # Login + Google/GitHub callback endpoints
 │   ├── StudentController.java        # Student-specific endpoints (15 routes)
-│   └── RecruiterController.java      # Recruiter-specific endpoints (2 routes)
+│   ├── RecruiterController.java      # Recruiter-specific endpoints (2 routes)
+│   └── PlacementCellController.java  # Staff-specific endpoints
 ├── service/              # Business logic
 │   ├── AuthService.java              # Login + GitHub OAuth exchange + JWT token generation
 │   ├── AuthenticatedStudentService.java
@@ -195,11 +196,36 @@ src/main/java/org/example/internshiptrainingplacement/
 
 ---
 
+#### POST `/api/auth/verify-google`
+
+**Description**: Verifies a Google ID Token (from `@skcet.ac.in` account) and returns pre-filled student details.
+
+**Request Body**:
+
+```json
+{ "token": "G_ID_TOKEN_HERE" }
+```
+
+**Response** (200 OK):
+
+```json
+{
+  "email": "23euit108@skcet.ac.in",
+  "name": "Kowshik",
+  "rollNo": "727723euit108",
+  "department": "euit",
+  "graduationYear": 2027
+}
+```
+
+---
+
 #### POST `/api/auth/placement-cell/login`
 
 **Description**: Login for Placement Cell staff members.
 
 **Request Body**:
+
 ```json
 {
   "email": "placement@skcet.ac.in",
@@ -208,6 +234,7 @@ src/main/java/org/example/internshiptrainingplacement/
 ```
 
 **Response** (200 OK):
+
 ```json
 {
   "token": "...",
@@ -226,6 +253,7 @@ src/main/java/org/example/internshiptrainingplacement/
 **Request Body**: Same as above.
 
 **Response** (200 OK):
+
 ```json
 {
   "token": "...",
@@ -619,28 +647,29 @@ src/main/java/org/example/internshiptrainingplacement/
 
 ---
 
-#### GET `/api/student/eligible-opportunities`
+#### POST `/api/student/eligible-drives`
 
-**Description**: Get a list of internship opportunities where the student meets the minimum eligibility criteria (CGPA and Readiness Score).
+**Description**: Get a list of placement drives where the student meets the minimum eligibility criteria. (Replaces `eligible-opportunities`).
 
 **Response** (200 OK):
 
 ```json
 [
   {
-    "opportunityId": 12,
-    "companyId": 5,
+    "driveId": 12,
     "companyName": "Google",
     "title": "SDE Intern",
     "stipendRange": "30k-50k",
     "location": "Remote",
     "minCgpa": 7.50,
     "minReadinessScore": 65.00,
-    "requiredSkills": "Java, Spring Boot",
-    "deadline": "2025-03-31T23:59:59Z"
+    "requiredSkillsCsv": "Java, Spring Boot",
+    "applicationDeadline": "2025-03-31T23:59:59Z"
   }
 ]
 ```
+
+---
 
 **Status Codes**: 200 OK, 401 Unauthorized
 
@@ -925,6 +954,79 @@ src/main/java/org/example/internshiptrainingplacement/
 - **404 Not Found**: Application doesn't exist
 
 **Auth Required**: Yes (Recruiter role)
+
+---
+
+---
+
+### 4.4 Placement Cell Endpoints
+
+#### GET `/api/v1/placement-cell/dashboard`
+
+**Description**: Get high-level statistics for the placement cell dashboard.
+
+**Response** (200 OK):
+
+```json
+{
+  "totalDrives": 15,
+  "totalApplications": 450,
+  "totalSelected": 85,
+  "recentDrives": [...]
+}
+```
+
+---
+
+#### POST `/api/v1/placement-cell/drives`
+
+**Description**: Create a new placement drive.
+
+**Request Body**:
+
+```json
+{
+  "companyId": 1,
+  "title": "SDE Intern 2027",
+  "description": "...",
+  "stipendRange": "35,000",
+  "location": "Bangalore",
+  "minCgpa": 8.0,
+  "minReadinessScore": 70.0,
+  "graduation_year": 2027,
+  "required_skills": "Java, React",
+  "applicationDeadline": "2026-04-01T10:00:00"
+}
+```
+
+---
+
+#### GET `/api/v1/placement-cell/drives`
+
+**Description**: List all placement drives. Supports status filtering.
+
+---
+
+#### GET `/api/v1/placement-cell/drives/{id}/applications`
+
+**Description**: Get all applications for a specific drive with optional status filtering.
+
+**Query Params**: `status` (APPLIED, SHORTLISTED, etc.), `page`, `size`.
+
+---
+
+#### PATCH `/api/v1/placement-cell/applications/{id}/status`
+
+**Description**: Update a student's application status from the placement cell side.
+
+**Request Body**:
+
+```json
+{
+  "status": "SHORTLISTED",
+  "notes": "Selected for Round 1"
+}
+```
 
 ---
 
