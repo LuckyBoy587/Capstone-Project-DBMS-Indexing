@@ -23,14 +23,9 @@ const studentNavItems = [
   { to: '/skills',      icon: Wrench,          label: 'Skills'    },
 ];
 
-const staffNavItems = [
-  { to: '/placement',   icon: ClipboardList,   label: 'Placement Ops' },
-];
-
 export default function Sidebar({ isOpen, onClose }) {
   const { user, roles = [], logout } = useAuth();
-  const isStudent = roles.includes('STUDENT');
-  const items = isStudent ? studentNavItems : staffNavItems;
+  const items = studentNavItems;
 
   return (
     <>
@@ -73,9 +68,7 @@ export default function Sidebar({ isOpen, onClose }) {
             </div>
             <div className="sidebar-user-info">
               <span className="sidebar-user-name">{user?.fullName || user?.name || 'User'}</span>
-              <span className="sidebar-user-dept">
-                {isStudent ? (user?.department || 'Student') : (roles[0]?.replace('ROLE_', '') || 'Staff')}
-              </span>
+              <span className="sidebar-user-dept">{user?.department || 'Student'}</span>
             </div>
           </div>
           <button className="sidebar-logout" onClick={logout} title="Logout">
