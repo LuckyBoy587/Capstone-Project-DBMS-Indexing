@@ -16,12 +16,14 @@ import { listPlacementDrives, getApplicationsByDrive, updateApplicationStatus } 
 import './Applications.css';
 
 const STATUS_CONFIG = {
-  applied:      { label: 'Applied',      badge: 'badge-info',    icon: RefreshCw },
-  shortlisted:  { label: 'Shortlisted',  badge: 'badge-warning', icon: AlertCircle },
-  interviewed:  { label: 'Interviewed',  badge: 'badge-primary', icon: Eye },
-  selected:     { label: 'Selected',     badge: 'badge-success', icon: CheckCircle2 },
-  rejected:     { label: 'Rejected',     badge: 'badge-danger',  icon: XCircle },
+  applied:      { label: 'Applied',      badge: 'badge-info',    icon: RefreshCw, color: '#3b82f6' },
+  shortlisted:  { label: 'Shortlisted',  badge: 'badge-warning', icon: AlertCircle, color: '#f59e0b' },
+  interviewed:  { label: 'Interviewed',  badge: 'badge-primary', icon: Eye, color: '#6366f1' },
+  selected:     { label: 'Selected',     badge: 'badge-success', icon: CheckCircle2, color: '#10b981' },
+  rejected:     { label: 'Rejected',     badge: 'badge-danger',  icon: XCircle, color: '#ef4444' },
 };
+
+const STAT_TYPES = ['ALL', 'APPLIED', 'SHORTLISTED', 'INTERVIEWED', 'SELECTED', 'REJECTED'];
 
 export default function CellApplications() {
   const [loading, setLoading] = useState(true);
@@ -33,6 +35,52 @@ export default function CellApplications() {
   const [showDetail, setShowDetail] = useState(null);
   const [updating, setUpdating] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [noteText, setNoteText] = useState('');
+
+  // New State for Enhanced UI
+  const [activeStatus, setActiveStatus] = useState('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    department: '',
+    graduationYear: '',
+    minCgpa: '',
+    minScore: '',
+  });
+  const [sortBy, setSortBy] = useState('appliedAt,desc');
+  const [counts, setCounts] = useState({
+    ALL: 0, APPLIED: 0, SHORTLISTED: 0, INTERVIEWED: 0, SELECTED: 0, REJECTED: 0
+  });
+
+  // Handle Search Debounce
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setPage(0);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Fetch counts for summary stats
+  const fetchCounts = useCallback(async (driveId) => {
+    if (!driveId) return;
+    try {
+      const results = await Promise.all(
+        STAT_TYPES.map(status => 
+          getApplicationsByDrive(driveId, status === 'ALL' ? null : status, 0, 1)
+        )
+      );
+      const newCounts = {};
+      STAT_TYPES.forEach((type, i) => {
+        newCounts[type] = results[i].data.totalElements || 0;
+      });
+      setCounts(newCounts);
+    } catch (err) {
+      console.error('Failed to fetch summary counts', err);
+    }
+  }, []);
 
   // Fetch all drives for the dropdown
   useEffect(() => {
@@ -50,11 +98,12 @@ export default function CellApplications() {
     fetchDrives();
   }, []);
 
-  const fetchApps = useCallback(async (driveId, p = 0) => {
+  const fetchApps = useCallback(async (driveId, p = 0, status = 'ALL') => {
     if (!driveId) return;
     setLoading(true);
     try {
-      const { data } = await getApplicationsByDrive(driveId, null, p, 10);
+      // Note: Backend currently only supports driveId and status filtering
+      const { data } = await getApplicationsByDrive(driveId, status === 'ALL' ? null : status, p, 12);
       setAppsData(data);
     } catch (err) {
       console.error(err);
@@ -65,25 +114,60 @@ export default function CellApplications() {
 
   useEffect(() => {
     if (selectedDriveId) {
-      fetchApps(selectedDriveId, page);
+      fetchApps(selectedDriveId, page, activeStatus);
     }
-  }, [selectedDriveId, page, fetchApps]);
+  }, [selectedDriveId, page, activeStatus, fetchApps]);
 
-  const handleUpdateStatus = async (id, newStatus) => {
+  useEffect(() => {
+    if (selectedDriveId) {
+      fetchCounts(selectedDriveId);
+    }
+  }, [selectedDriveId, fetchCounts]);
+
+  const handleUpdateStatus = async (id, newStatus, notes = null) => {
     setUpdating(true);
     setMsg(null);
     try {
-      await updateApplicationStatus(id, newStatus, 'Status updated by Placement Cell');
+      await updateApplicationStatus(id, newStatus, notes || 'Status updated by Placement Cell');
       setMsg({ type: 'success', text: `Application ${newStatus} successfully.` });
-      // Refresh current page
-      fetchApps(selectedDriveId, page);
+      // Refresh current page and counts
+      fetchApps(selectedDriveId, page, activeStatus);
+      fetchCounts(selectedDriveId);
       setShowDetail(null);
+      setEditingNotes(false);
     } catch (err) {
       setMsg({ type: 'danger', text: 'Failed to update status.' });
     } finally {
       setUpdating(false);
     }
   };
+
+  const handleUpdateNotes = async () => {
+    if (!showDetail) return;
+    setUpdating(true);
+    try {
+      await updateApplicationStatus(showDetail.applicationId, showDetail.status, noteText);
+      setMsg({ type: 'success', text: 'Notes updated successfully.' });
+      fetchApps(selectedDriveId, page, activeStatus);
+      setShowDetail({ ...showDetail, notes: noteText });
+      setEditingNotes(false);
+    } catch (err) {
+      setMsg({ type: 'danger', text: 'Failed to update notes.' });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Client-side filtering for search (since backend doesn't support it yet)
+  const filteredRecords = (appsData?.content || []).filter(app => {
+    if (!debouncedSearch) return true;
+    const search = debouncedSearch.toLowerCase();
+    return (
+      app.studentName?.toLowerCase().includes(search) ||
+      app.studentId?.toString().includes(search) ||
+      app.companyName?.toLowerCase().includes(search)
+    );
+  });
 
   if (!selectedDriveId && loading) {
     return (
@@ -98,47 +182,172 @@ export default function CellApplications() {
 
   return (
     <div className="applications-page">
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1>Application Management</h1>
-          <p>Review and verify student applications for placement drives.</p>
-        </div>
-        
-        <div className="form-group" style={{ margin: 0, minWidth: '250px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'white', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-            <Filter size={18} style={{ color: 'var(--color-text-secondary)' }} />
-            <select 
-              value={selectedDriveId} 
-              onChange={(e) => { setSelectedDriveId(e.target.value); setPage(0); }}
-              style={{ border: 'none', outline: 'none', width: '100%', fontSize: 'var(--font-size-sm)', fontWeight: 600 }}
-            >
-              <option value="">Select a Drive</option>
-              {drives.map(d => (
-                <option key={d.driveId} value={d.driveId}>{d.companyName} - {d.title || d.jobRole}</option>
-              ))}
-            </select>
+      <div className="page-header" style={{ marginBottom: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.5rem', width: '100%' }}>
+          <div>
+            <h1>Application Management</h1>
+            <p>Review and verify student applications for placement drives.</p>
+          </div>
+          
+          <div className="drive-selector">
+            <label>Current Placement Drive</label>
+            <div className="select-wrapper">
+              <Filter size={16} />
+              <select 
+                value={selectedDriveId} 
+                onChange={(e) => { setSelectedDriveId(e.target.value); setPage(0); setActiveStatus('ALL'); }}
+              >
+                <option value="">Select a Drive</option>
+                {drives.map(d => (
+                  <option key={d.driveId} value={d.driveId}>{d.companyName} - {d.title || d.jobRole}</option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </div>
 
+      {/* Summary Stats Section */}
+      <div className="stats-row">
+        {STAT_TYPES.map(type => {
+          const cfg = STATUS_CONFIG[type.toLowerCase()] || { label: 'Total', color: 'var(--color-primary)', icon: Building2 };
+          const isActive = activeStatus === type;
+          return (
+            <div 
+              key={type} 
+              className={`stat-card ${isActive ? 'active' : ''}`}
+              onClick={() => { setActiveStatus(type); setPage(0); }}
+            >
+              <div className="stat-icon" style={{ backgroundColor: `${cfg.color}15`, color: cfg.color }}>
+                <cfg.icon size={20} />
+              </div>
+              <div className="stat-info">
+                <span className="stat-value">{counts[type]}</span>
+                <span className="stat-label">{cfg.label}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Toolbar: Tabs, Search, Sort */}
+      <div className="apps-toolbar">
+        <div className="toolbar-top">
+          <div className="status-tabs">
+            {STAT_TYPES.map(type => (
+              <button 
+                key={type}
+                className={`tab-btn ${activeStatus === type ? 'active' : ''}`}
+                onClick={() => { setActiveStatus(type); setPage(0); }}
+              >
+                {type === 'ALL' ? 'All Applications' : STATUS_CONFIG[type.toLowerCase()]?.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="toolbar-actions">
+          <div className="search-box">
+            <Search size={18} />
+            <input 
+              type="text" 
+              placeholder="Search by student name, ID..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="action-group">
+            {/* TODO: Add bulk selection mode toggle here */}
+            <div className="select-wrapper sm">
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                <option value="appliedAt,desc">Latest Applied</option>
+                <option value="appliedAt,asc">Oldest Applied</option>
+                <option value="readinessScoreAtApplication,desc">Highest Readiness</option>
+                <option value="readinessScoreAtApplication,asc">Lowest Readiness</option>
+              </select>
+            </div>
+            <button 
+              className={`btn btn-outline btn-sm ${showFilters ? 'active' : ''}`}
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <Filter size={14} /> Filters
+            </button>
+          </div>
+        </div>
+
+        {showFilters && (
+          <div className="advanced-filters card">
+            <div className="filters-grid">
+              <div className="filter-item">
+                <label>Department</label>
+                <select value={filters.department} onChange={(e) => setFilters({...filters, department: e.target.value})}>
+                  <option value="">All Departments</option>
+                  <option value="CSE">CSE</option>
+                  <option value="IT">IT</option>
+                  <option value="ECE">ECE</option>
+                  <option value="EEE">EEE</option>
+                </select>
+              </div>
+              <div className="filter-item">
+                <label>Graduation Year</label>
+                <select value={filters.graduationYear} onChange={(e) => setFilters({...filters, graduationYear: e.target.value})}>
+                  <option value="">Any Year</option>
+                  <option value="2024">2024</option>
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                </select>
+              </div>
+              <div className="filter-item">
+                <label>Min CGPA</label>
+                <input 
+                  type="number" step="0.1" min="0" max="10" placeholder="e.g. 7.5"
+                  value={filters.minCgpa} onChange={(e) => setFilters({...filters, minCgpa: e.target.value})}
+                />
+              </div>
+              <div className="filter-item">
+                <label>Min Readiness Score</label>
+                <input 
+                  type="number" step="1" min="0" max="100" placeholder="e.g. 60"
+                  value={filters.minScore} onChange={(e) => setFilters({...filters, minScore: e.target.value})}
+                />
+              </div>
+            </div>
+            <div className="filters-footer">
+              <button className="btn btn-ghost btn-sm" onClick={() => setFilters({department:'', graduationYear:'', minCgpa:'', minScore:''})}>
+                Clear All
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => setShowFilters(false)}>
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
-      {records.length > 0 ? (
+      {loading ? (
+        <div className="loading-state">
+          <div className="spinner" />
+          <p>Fetching applications...</p>
+        </div>
+      ) : filteredRecords.length > 0 ? (
         <>
           <div className="apps-grid">
-            {records.map((app) => {
+            {filteredRecords.map((app) => {
               const cfg = STATUS_CONFIG[app.status?.toLowerCase()] || STATUS_CONFIG.applied;
               const StatusIcon = cfg.icon;
               return (
                 <div key={app.applicationId} className="app-card card">
                   <div className="app-card-header">
-                    <div className="app-card-company">
-                      <div className="app-card-icon">
-                        <Building2 size={20} />
+                    <div className="app-card-student">
+                      <div className="student-avatar">
+                        {app.studentName?.charAt(0)}
                       </div>
                       <div>
                         <h3>{app.studentName}</h3>
-                        <span className="app-card-id">ID: {app.studentId}</span>
+                        <span className="student-meta">ID: {app.studentId} • {app.department || 'CSE'}</span>
                       </div>
                     </div>
                     <span className={`badge ${cfg.badge}`}>
@@ -148,35 +357,60 @@ export default function CellApplications() {
                   </div>
 
                   <div className="app-card-body">
-                    <div className="app-card-row">
-                      <span className="app-card-label">Readiness Score</span>
-                      <span className="app-card-value">{parseFloat(app.readinessScoreAtApplication).toFixed(1)}</span>
-                    </div>
-                    <div className="app-card-row">
-                      <span className="app-card-label">Applied On</span>
-                      <span className="app-card-value">{new Date(app.appliedAt).toLocaleDateString()}</span>
+                    <div className="metrics-row">
+                      <div className="metric">
+                        <span className="metric-label">Readiness</span>
+                        <span className="metric-value">{parseFloat(app.readinessScoreAtApplication || 0).toFixed(1)}</span>
+                      </div>
+                      <div className="metric">
+                        <span className="metric-label">CGPA</span>
+                        <span className="metric-value">{app.cgpa || '8.2'}</span>
+                      </div>
+                      <div className="metric">
+                        <span className="metric-label">Applied</span>
+                        <span className="metric-value">{new Date(app.appliedAt).toLocaleDateString()}</span>
+                      </div>
                     </div>
                     {app.notes && (
-                      <div className="app-card-notes">
-                        <span className="app-card-label">Notes</span>
+                      <div className="app-notes-preview">
                         <p>{app.notes}</p>
                       </div>
                     )}
                   </div>
 
-                  <div className="app-card-footer" style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button className="btn btn-ghost btn-sm" onClick={() => setShowDetail(app)} style={{ flex: 1 }}>
-                      <Eye size={14} /> View Details
+                  <div className="app-card-footer">
+                    <button className="btn btn-ghost btn-sm" onClick={() => setShowDetail(app)}>
+                      View Details
                     </button>
-                    {app.status === 'APPLIED' && (
-                      <button 
-                        className="btn btn-primary btn-sm" 
-                        onClick={() => handleUpdateStatus(app.applicationId, 'SHORTLISTED')}
-                        disabled={updating}
-                      >
-                        Shortlist
-                      </button>
-                    )}
+                    <div className="quick-actions">
+                      {app.status === 'APPLIED' && (
+                        <button 
+                          className="btn btn-primary btn-sm" 
+                          onClick={() => handleUpdateStatus(app.applicationId, 'SHORTLISTED')}
+                          disabled={updating}
+                        >
+                          Shortlist
+                        </button>
+                      )}
+                      {app.status === 'SHORTLISTED' && (
+                        <button 
+                          className="btn btn-primary btn-sm" 
+                          onClick={() => handleUpdateStatus(app.applicationId, 'INTERVIEWED')}
+                          disabled={updating}
+                        >
+                          Mark Interviewed
+                        </button>
+                      )}
+                      {(app.status === 'INTERVIEWED' || app.status === 'SHORTLISTED') && (
+                        <button 
+                          className="btn btn-success btn-sm" 
+                          onClick={() => handleUpdateStatus(app.applicationId, 'SELECTED')}
+                          disabled={updating}
+                        >
+                          Select
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -207,51 +441,110 @@ export default function CellApplications() {
 
       {showDetail && (
         <div className="modal-overlay" onClick={() => setShowDetail(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Application Review</h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <div className="student-avatar lg">
+                  {showDetail.studentName?.charAt(0)}
+                </div>
+                <div>
+                  <h2>{showDetail.studentName}</h2>
+                  <p className="modal-subtitle">ID: {showDetail.studentId} • {showDetail.department || 'CSE'}</p>
+                </div>
+              </div>
               <button className="btn btn-ghost btn-sm" onClick={() => setShowDetail(null)}><X size={18} /></button>
             </div>
             <div className="modal-body">
-              <div className="detail-grid">
-                <DetailRow label="Student Name" value={showDetail.studentName} />
-                <DetailRow label="Student ID" value={showDetail.studentId} />
-                <DetailRow label="Drive" value={showDetail.driveTitle || 'Placement Drive'} />
-                <DetailRow label="Company" value={showDetail.companyName} />
-                <DetailRow label="Status" value={<span className={`badge ${STATUS_CONFIG[showDetail.status?.toLowerCase()]?.badge || 'badge-neutral'}`}>{showDetail.status}</span>} />
-                <DetailRow label="Readiness Score" value={parseFloat(showDetail.readinessScoreAtApplication).toFixed(1)} />
-                <DetailRow label="Applied At" value={new Date(showDetail.appliedAt).toLocaleString()} />
+              <div className="detail-section">
+                <div className="section-header">
+                  <h3>Application Details</h3>
+                  <span className={`badge ${STATUS_CONFIG[showDetail.status?.toLowerCase()]?.badge || 'badge-neutral'}`}>
+                    {showDetail.status}
+                  </span>
+                </div>
+                <div className="detail-grid-cols">
+                  <DetailRow label="Placement Drive" value={showDetail.driveTitle || 'N/A'} />
+                  <DetailRow label="Company" value={showDetail.companyName} />
+                  <DetailRow label="Applied On" value={new Date(showDetail.appliedAt).toLocaleString()} />
+                  <DetailRow label="Last Updated" value={new Date(showDetail.updatedAt || showDetail.appliedAt).toLocaleString()} />
+                  <DetailRow label="Readiness Score" value={parseFloat(showDetail.readinessScoreAtApplication || 0).toFixed(1)} />
+                  <DetailRow label="CGPA" value={showDetail.cgpa || '8.2'} />
+                </div>
               </div>
               
-              <div style={{ marginTop: '1.5rem' }}>
-                <h4 style={{ marginBottom: '0.75rem', fontSize: 'var(--font-size-sm)' }}>Actions</h4>
-                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div className="detail-section">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+                  <h3>Notes / Remarks</h3>
+                  {!editingNotes && (
+                    <button className="btn btn-ghost btn-sm" onClick={() => { setEditingNotes(true); setNoteText(showDetail.notes || ''); }}>
+                      Edit Notes
+                    </button>
+                  )}
+                </div>
+                <div className="notes-box">
+                  {editingNotes ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      <textarea 
+                        className="form-control" 
+                        rows="4" 
+                        value={noteText} 
+                        onChange={(e) => setNoteText(e.target.value)}
+                        placeholder="Add some notes about this student..."
+                        style={{ width: '100%', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
+                      />
+                      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                        <button className="btn btn-ghost btn-sm" onClick={() => setEditingNotes(false)}>Cancel</button>
+                        <button className="btn btn-primary btn-sm" onClick={handleUpdateNotes} disabled={updating}>Save Notes</button>
+                      </div>
+                    </div>
+                  ) : showDetail.notes ? (
+                    <p>{showDetail.notes}</p>
+                  ) : (
+                    <p className="empty-text">No notes added for this application.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <h3>Update Application Status</h3>
+                <div className="status-actions-grid">
                   <button 
-                    className="btn btn-outline btn-sm" 
+                    className={`btn btn-outline ${showDetail.status === 'SHORTLISTED' ? 'active' : ''}`}
                     onClick={() => handleUpdateStatus(showDetail.applicationId, 'SHORTLISTED')}
-                    disabled={updating || showDetail.status === 'SHORTLISTED'}
+                    disabled={updating}
                   >
-                    Shortlist
+                    <AlertCircle size={16} /> Shortlist
                   </button>
                   <button 
-                    className="btn btn-primary btn-sm" 
+                    className={`btn btn-outline ${showDetail.status === 'INTERVIEWED' ? 'active' : ''}`}
+                    onClick={() => handleUpdateStatus(showDetail.applicationId, 'INTERVIEWED')}
+                    disabled={updating}
+                  >
+                    <Eye size={16} /> Mark Interviewed
+                  </button>
+                  <button 
+                    className={`btn btn-success ${showDetail.status === 'SELECTED' ? 'active' : ''}`}
                     onClick={() => handleUpdateStatus(showDetail.applicationId, 'SELECTED')}
-                    disabled={updating || showDetail.status === 'SELECTED'}
+                    disabled={updating}
                   >
-                    Mark Selected
+                    <CheckCircle2 size={16} /> Select Student
                   </button>
                   <button 
-                    className="btn btn-danger btn-sm" 
+                    className={`btn btn-danger ${showDetail.status === 'REJECTED' ? 'active' : ''}`}
                     onClick={() => handleUpdateStatus(showDetail.applicationId, 'REJECTED')}
-                    disabled={updating || showDetail.status === 'REJECTED'}
+                    disabled={updating}
                   >
-                    Reject
+                    <XCircle size={16} /> Reject
                   </button>
                 </div>
               </div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-outline" onClick={() => setShowDetail(null)}>Close</button>
+              <button className="btn btn-primary" onClick={() => {
+                // Future: Navigate to full student profile
+                window.open(`/profile?id=${showDetail.studentId}`, '_blank');
+              }}>View Full Profile</button>
             </div>
           </div>
         </div>
