@@ -76,7 +76,7 @@ export default function CellApplications() {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
       setPage(0);
-    }, 500);
+    }, 100);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 

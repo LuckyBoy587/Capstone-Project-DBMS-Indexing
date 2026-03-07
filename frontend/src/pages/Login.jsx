@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GraduationCap, ArrowRight, AlertCircle, Github, Mail, UserCheck } from 'lucide-react';
+import { GraduationCap, ArrowRight, AlertCircle, Github, Mail, UserCheck, Briefcase, Users } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { loginWithCollegeEmail, loginPlacementCell, loginFacultyMentor } from '../api/auth';
@@ -193,22 +193,32 @@ export default function Login() {
               </div>
             ) : (
               <form className="login-staff-form" onSubmit={handleStaffLogin}>
-                <div className="form-group">
-                  <label>Staff Type</label>
-                  <select 
-                    className="form-control" 
-                    value={staffForm.type}
-                    onChange={(e) => setStaffForm({...staffForm, type: e.target.value})}
+                <div className="staff-type-toggle">
+                  <button
+                    type="button"
+                    className={`staff-type-btn ${staffForm.type === 'placement' ? 'active' : ''}`}
+                    onClick={() => setStaffForm({ ...staffForm, type: 'placement' })}
                   >
-                    <option value="placement">Placement Cell</option>
-                    <option value="mentor">Faculty Mentor</option>
-                  </select>
+                    <Briefcase size={16} />
+                    <span>Placement Cell</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`staff-type-btn ${staffForm.type === 'mentor' ? 'active' : ''}`}
+                    onClick={() => setStaffForm({ ...staffForm, type: 'mentor' })}
+                  >
+                    <Users size={16} />
+                    <span>Faculty Mentor</span>
+                  </button>
                 </div>
+
+                <div className="staff-login-card">
                 <div className="form-group">
-                  <label>Email Address</label>
+                  <label className="form-label" htmlFor="staff-email">Email Address</label>
                   <input 
+                    id="staff-email"
                     type="email" 
-                    className="form-control" 
+                    className="form-input" 
                     placeholder="Enter staff email"
                     required
                     autoComplete="email"
@@ -217,21 +227,26 @@ export default function Login() {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Password</label>
+                  <label className="form-label" htmlFor="staff-password">Password</label>
                   <input 
+                    id="staff-password"
                     type="password" 
-                    className="form-control" 
+                    className="form-input" 
                     placeholder="••••••••"
                     required
+                    autoComplete="current-password"
                     value={staffForm.password}
                     onChange={(e) => setStaffForm({...staffForm, password: e.target.value})}
                   />
                 </div>
+                </div>
+                <p className="staff-login-hint">
+                  Use your authorized institutional account credentials to continue.
+                </p>
                 <button 
                   type="submit" 
-                  className="btn btn-primary btn-lg w-full" 
+                  className="btn btn-primary btn-lg w-full staff-submit-btn" 
                   disabled={loading}
-                  style={{ marginTop: '1rem' }}
                 >
                   {loading ? <span className="spinner" /> : (
                     <>

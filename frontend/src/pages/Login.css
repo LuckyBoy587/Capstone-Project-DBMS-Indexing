@@ -14,13 +14,14 @@
    ═══════════════════════════════════════ */
 
 .login-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--color-bg);
   position: relative;
   overflow: hidden;
+  padding: var(--space-3);
 }
 
 /* ─── Background shapes ──────── */
@@ -65,14 +66,14 @@
   display: flex;
   width: 100%;
   max-width: 960px;
-  min-height: 600px;
+  min-height: 0;
+  height: min(600px, calc(100dvh - (var(--space-3) * 2)));
   background: var(--color-surface);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
   overflow: hidden;
   position: relative;
   z-index: 1;
-  margin: var(--space-6);
 }
 
 /* ─── Left info panel ────────── */
@@ -184,7 +185,7 @@
 /* ─── Right login panel ───────── */
 .login-form-panel {
   flex: 1;
-  padding: var(--space-12);
+  padding: var(--space-8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -195,7 +196,7 @@
   max-width: 380px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-5);
 }
 
 .login-form-header h2 {
@@ -242,6 +243,67 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.staff-type-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.staff-type-btn {
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-md);
+  min-height: 44px;
+  padding: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.staff-type-btn:hover {
+  border-color: var(--color-primary-light);
+  background: var(--color-primary-ghost);
+  color: var(--color-primary);
+}
+
+.staff-type-btn.active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-ghost);
+  box-shadow: var(--shadow-xs);
+}
+
+.staff-login-card {
+  border: 1px solid var(--color-border-light);
+  background: linear-gradient(
+    180deg,
+    var(--color-surface) 0%,
+    var(--color-surface-alt) 100%
+  );
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.staff-login-hint {
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.staff-submit-btn {
+  margin-top: var(--space-2);
 }
 
 .w-full {
@@ -381,7 +443,7 @@
   .login-container {
     flex-direction: column;
     max-width: 480px;
-    min-height: auto;
+    height: auto;
   }
 
   .login-info {
