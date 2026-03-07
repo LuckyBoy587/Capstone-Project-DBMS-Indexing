@@ -25,6 +25,24 @@ const STATUS_CONFIG = {
 
 const STAT_TYPES = ['ALL', 'APPLIED', 'SHORTLISTED', 'INTERVIEWED', 'SELECTED', 'REJECTED'];
 
+const EMPTY_COUNTS = {
+  ALL: 0,
+  APPLIED: 0,
+  SHORTLISTED: 0,
+  INTERVIEWED: 0,
+  SELECTED: 0,
+  REJECTED: 0,
+};
+
+const extractPayload = (response) => response?.data?.data ?? response?.data ?? {};
+
+const extractTotalElements = (payload) => {
+  if (typeof payload?.totalElements === 'number') return payload.totalElements;
+  if (typeof payload?.page?.totalElements === 'number') return payload.page.totalElements;
+  if (Array.isArray(payload?.content)) return payload.content.length;
+  return 0;
+};
+
 export default function CellApplications() {
   const [loading, setLoading] = useState(true);
   const [drives, setDrives] = useState([]);
@@ -51,9 +69,7 @@ export default function CellApplications() {
     minScore: '',
   });
   const [sortBy, setSortBy] = useState('appliedAt,desc');
-  const [counts, setCounts] = useState({
-    ALL: 0, APPLIED: 0, SHORTLISTED: 0, INTERVIEWED: 0, SELECTED: 0, REJECTED: 0
-  });
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
 
   // Handle Search Debounce
   useEffect(() => {
@@ -66,31 +82,57 @@ export default function CellApplications() {
 
   // Fetch counts for summary stats
   const fetchCounts = useCallback(async (driveId) => {
-    if (!driveId) return;
     try {
+      let currentDrives = drives;
+      if (currentDrives.length === 0) {
+        const response = await listPlacementDrives();
+        const payload = extractPayload(response);
+        currentDrives = payload.content || [];
+        setDrives(currentDrives);
+      }
+
+      let targetDriveIds = driveId ? [driveId] : currentDrives.map(d => d.driveId);
+      if (targetDriveIds.length === 0) {
+        setCounts(EMPTY_COUNTS);
+        return;
+      }
+
       const results = await Promise.all(
-        STAT_TYPES.map(status => 
-          getApplicationsByDrive(driveId, status === 'ALL' ? null : status, 0, 1)
-        )
+        STAT_TYPES.map(async (status) => {
+          const statusParam = status === 'ALL' ? undefined : status.toLowerCase();
+          const driveStatusResults = await Promise.allSettled(
+            targetDriveIds.map(id => getApplicationsByDrive(id, statusParam, 0, 1))
+          );
+
+          return driveStatusResults.reduce((sum, result) => {
+            if (result.status !== 'fulfilled') return sum;
+            const payload = extractPayload(result.value);
+            return sum + extractTotalElements(payload);
+          }, 0);
+        })
       );
-      const newCounts = {};
+
+      const newCounts = { ...EMPTY_COUNTS };
       STAT_TYPES.forEach((type, i) => {
-        newCounts[type] = results[i].data.totalElements || 0;
+        newCounts[type] = results[i] || 0;
       });
       setCounts(newCounts);
     } catch (err) {
       console.error('Failed to fetch summary counts', err);
+      setCounts(EMPTY_COUNTS);
     }
-  }, []);
+  }, [drives]);
 
   // Fetch all drives for the dropdown
   useEffect(() => {
     const fetchDrives = async () => {
       try {
-        const { data } = await listPlacementDrives();
-        setDrives(data.content || []);
-        if (data.content?.length > 0) {
-          setSelectedDriveId(data.content[0].driveId);
+        const response = await listPlacementDrives();
+        const payload = extractPayload(response);
+        const driveList = payload.content || [];
+        setDrives(driveList);
+        if (driveList.length > 0) {
+          setSelectedDriveId(driveList[0].driveId);
         }
       } catch (err) {
         console.error('Failed to fetch drives', err);
@@ -103,30 +145,39 @@ export default function CellApplications() {
     setLoading(true);
     try {
       if (!driveId) {
-        // Fetch all drives first if not already loaded, though they should be
-        let currentDrives = drives;
-        if (currentDrives.length === 0) {
-          const { data } = await listPlacementDrives();
-          currentDrives = data.content || [];
-          setDrives(currentDrives);
-        }
+        // Use drives state directly if already loaded
+        const currentDrives = drives.length > 0
+          ? drives
+          : (extractPayload(await listPlacementDrives()).content || []);
+        if (drives.length === 0) setDrives(currentDrives);
 
         // Fetch apps for each drive
         const results = await Promise.all(
           currentDrives.map(async (d) => {
-            const { data } = await getApplicationsByDrive(d.driveId, status === 'ALL' ? null : status, 0, 10);
+            const response = await getApplicationsByDrive(
+              d.driveId,
+              status === 'ALL' ? undefined : status.toLowerCase(),
+              0,
+              10
+            );
+            const payload = extractPayload(response);
             return {
               driveId: d.driveId,
               driveName: `${d.companyName} - ${d.title || d.jobRole}`,
-              applications: data.content || [],
-              totalElements: data.totalElements || 0
+              applications: payload.content || [],
+              totalElements: extractTotalElements(payload)
             };
           })
         );
         setAppsData({ grouped: true, drives: results });
       } else {
-        const { data } = await getApplicationsByDrive(driveId, status === 'ALL' ? null : status, p, 12);
-        setAppsData(data);
+        const response = await getApplicationsByDrive(
+          driveId,
+          status === 'ALL' ? undefined : status.toLowerCase(),
+          p,
+          12
+        );
+        setAppsData(extractPayload(response));
       }
     } catch (err) {
       console.error(err);
@@ -140,9 +191,7 @@ export default function CellApplications() {
   }, [selectedDriveId, page, activeStatus, fetchApps]);
 
   useEffect(() => {
-    if (selectedDriveId) {
-      fetchCounts(selectedDriveId);
-    }
+    fetchCounts(selectedDriveId);
   }, [selectedDriveId, fetchCounts]);
 
   const handleUpdateStatus = async (id, newStatus, notes = null) => {
@@ -173,15 +222,6 @@ export default function CellApplications() {
       app.companyName?.toLowerCase().includes(search)
     );
   });
-
-  if (!selectedDriveId && loading) {
-    return (
-      <div className="loading-container">
-        <div className="spinner spinner-lg" />
-        <span>Loading placement data…</span>
-      </div>
-    );
-  }
 
   const records = appsData?.content || [];
 
