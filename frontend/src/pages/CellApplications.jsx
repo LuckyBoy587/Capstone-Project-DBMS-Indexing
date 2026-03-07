@@ -100,23 +100,43 @@ export default function CellApplications() {
   }, []);
 
   const fetchApps = useCallback(async (driveId, p = 0, status = 'ALL') => {
-    if (!driveId) return;
     setLoading(true);
     try {
-      // Note: Backend currently only supports driveId and status filtering
-      const { data } = await getApplicationsByDrive(driveId, status === 'ALL' ? null : status, p, 12);
-      setAppsData(data);
+      if (!driveId) {
+        // Fetch all drives first if not already loaded, though they should be
+        let currentDrives = drives;
+        if (currentDrives.length === 0) {
+          const { data } = await listPlacementDrives();
+          currentDrives = data.content || [];
+          setDrives(currentDrives);
+        }
+
+        // Fetch apps for each drive
+        const results = await Promise.all(
+          currentDrives.map(async (d) => {
+            const { data } = await getApplicationsByDrive(d.driveId, status === 'ALL' ? null : status, 0, 10);
+            return {
+              driveId: d.driveId,
+              driveName: `${d.companyName} - ${d.title || d.jobRole}`,
+              applications: data.content || [],
+              totalElements: data.totalElements || 0
+            };
+          })
+        );
+        setAppsData({ grouped: true, drives: results });
+      } else {
+        const { data } = await getApplicationsByDrive(driveId, status === 'ALL' ? null : status, p, 12);
+        setAppsData(data);
+      }
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [drives]);
 
   useEffect(() => {
-    if (selectedDriveId) {
-      fetchApps(selectedDriveId, page, activeStatus);
-    }
+    fetchApps(selectedDriveId, page, activeStatus);
   }, [selectedDriveId, page, activeStatus, fetchApps]);
 
   useEffect(() => {
@@ -227,7 +247,6 @@ export default function CellApplications() {
           </div>
 
           <div className="action-group">
-            {/* TODO: Add bulk selection mode toggle here */}
             <div className="select-wrapper sm">
               <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                 <option value="appliedAt,desc">Latest Applied</option>
@@ -236,6 +255,19 @@ export default function CellApplications() {
                 <option value="readinessScoreAtApplication,asc">Lowest Readiness</option>
               </select>
             </div>
+            
+            <div className="select-wrapper sm" style={{ minWidth: '200px' }}>
+              <select 
+                value={selectedDriveId} 
+                onChange={(e) => { setSelectedDriveId(e.target.value); setPage(0); setActiveStatus('ALL'); }}
+              >
+                <option value="">All Drives</option>
+                {drives.map(d => (
+                  <option key={d.driveId} value={d.driveId}>{d.companyName} - {d.title || d.jobRole}</option>
+                ))}
+              </select>
+            </div>
+
             <button 
               className={`btn btn-outline btn-sm ${showFilters ? 'active' : ''}`}
               onClick={() => setShowFilters(!showFilters)}
@@ -248,18 +280,6 @@ export default function CellApplications() {
         {showFilters && (
           <div className="advanced-filters card">
             <div className="filters-grid">
-              <div className="filter-item">
-                <label>Placement Drive</label>
-                <select 
-                  value={selectedDriveId} 
-                  onChange={(e) => { setSelectedDriveId(e.target.value); setPage(0); setActiveStatus('ALL'); }}
-                >
-                  <option value="">All Drives</option>
-                  {drives.map(d => (
-                    <option key={d.driveId} value={d.driveId}>{d.companyName} - {d.title || d.jobRole}</option>
-                  ))}
-                </select>
-              </div>
               <div className="filter-item">
                 <label>Department</label>
                 <select value={filters.department} onChange={(e) => setFilters({...filters, department: e.target.value})}>
@@ -313,93 +333,55 @@ export default function CellApplications() {
           <div className="spinner" />
           <p>Fetching applications...</p>
         </div>
+      ) : appsData?.grouped ? (
+        <div className="all-drives-view">
+          {appsData.drives.map(driveGroup => (
+            <div key={driveGroup.driveId} className="drive-group-section" style={{ marginBottom: 'var(--space-8)' }}>
+              <div className="section-header" style={{ borderBottom: '2px solid var(--color-border)', paddingBottom: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{driveGroup.driveName}</h2>
+                <span className="badge badge-neutral">{driveGroup.totalElements} Applications</span>
+              </div>
+              
+              {driveGroup.applications.length > 0 ? (
+                <div className="apps-grid">
+                  {driveGroup.applications.map((app) => (
+                    <ApplicationCard 
+                      key={app.applicationId} 
+                      app={app} 
+                      onViewDetails={(a) => {
+                        setShowDetail(a);
+                        setLocalStatus(a.status);
+                        setNoteText(a.notes || '');
+                      }}
+                      onUpdateStatus={handleUpdateStatus}
+                      updating={updating}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="empty-state-small card">
+                  <p className="text-muted">No applications for this drive.</p>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       ) : filteredRecords.length > 0 ? (
         <>
           <div className="apps-grid">
-            {filteredRecords.map((app) => {
-              const cfg = STATUS_CONFIG[app.status?.toLowerCase()] || STATUS_CONFIG.applied;
-              const StatusIcon = cfg.icon;
-              return (
-                <div key={app.applicationId} className="app-card card">
-                  <div className="app-card-header">
-                    <div className="app-card-student">
-                      <div className="student-avatar">
-                        {app.studentName?.charAt(0)}
-                      </div>
-                      <div>
-                        <h3>{app.studentName}</h3>
-                        <span className="student-meta">ID: {app.studentId} • {app.department || 'CSE'}</span>
-                      </div>
-                    </div>
-                    <span className={`badge ${cfg.badge}`}>
-                      <StatusIcon size={12} />
-                      {cfg.label}
-                    </span>
-                  </div>
-
-                  <div className="app-card-body">
-                    <div className="metrics-row">
-                      <div className="metric">
-                        <span className="metric-label">Readiness</span>
-                        <span className="metric-value">{parseFloat(app.readinessScoreAtApplication || 0).toFixed(1)}</span>
-                      </div>
-                      <div className="metric">
-                        <span className="metric-label">CGPA</span>
-                        <span className="metric-value">{app.cgpa || '8.2'}</span>
-                      </div>
-                      <div className="metric">
-                        <span className="metric-label">Applied</span>
-                        <span className="metric-value">{new Date(app.appliedAt).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                    {app.notes && (
-                      <div className="app-notes-preview">
-                        <p>{app.notes}</p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="app-card-footer">
-                    <button className="btn btn-ghost btn-sm" onClick={() => {
-                      setShowDetail(app);
-                      setLocalStatus(app.status);
-                      setNoteText(app.notes || '');
-                    }}>
-                      View Details
-                    </button>
-                    <div className="quick-actions">
-                      {app.status === 'APPLIED' && (
-                        <button 
-                          className="btn btn-primary btn-sm" 
-                          onClick={() => handleUpdateStatus(app.applicationId, 'SHORTLISTED')}
-                          disabled={updating}
-                        >
-                          Shortlist
-                        </button>
-                      )}
-                      {app.status === 'SHORTLISTED' && (
-                        <button 
-                          className="btn btn-primary btn-sm" 
-                          onClick={() => handleUpdateStatus(app.applicationId, 'INTERVIEWED')}
-                          disabled={updating}
-                        >
-                          Mark Interviewed
-                        </button>
-                      )}
-                      {(app.status === 'INTERVIEWED' || app.status === 'SHORTLISTED') && (
-                        <button 
-                          className="btn btn-success btn-sm" 
-                          onClick={() => handleUpdateStatus(app.applicationId, 'SELECTED')}
-                          disabled={updating}
-                        >
-                          Select
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {filteredRecords.map((app) => (
+              <ApplicationCard 
+                key={app.applicationId} 
+                app={app} 
+                onViewDetails={(a) => {
+                  setShowDetail(a);
+                  setLocalStatus(a.status);
+                  setNoteText(a.notes || '');
+                }}
+                onUpdateStatus={handleUpdateStatus}
+                updating={updating}
+              />
+            ))}
           </div>
 
           {appsData?.totalPages > 1 && (
@@ -540,6 +522,88 @@ export default function CellApplications() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function ApplicationCard({ app, onViewDetails, onUpdateStatus, updating }) {
+  const cfg = STATUS_CONFIG[app.status?.toLowerCase()] || STATUS_CONFIG.applied;
+  const StatusIcon = cfg.icon;
+
+  return (
+    <div className="app-card card">
+      <div className="app-card-header">
+        <div className="app-card-student">
+          <div className="student-avatar">
+            {app.studentName?.charAt(0)}
+          </div>
+          <div>
+            <h3>{app.studentName}</h3>
+            <span className="student-meta">ID: {app.studentId} • {app.department || 'CSE'}</span>
+          </div>
+        </div>
+        <span className={`badge ${cfg.badge}`}>
+          <StatusIcon size={12} />
+          {cfg.label}
+        </span>
+      </div>
+
+      <div className="app-card-body">
+        <div className="metrics-row">
+          <div className="metric">
+            <span className="metric-label">Readiness</span>
+            <span className="metric-value">{parseFloat(app.readinessScoreAtApplication || 0).toFixed(1)}</span>
+          </div>
+          <div className="metric">
+            <span className="metric-label">CGPA</span>
+            <span className="metric-value">{app.cgpa || '8.2'}</span>
+          </div>
+          <div className="metric">
+            <span className="metric-label">Applied</span>
+            <span className="metric-value">{new Date(app.appliedAt).toLocaleDateString()}</span>
+          </div>
+        </div>
+        {app.notes && (
+          <div className="app-notes-preview">
+            <p>{app.notes}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="app-card-footer">
+        <button className="btn btn-ghost btn-sm" onClick={() => onViewDetails(app)}>
+          View Details
+        </button>
+        <div className="quick-actions">
+          {app.status === 'APPLIED' && (
+            <button 
+              className="btn btn-primary btn-sm" 
+              onClick={() => onUpdateStatus(app.applicationId, 'SHORTLISTED')}
+              disabled={updating}
+            >
+              Shortlist
+            </button>
+          )}
+          {app.status === 'SHORTLISTED' && (
+            <button 
+              className="btn btn-primary btn-sm" 
+              onClick={() => onUpdateStatus(app.applicationId, 'INTERVIEWED')}
+              disabled={updating}
+            >
+              Mark Interviewed
+            </button>
+          )}
+          {(app.status === 'INTERVIEWED' || app.status === 'SHORTLISTED') && (
+            <button 
+              className="btn btn-success btn-sm" 
+              onClick={() => onUpdateStatus(app.applicationId, 'SELECTED')}
+              disabled={updating}
+            >
+              Select
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
