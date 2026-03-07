@@ -33,6 +33,7 @@ export default function CellApplications() {
   const [appsData, setAppsData] = useState(null);
   
   const [showDetail, setShowDetail] = useState(null);
+  const [localStatus, setLocalStatus] = useState(null);
   const [updating, setUpdating] = useState(false);
   const [msg, setMsg] = useState(null);
   const [editingNotes, setEditingNotes] = useState(false);
@@ -129,7 +130,7 @@ export default function CellApplications() {
     setMsg(null);
     try {
       await updateApplicationStatus(id, newStatus, notes || 'Status updated by Placement Cell');
-      setMsg({ type: 'success', text: `Application ${newStatus} successfully.` });
+      setMsg({ type: 'success', text: `Application updated successfully.` });
       // Refresh current page and counts
       fetchApps(selectedDriveId, page, activeStatus);
       fetchCounts(selectedDriveId);
@@ -137,22 +138,6 @@ export default function CellApplications() {
       setEditingNotes(false);
     } catch (err) {
       setMsg({ type: 'danger', text: 'Failed to update status.' });
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleUpdateNotes = async () => {
-    if (!showDetail) return;
-    setUpdating(true);
-    try {
-      await updateApplicationStatus(showDetail.applicationId, showDetail.status, noteText);
-      setMsg({ type: 'success', text: 'Notes updated successfully.' });
-      fetchApps(selectedDriveId, page, activeStatus);
-      setShowDetail({ ...showDetail, notes: noteText });
-      setEditingNotes(false);
-    } catch (err) {
-      setMsg({ type: 'danger', text: 'Failed to update notes.' });
     } finally {
       setUpdating(false);
     }
@@ -187,22 +172,6 @@ export default function CellApplications() {
           <div>
             <h1>Application Management</h1>
             <p>Review and verify student applications for placement drives.</p>
-          </div>
-          
-          <div className="drive-selector">
-            <label>Current Placement Drive</label>
-            <div className="select-wrapper">
-              <Filter size={16} />
-              <select 
-                value={selectedDriveId} 
-                onChange={(e) => { setSelectedDriveId(e.target.value); setPage(0); setActiveStatus('ALL'); }}
-              >
-                <option value="">Select a Drive</option>
-                {drives.map(d => (
-                  <option key={d.driveId} value={d.driveId}>{d.companyName} - {d.title || d.jobRole}</option>
-                ))}
-              </select>
-            </div>
           </div>
         </div>
       </div>
@@ -279,6 +248,18 @@ export default function CellApplications() {
         {showFilters && (
           <div className="advanced-filters card">
             <div className="filters-grid">
+              <div className="filter-item">
+                <label>Placement Drive</label>
+                <select 
+                  value={selectedDriveId} 
+                  onChange={(e) => { setSelectedDriveId(e.target.value); setPage(0); setActiveStatus('ALL'); }}
+                >
+                  <option value="">All Drives</option>
+                  {drives.map(d => (
+                    <option key={d.driveId} value={d.driveId}>{d.companyName} - {d.title || d.jobRole}</option>
+                  ))}
+                </select>
+              </div>
               <div className="filter-item">
                 <label>Department</label>
                 <select value={filters.department} onChange={(e) => setFilters({...filters, department: e.target.value})}>
@@ -379,7 +360,11 @@ export default function CellApplications() {
                   </div>
 
                   <div className="app-card-footer">
-                    <button className="btn btn-ghost btn-sm" onClick={() => setShowDetail(app)}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => {
+                      setShowDetail(app);
+                      setLocalStatus(app.status);
+                      setNoteText(app.notes || '');
+                    }}>
                       View Details
                     </button>
                     <div className="quick-actions">
@@ -493,8 +478,11 @@ export default function CellApplications() {
                         style={{ width: '100%', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
                       />
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                        <button className="btn btn-ghost btn-sm" onClick={() => setEditingNotes(false)}>Cancel</button>
-                        <button className="btn btn-primary btn-sm" onClick={handleUpdateNotes} disabled={updating}>Save Notes</button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => {
+                          setEditingNotes(false);
+                          setNoteText(showDetail.notes || '');
+                        }}>Cancel</button>
+                        <button className="btn btn-primary btn-sm" onClick={() => setEditingNotes(false)}>Done Editing</button>
                       </div>
                     </div>
                   ) : showDetail.notes ? (
@@ -509,29 +497,29 @@ export default function CellApplications() {
                 <h3>Update Application Status</h3>
                 <div className="status-actions-grid">
                   <button 
-                    className={`btn btn-outline ${showDetail.status === 'SHORTLISTED' ? 'active' : ''}`}
-                    onClick={() => handleUpdateStatus(showDetail.applicationId, 'SHORTLISTED')}
+                    className={`btn btn-outline ${localStatus === 'SHORTLISTED' ? 'active' : ''}`}
+                    onClick={() => setLocalStatus('SHORTLISTED')}
                     disabled={updating}
                   >
                     <AlertCircle size={16} /> Shortlist
                   </button>
                   <button 
-                    className={`btn btn-outline ${showDetail.status === 'INTERVIEWED' ? 'active' : ''}`}
-                    onClick={() => handleUpdateStatus(showDetail.applicationId, 'INTERVIEWED')}
+                    className={`btn btn-outline ${localStatus === 'INTERVIEWED' ? 'active' : ''}`}
+                    onClick={() => setLocalStatus('INTERVIEWED')}
                     disabled={updating}
                   >
                     <Eye size={16} /> Mark Interviewed
                   </button>
                   <button 
-                    className={`btn btn-success ${showDetail.status === 'SELECTED' ? 'active' : ''}`}
-                    onClick={() => handleUpdateStatus(showDetail.applicationId, 'SELECTED')}
+                    className={`btn btn-success ${localStatus === 'SELECTED' ? 'active' : ''}`}
+                    onClick={() => setLocalStatus('SELECTED')}
                     disabled={updating}
                   >
                     <CheckCircle2 size={16} /> Select Student
                   </button>
                   <button 
-                    className={`btn btn-danger ${showDetail.status === 'REJECTED' ? 'active' : ''}`}
-                    onClick={() => handleUpdateStatus(showDetail.applicationId, 'REJECTED')}
+                    className={`btn btn-danger ${localStatus === 'REJECTED' ? 'active' : ''}`}
+                    onClick={() => setLocalStatus('REJECTED')}
                     disabled={updating}
                   >
                     <XCircle size={16} /> Reject
@@ -541,10 +529,13 @@ export default function CellApplications() {
             </div>
             <div className="modal-footer">
               <button className="btn btn-outline" onClick={() => setShowDetail(null)}>Close</button>
-              <button className="btn btn-primary" onClick={() => {
-                // Future: Navigate to full student profile
-                window.open(`/profile?id=${showDetail.studentId}`, '_blank');
-              }}>View Full Profile</button>
+              <button 
+                className="btn btn-primary" 
+                onClick={() => handleUpdateStatus(showDetail.applicationId, localStatus, noteText)} 
+                disabled={updating}
+              >
+                Save Changes
+              </button>
             </div>
           </div>
         </div>

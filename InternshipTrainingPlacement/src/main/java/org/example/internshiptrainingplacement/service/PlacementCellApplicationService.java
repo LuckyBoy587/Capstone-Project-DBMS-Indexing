@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
 import org.example.internshiptrainingplacement.entity.Application;
+import org.example.internshiptrainingplacement.entity.ApplicationStatus;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.springframework.data.domain.Page;
@@ -23,7 +24,8 @@ public class PlacementCellApplicationService {
 
     public Page<ApplicationResponse> getApplicationsByDrive(Long driveId, String status, Pageable pageable) {
         if (status != null && !status.isBlank()) {
-            return applicationRepository.findByPlacementDriveDriveIdAndStatus(driveId, status.toUpperCase(), pageable)
+            ApplicationStatus appStatus = ApplicationStatus.fromValue(status);
+            return applicationRepository.findByPlacementDriveDriveIdAndStatus(driveId, appStatus.getValue(), pageable)
                     .map(this::mapToResponse);
         }
         return applicationRepository.findByPlacementDriveDriveId(driveId, pageable)
@@ -40,7 +42,10 @@ public class PlacementCellApplicationService {
         Application application = applicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
 
-        application.setStatus(request.status().toUpperCase());
+        // Use ApplicationStatus enum to ensure value consistency (lowercase as per enum)
+        ApplicationStatus newStatus = ApplicationStatus.fromValue(request.status());
+        application.setStatus(newStatus.getValue());
+
         if (request.notes() != null) {
             application.setNotes(request.notes());
         }

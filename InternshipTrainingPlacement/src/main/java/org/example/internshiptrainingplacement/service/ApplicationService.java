@@ -170,7 +170,6 @@ public class ApplicationService {
                         checkEligibility(student, d);
                         return true;
                     } catch (BadRequestException e) {
-                        logger.debug("Drive {} is not eligible for student {}: {}", d.getDriveId(), student.getStudentId(), e.getMessage());
                         return false;
                     }
                 })
@@ -191,6 +190,10 @@ public class ApplicationService {
                 application.getApplicationId(),
                 application.getStudent().getStudentId(),
                 application.getStudent().getFullName(),
+                application.getStudent().getCollegeRollNo(),
+                application.getStudent().getDepartment(),
+                application.getStudent().getGraduationYear(),
+                application.getStudent().getCgpa(),
                 application.getCompany().getCompanyId(),
                 application.getCompany().getCompanyName(),
                 application.getPlacementDrive() != null ? application.getPlacementDrive().getDriveId() : null,
