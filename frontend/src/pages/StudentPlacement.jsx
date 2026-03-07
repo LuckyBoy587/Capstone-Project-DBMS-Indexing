@@ -8,8 +8,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { getPlacementStats } from '../api/placement';
-import { createApplication, getApplications, getEligibleOpportunities } from '../api/student';
+import { getPlacementDashboard } from '../api/placement';
+import { createApplication, getApplications, getEligibleDrives } from '../api/student';
 import { useAuth } from '../context/AuthContext';
 import './PlacementOperations.css';
 
@@ -20,10 +20,10 @@ export default function StudentPlacement() {
   const [message, setMessage] = useState(null);
 
   const [stats, setStats] = useState(null);
-  const [opportunities, setOpportunities] = useState([]);
+  const [drives, setDrives] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
-  const [applyingCompanyId, setApplyingCompanyId] = useState(null);
-  const [selectedOpportunity, setSelectedOpportunity] = useState(null);
+  const [applyingDriveId, setApplyingDriveId] = useState(null);
+  const [selectedDrive, setSelectedDrive] = useState(null);
 
   useEffect(() => {
     fetchAll(true);
@@ -38,11 +38,11 @@ export default function StudentPlacement() {
       const [
         statsRes,
         myAppsRes,
-        eligibleOppRes,
+        eligibleDrivesRes,
       ] = await Promise.allSettled([
-        getPlacementStats(),
+        getPlacementDashboard(),
         getApplications(0, 100),
-        getEligibleOpportunities(),
+        getEligibleDrives(),
       ]);
 
       setStats(statsRes.status === 'fulfilled' ? statsRes.value.data : null);
@@ -51,7 +51,7 @@ export default function StudentPlacement() {
           ? myAppsRes.value.data?.content || []
           : []
       );
-      setOpportunities(normalizeArray(eligibleOppRes));
+      setDrives(normalizeArray(eligibleDrivesRes));
     } catch (err) {
       console.error(err);
       setMessage({ type: 'danger', text: 'Failed to load placement data.' });
@@ -66,20 +66,20 @@ export default function StudentPlacement() {
     fetchAll(false);
   };
 
-  const handleStudentApply = async (companyId, opportunityId) => {
-    if (!companyId || !opportunityId) return;
+  const handleStudentApply = async (driveId) => {
+    if (!driveId) return;
 
-    setApplyingCompanyId(opportunityId);
+    setApplyingDriveId(driveId);
     setMessage(null);
     try {
-      await createApplication(companyId, opportunityId);
+      await createApplication(driveId);
       setMessage({ type: 'success', text: 'Application submitted successfully.' });
-      setSelectedOpportunity(null);
+      setSelectedDrive(null);
       fetchAll(false);
     } catch (err) {
-      setMessage({ type: 'danger', text: extractError(err, 'Failed to apply for this opportunity.') });
+      setMessage({ type: 'danger', text: extractError(err, 'Failed to apply for this drive.') });
     } finally {
-      setApplyingCompanyId(null);
+      setApplyingDriveId(null);
     }
   };
 
@@ -92,14 +92,14 @@ export default function StudentPlacement() {
     );
   }
 
-  const appliedOpportunityIds = new Set(myApplications.map((a) => a.opportunityId));
+  const appliedDriveIds = new Set(myApplications.map((a) => a.driveId));
 
   return (
     <div className="placement-page">
       <div className="page-header placement-header">
         <div>
-          <h1>Placement Offers</h1>
-          <p>Browse available internship postings and apply directly.</p>
+          <h1>Placement Drives</h1>
+          <p>Browse available job roles and apply directly.</p>
         </div>
         <button className="btn btn-outline" onClick={handleRefresh} disabled={refreshing}>
           <RefreshCw size={16} className={refreshing ? 'spin-icon' : ''} />
@@ -110,15 +110,15 @@ export default function StudentPlacement() {
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
       <div className="stat-grid">
-        <StatCard icon={Briefcase} label="Open Opportunities" value={opportunities.length} tone="blue" />
+        <StatCard icon={Briefcase} label="Active Drives" value={drives.length} tone="blue" />
         <StatCard icon={ClipboardCheck} label="My Applications" value={myApplications.length} tone="green" />
-        <StatCard icon={ShieldCheck} label="Placement Rate" value={readValue(stats, 'placementRate')} tone="teal" />
-        <StatCard icon={Users} label="Top Skills" value={readValue(stats, 'topSkills')} tone="orange" />
+        <StatCard icon={ShieldCheck} label="Placement Rate" value={stats?.totalDrives ? `${((stats.totalSelected / stats.totalApplications) * 100 || 0).toFixed(1)}%` : 'N/A'} tone="teal" />
+        <StatCard icon={Users} label="Total Offers" value={stats?.totalSelected ?? 'N/A'} tone="orange" />
       </div>
 
       <section className="card">
         <div className="placement-card-header">
-          <h3>Available Internship Postings</h3>
+          <h3>Available Placement Drives</h3>
           <span className="badge badge-info">Student View</span>
         </div>
         <div className="table-wrap">
@@ -135,23 +135,22 @@ export default function StudentPlacement() {
               </tr>
             </thead>
             <tbody>
-              {opportunities.length ? (
-                opportunities.map((item) => {
-                  const companyId = item.companyId;
+              {drives.length ? (
+                drives.map((item) => {
                   return (
-                    <tr key={item.opportunityId || `${companyId}-${item.title}`}>
+                    <tr key={item.driveId}>
                       <td>{item.companyName || 'N/A'}</td>
-                      <td>{item.title || 'N/A'}</td>
+                      <td>{item.title || item.jobRole || 'N/A'}</td>
                       <td>{item.stipendRange || 'N/A'}</td>
                       <td>{item.location || 'N/A'}</td>
-                      <td>{formatDate(item.deadline)}</td>
+                      <td>{formatDate(item.applicationDeadline)}</td>
                       <td>
                         <span className="badge badge-neutral">{item.status || 'OPEN'}</span>
                       </td>
                       <td>
                         <button
                           className="btn btn-sm btn-outline"
-                          onClick={() => setSelectedOpportunity(item)}
+                          onClick={() => setSelectedDrive(item)}
                         >
                           <Eye size={14} />
                           View
@@ -162,7 +161,7 @@ export default function StudentPlacement() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="text-muted">No internship postings available right now.</td>
+                  <td colSpan={7} className="text-muted">No placement drives available right now.</td>
                 </tr>
               )}
             </tbody>
@@ -170,16 +169,16 @@ export default function StudentPlacement() {
         </div>
       </section>
 
-      {selectedOpportunity && (
-        <div className="modal-overlay" onClick={() => setSelectedOpportunity(null)}>
+      {selectedDrive && (
+        <div className="modal-overlay" onClick={() => setSelectedDrive(null)}>
           <div className="modal placement-offer-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>{selectedOpportunity.title || 'Internship Opportunity'}</h2>
+              <h2>{selectedDrive.title || selectedDrive.jobRole || 'Placement Drive'}</h2>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => setSelectedOpportunity(null)}
-                aria-label="Close offer details"
+                onClick={() => setSelectedDrive(null)}
+                aria-label="Close drive details"
               >
                 <X size={18} />
               </button>
@@ -189,61 +188,47 @@ export default function StudentPlacement() {
               <div className="offer-layout">
                 <aside className="offer-company-panel">
                   <div className="offer-company-avatar">
-                    {(selectedOpportunity.companyName || '?').slice(0, 1).toUpperCase()}
+                    {(selectedDrive.companyName || '?').slice(0, 1).toUpperCase()}
                   </div>
-                  <h3>{selectedOpportunity.companyName || 'N/A'}</h3>
-                  <p>{selectedOpportunity.industry || 'N/A'}</p>
-                  <span className="badge badge-neutral">{selectedOpportunity.location || 'N/A'}</span>
+                  <h3>{selectedDrive.companyName || 'N/A'}</h3>
+                  <span className="badge badge-neutral">{selectedDrive.location || 'N/A'}</span>
                 </aside>
 
                 <section className="offer-details-panel">
                   <div className="offer-details-grid">
                     <div className="detail-row">
                       <span className="detail-label">Stipend</span>
-                      <span className="detail-value">{selectedOpportunity.stipendRange || 'N/A'}</span>
+                      <span className="detail-value">{selectedDrive.stipendRange || 'N/A'}</span>
                     </div>
                     <div className="detail-row">
                       <span className="detail-label">Deadline</span>
-                      <span className="detail-value">{formatDate(selectedOpportunity.deadline)}</span>
+                      <span className="detail-value">{formatDate(selectedDrive.applicationDeadline)}</span>
                     </div>
                     <div className="detail-row">
                       <span className="detail-label">Readiness Required</span>
-                      <span className="detail-value">{selectedOpportunity.minReadinessScore ?? 'N/A'}</span>
+                      <span className="detail-value">{selectedDrive.minReadinessScore ?? 'N/A'}</span>
                     </div>
                     <div className="detail-row">
                       <span className="detail-label">Minimum CGPA</span>
-                      <span className="detail-value">{selectedOpportunity.minCgpa ?? 'N/A'}</span>
+                      <span className="detail-value">{selectedDrive.minCgpa ?? 'N/A'}</span>
                     </div>
                     <div className="detail-row">
-                      <span className="detail-label">PPO Eligible</span>
-                      <span className="detail-value">{formatBoolean(selectedOpportunity.isPpoEligible)}</span>
+                      <span className="detail-label">Graduation Year</span>
+                      <span className="detail-value">{selectedDrive.graduationYear ?? 'N/A'}</span>
                     </div>
                   </div>
 
                   <div className="offer-skills">
                     <span className="detail-label">Skills Required</span>
-                    <p className="detail-value">{formatSkills(selectedOpportunity.requiredSkills)}</p>
+                    <p className="detail-value">{formatSkills(selectedDrive.requiredSkillsCsv || selectedDrive.requiredSkills)}</p>
                   </div>
                 </section>
 
                 <section className="offer-description-panel">
                   <span className="detail-label">Job Description</span>
                   <p className="detail-notes">
-                    {selectedOpportunity.description || 'No detailed description provided yet.'}
+                    {selectedDrive.description || 'No detailed description provided yet.'}
                   </p>
-                  {selectedOpportunity.websiteUrl && (
-                    <div className="offer-website">
-                      <span className="detail-label">Company Website</span>
-                      <a
-                        className="placement-link"
-                        href={selectedOpportunity.websiteUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {selectedOpportunity.websiteUrl}
-                      </a>
-                    </div>
-                  )}
                 </section>
               </div>
             </div>
@@ -252,23 +237,23 @@ export default function StudentPlacement() {
               <button
                 type="button"
                 className="btn btn-outline"
-                onClick={() => setSelectedOpportunity(null)}
+                onClick={() => setSelectedDrive(null)}
               >
                 Close
               </button>
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => handleStudentApply(selectedOpportunity.companyId, selectedOpportunity.opportunityId)}
+                onClick={() => handleStudentApply(selectedDrive.driveId)}
                 disabled={
-                  !selectedOpportunity.opportunityId
-                  || appliedOpportunityIds.has(selectedOpportunity.opportunityId)
-                  || applyingCompanyId === selectedOpportunity.opportunityId
+                  !selectedDrive.driveId
+                  || appliedDriveIds.has(selectedDrive.driveId)
+                  || applyingDriveId === selectedDrive.driveId
                 }
               >
-                {appliedOpportunityIds.has(selectedOpportunity.opportunityId)
+                {appliedDriveIds.has(selectedDrive.driveId)
                   ? 'Applied'
-                  : applyingCompanyId === selectedOpportunity.opportunityId
+                  : applyingDriveId === selectedDrive.driveId
                     ? 'Applying...'
                     : 'Apply'}
               </button>

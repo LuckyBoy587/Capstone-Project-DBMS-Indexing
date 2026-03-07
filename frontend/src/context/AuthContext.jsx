@@ -25,7 +25,8 @@ export function AuthProvider({ children }) {
   });
   const [roles, setRoles] = useState(() => {
     const parsedRoles = parseJwtRoles(localStorage.getItem('itp_token'));
-    const savedUser = localStorage.getItem('itp_user');
+    const savedUserRaw = localStorage.getItem('itp_user');
+    const savedUser = savedUserRaw ? JSON.parse(savedUserRaw) : null;
     if (savedUser && !parsedRoles.includes('STUDENT') && savedUser.studentId) {
       return [...parsedRoles, 'STUDENT'];
     }

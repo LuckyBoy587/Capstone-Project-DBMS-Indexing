@@ -1,0 +1,198 @@
+package org.example.internshiptrainingplacement.service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.example.internshiptrainingplacement.dto.PlacementDriveCreateRequest;
+import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
+import org.example.internshiptrainingplacement.dto.DriveRoundCreateRequest;
+import org.example.internshiptrainingplacement.dto.DriveRoundResponse;
+import org.example.internshiptrainingplacement.entity.Company;
+import org.example.internshiptrainingplacement.entity.DriveRound;
+import org.example.internshiptrainingplacement.entity.PlacementDrive;
+import org.example.internshiptrainingplacement.entity.PlacementCellUser;
+import org.example.internshiptrainingplacement.entity.DriveStatus;
+import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
+import org.example.internshiptrainingplacement.repository.CompanyRepository;
+import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
+import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
+import org.example.internshiptrainingplacement.repository.PlacementCellUserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class PlacementDriveService {
+
+    private final PlacementDriveRepository driveRepository;
+    private final DriveRoundRepository roundRepository;
+    private final CompanyRepository companyRepository;
+    private final PlacementCellUserRepository userRepository;
+
+    public PlacementDriveService(PlacementDriveRepository driveRepository,
+                                DriveRoundRepository roundRepository,
+                                CompanyRepository companyRepository,
+                                PlacementCellUserRepository userRepository) {
+        this.driveRepository = driveRepository;
+        this.roundRepository = roundRepository;
+        this.companyRepository = companyRepository;
+        this.userRepository = userRepository;
+    }
+
+    public PlacementDriveResponse createDrive(PlacementDriveCreateRequest request, String userEmail) {
+        PlacementCellUser user = userRepository.findByEmailIgnoreCaseAndIsActiveTrue(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Placement cell user not found"));
+
+        Company company = companyRepository.findById(request.getCompanyId())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        PlacementDrive drive = new PlacementDrive();
+        drive.setCompany(company);
+        drive.setCreatedBy(user);
+        drive.setTitle(request.getTitle());
+        drive.setJobRole(request.getJobRole());
+        drive.setDescription(request.getDescription());
+        drive.setLocation(request.getLocation());
+        drive.setJobType(request.getJobType());
+        drive.setStipendRange(request.getStipendRange());
+        drive.setMinCgpa(request.getMinCgpa());
+        drive.setMinReadinessScore(request.getMinReadinessScore());
+        drive.setGraduationYear(request.getGraduationYear());
+        drive.setAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv());
+        drive.setRequiredSkillsCsv(request.getRequiredSkillsCsv());
+        drive.setApplicationDeadline(request.getApplicationDeadline());
+        drive.setDriveDate(request.getDriveDate());
+        drive.setStatus(DriveStatus.DRAFT);
+        drive.setIsPublished(false);
+
+        return mapToResponse(driveRepository.save(drive));
+    }
+
+    public PlacementDriveResponse updateDrive(Long driveId, PlacementDriveCreateRequest request) {
+        PlacementDrive drive = driveRepository.findById(driveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Drive not found"));
+
+        if (drive.getStatus() == DriveStatus.CLOSED || drive.getStatus() == DriveStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot update closed or cancelled drive");
+        }
+
+        drive.setTitle(request.getTitle());
+        drive.setJobRole(request.getJobRole());
+        drive.setDescription(request.getDescription());
+        drive.setLocation(request.getLocation());
+        drive.setJobType(request.getJobType());
+        drive.setStipendRange(request.getStipendRange());
+        drive.setMinCgpa(request.getMinCgpa());
+        drive.setMinReadinessScore(request.getMinReadinessScore());
+        drive.setGraduationYear(request.getGraduationYear());
+        drive.setAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv());
+        drive.setRequiredSkillsCsv(request.getRequiredSkillsCsv());
+        drive.setApplicationDeadline(request.getApplicationDeadline());
+        drive.setDriveDate(request.getDriveDate());
+        drive.setUpdatedAt(LocalDateTime.now());
+
+        return mapToResponse(driveRepository.save(drive));
+    }
+
+    public PlacementDriveResponse publishDrive(Long driveId) {
+        PlacementDrive drive = driveRepository.findById(driveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Drive not found"));
+        drive.setIsPublished(true);
+        drive.setStatus(DriveStatus.PUBLISHED);
+        drive.setUpdatedAt(LocalDateTime.now());
+        return mapToResponse(driveRepository.save(drive));
+    }
+
+    public PlacementDriveResponse closeDrive(Long driveId) {
+        PlacementDrive drive = driveRepository.findById(driveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Drive not found"));
+        drive.setStatus(DriveStatus.CLOSED);
+        drive.setUpdatedAt(LocalDateTime.now());
+        return mapToResponse(driveRepository.save(drive));
+    }
+
+    public PlacementDriveResponse cancelDrive(Long driveId) {
+        PlacementDrive drive = driveRepository.findById(driveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Drive not found"));
+        drive.setStatus(DriveStatus.CANCELLED);
+        drive.setUpdatedAt(LocalDateTime.now());
+        return mapToResponse(driveRepository.save(drive));
+    }
+
+    public Page<PlacementDriveResponse> getAllDrives(DriveStatus status, Long companyId, Pageable pageable) {
+        if (status != null) {
+            return driveRepository.findByStatus(status, pageable).map(this::mapToResponse);
+        }
+        if (companyId != null) {
+            return driveRepository.findByCompanyCompanyId(companyId, pageable).map(this::mapToResponse);
+        }
+        return driveRepository.findAll(pageable).map(this::mapToResponse);
+    }
+
+    public PlacementDriveResponse getDrive(Long driveId) {
+        return mapToResponse(driveRepository.findById(driveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Drive not found")));
+    }
+
+    // Rounds
+    public DriveRoundResponse addRound(Long driveId, DriveRoundCreateRequest request) {
+        PlacementDrive drive = driveRepository.findById(driveId)
+                .orElseThrow(() -> new ResourceNotFoundException("Drive not found"));
+
+        DriveRound round = new DriveRound();
+        round.setDrive(drive);
+        round.setRoundName(request.getRoundName());
+        round.setRoundType(request.getRoundType());
+        round.setRoundOrder(request.getRoundOrder());
+        round.setScheduledAt(request.getScheduledAt());
+        round.setVenueOrLink(request.getVenueOrLink());
+        round.setInstructions(request.getInstructions());
+
+        return mapRoundToResponse(roundRepository.save(round));
+    }
+
+    public List<DriveRoundResponse> getRounds(Long driveId) {
+        return roundRepository.findByDriveDriveIdOrderByRoundOrderAsc(driveId)
+                .stream().map(this::mapRoundToResponse).collect(Collectors.toList());
+    }
+
+    private PlacementDriveResponse mapToResponse(PlacementDrive drive) {
+        PlacementDriveResponse response = new PlacementDriveResponse();
+        response.setDriveId(drive.getDriveId());
+        response.setCompanyId(drive.getCompany().getCompanyId());
+        response.setCompanyName(drive.getCompany().getCompanyName());
+        response.setTitle(drive.getTitle());
+        response.setJobRole(drive.getJobRole());
+        response.setDescription(drive.getDescription());
+        response.setLocation(drive.getLocation());
+        response.setJobType(drive.getJobType());
+        response.setStipendRange(drive.getStipendRange());
+        response.setMinCgpa(drive.getMinCgpa());
+        response.setMinReadinessScore(drive.getMinReadinessScore());
+        response.setGraduationYear(drive.getGraduationYear());
+        response.setAllowedDepartmentsCsv(drive.getAllowedDepartmentsCsv());
+        response.setRequiredSkillsCsv(drive.getRequiredSkillsCsv());
+        response.setApplicationDeadline(drive.getApplicationDeadline());
+        response.setDriveDate(drive.getDriveDate());
+        response.setStatus(drive.getStatus());
+        response.setIsPublished(drive.getIsPublished());
+        response.setCreatedAt(drive.getCreatedAt());
+        response.setUpdatedAt(drive.getUpdatedAt());
+        return response;
+    }
+
+    private DriveRoundResponse mapRoundToResponse(DriveRound round) {
+        DriveRoundResponse response = new DriveRoundResponse();
+        response.setRoundId(round.getRoundId());
+        response.setDriveId(round.getDrive().getDriveId());
+        response.setRoundName(round.getRoundName());
+        response.setRoundType(round.getRoundType());
+        response.setRoundOrder(round.getRoundOrder());
+        response.setScheduledAt(round.getScheduledAt());
+        response.setVenueOrLink(round.getVenueOrLink());
+        response.setInstructions(round.getInstructions());
+        return response;
+    }
+}

@@ -5,10 +5,12 @@ import java.time.LocalDateTime;
 
 public record ApplicationResponse(
         Long applicationId,
+        Long studentId,
+        String studentName,
         Long companyId,
         String companyName,
-        Long opportunityId,
-        String opportunityTitle,
+        Long driveId,
+        String driveTitle,
         String status,
         BigDecimal readinessScoreAtApplication,
         LocalDateTime appliedAt,

@@ -23,6 +23,7 @@ import org.example.internshiptrainingplacement.dto.StudentProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
 import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
+import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.security.JwtAuthenticationFilter;
 import org.example.internshiptrainingplacement.security.SecurityConfig;
 import org.example.internshiptrainingplacement.service.ApplicationService;
@@ -202,9 +203,10 @@ class StudentControllerTest {
         int listCalls;
         int applyCalls;
         Long getOneId;
+        int eligibleCalls;
 
         StubApplicationService() {
-            super(null, null, null, null, null, null);
+            super(null, null, null, null, null);
         }
 
         @Override
@@ -223,6 +225,12 @@ class StudentControllerTest {
         public ApplicationResponse getMyApplication(Long applicationId) {
             getOneId = applicationId;
             return null;
+        }
+
+        @Override
+        public List<PlacementDriveResponse> getEligibleDrives() {
+            eligibleCalls++;
+            return List.of();
         }
     }
 
@@ -276,6 +284,7 @@ class StudentControllerTest {
         applicationService.listCalls = 0;
         applicationService.applyCalls = 0;
         applicationService.getOneId = null;
+        applicationService.eligibleCalls = 0;
         studentSkillService.listCalls = 0;
         studentSkillService.createCalls = 0;
         studentSkillService.updateId = null;
@@ -394,7 +403,7 @@ class StudentControllerTest {
     void applyReturnsOk(String basePath) throws Exception {
         mockMvc.perform(post(basePath + "/applications")
                 .contentType(APPLICATION_JSON)
-                .content("{\"companyId\":44}"))
+                .content("{\"driveId\":44}"))
             .andExpect(status().isOk());
 
         assertEquals(1, applicationService.applyCalls);
@@ -407,6 +416,15 @@ class StudentControllerTest {
             .andExpect(status().isOk());
 
         assertEquals(77L, applicationService.getOneId);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/student", "/api/v1/students/me"})
+    void getEligibleDrivesReturnsOk(String basePath) throws Exception {
+        mockMvc.perform(get(basePath + "/eligible-drives"))
+            .andExpect(status().isOk());
+
+        assertEquals(1, applicationService.eligibleCalls);
     }
 
     @ParameterizedTest

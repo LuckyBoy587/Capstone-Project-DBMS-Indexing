@@ -1,13 +1,29 @@
 import api from './axios';
 
 // Placement Cell
-export const createOpportunity = (payload) => api.post('/v1/placement-cell/opportunities', payload);
-export const listOpportunities = () => api.get('/v1/placement-cell/opportunities');
+export const getPlacementDashboard = () => api.get('/v1/placement-cell/dashboard');
+
+export const createPlacementDrive = (payload) => api.post('/v1/placement-cell/drives', payload);
+export const updatePlacementDrive = (id, payload) => api.put(`/v1/placement-cell/drives/${id}`, payload);
+export const listPlacementDrives = (status, companyId, page = 0, size = 10) =>
+  api.get('/v1/placement-cell/drives', { params: { status, companyId, page, size } });
+export const getPlacementDrive = (id) => api.get(`/v1/placement-cell/drives/${id}`);
+export const publishPlacementDrive = (id) => api.patch(`/v1/placement-cell/drives/${id}/publish`);
+export const closePlacementDrive = (id) => api.patch(`/v1/placement-cell/drives/${id}/close`);
+export const cancelPlacementDrive = (id) => api.patch(`/v1/placement-cell/drives/${id}/cancel`);
+
+// Round Management
+export const addDriveRound = (driveId, payload) => api.post(`/v1/placement-cell/drives/${driveId}/rounds`, payload);
+export const listDriveRounds = (driveId) => api.get(`/v1/placement-cell/drives/${driveId}/rounds`);
+
+// Application Management (Cell)
+export const getApplicationsByDrive = (driveId, status, page = 0, size = 10) =>
+  api.get(`/v1/placement-cell/drives/${driveId}/applications`, { params: { status, page, size } });
+export const getApplicationDetail = (id) => api.get(`/v1/placement-cell/applications/${id}`);
+export const updateApplicationStatus = (id, status, notes) =>
+  api.patch(`/v1/placement-cell/applications/${id}/status`, { status, notes });
+
 export const listCompanies = () => api.get('/v1/placement-cell/companies');
-export const listAllApplications = () => api.get('/v1/placement-cell/applications');
-export const getPlacementStats = () => api.get('/v1/placement-cell/analytics/stats');
-export const verifyApplication = (applicationId) =>
-  api.patch(`/v1/placement-cell/applications/${applicationId}/verify`);
 
 // Faculty Mentor
 export const getPendingApprovals = () => api.get('/v1/faculty-mentor/approvals/pending');

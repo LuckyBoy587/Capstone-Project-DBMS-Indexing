@@ -15,16 +15,17 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.example.internshiptrainingplacement.repository.OpportunityRepository;
-import org.example.internshiptrainingplacement.repository.ApplicationRepository;
-import org.example.internshiptrainingplacement.repository.CompanyRepository;
-import org.example.internshiptrainingplacement.entity.Company;
-import org.example.internshiptrainingplacement.entity.Opportunity;
-import java.util.Optional;
+import org.example.internshiptrainingplacement.service.PlacementDriveService;
+import org.example.internshiptrainingplacement.service.PlacementCellApplicationService;
+import org.example.internshiptrainingplacement.service.PlacementCellDashboardService;
+import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
+import org.example.internshiptrainingplacement.dto.PlacementCellDashboardResponse;
+import org.springframework.data.domain.PageImpl;
+import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,74 +48,47 @@ class PlacementCellControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private OpportunityRepository opportunityRepository;
+    private PlacementDriveService driveService;
 
     @MockBean
-    private ApplicationRepository applicationRepository;
+    private PlacementCellApplicationService applicationService;
 
     @MockBean
-    private CompanyRepository companyRepository;
+    private PlacementCellDashboardService dashboardService;
 
     @Test
-    @DisplayName("POST /api/v1/placement-cell/opportunities returns 200 with valid payload")
-    void createOpportunityReturnsOk() throws Exception {
-        Company mockCompany = new Company();
-        mockCompany.setCompanyId(1L);
-        mockCompany.setCompanyName("Test Company");
+    @DisplayName("GET /api/v1/placement-cell/dashboard returns 200")
+    void getDashboardReturnsOk() throws Exception {
+        when(dashboardService.getDashboardStats()).thenReturn(new PlacementCellDashboardResponse());
+        mockMvc.perform(get("/api/v1/placement-cell/dashboard"))
+                .andExpect(status().isOk());
+    }
 
-        when(companyRepository.findById(1L)).thenReturn(Optional.of(mockCompany));
-        when(opportunityRepository.save(any(Opportunity.class))).thenAnswer(i -> i.getArguments()[0]);
+    @Test
+    @DisplayName("POST /api/v1/placement-cell/drives returns 201 with valid payload")
+    void createDriveReturnsCreated() throws Exception {
+        when(driveService.createDrive(any(), any())).thenReturn(new PlacementDriveResponse());
 
         String json = """
                 {
                   "companyId": 1,
-                  "title": "New Internship",
-                  "minCgpa": 8.0,
-                  "minReadinessScore": 70.0,
-                  "deadline": "2026-12-31T23:59:59"
+                  "title": "New Drive",
+                  "jobRole": "SDE",
+                  "jobType": "INTERNSHIP"
                 }
                 """;
-        mockMvc.perform(post("/api/v1/placement-cell/opportunities")
+        mockMvc.perform(post("/api/v1/placement-cell/drives")
+                        .principal(() -> "admin@example.com")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content(json))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
     }
 
     @Test
-    @DisplayName("GET /api/v1/placement-cell/opportunities returns 200")
-    void listOpportunitiesReturnsOk() throws Exception {
-        when(opportunityRepository.findAll(any(org.springframework.data.domain.Sort.class))).thenReturn(new java.util.ArrayList<>());
-        mockMvc.perform(get("/api/v1/placement-cell/opportunities"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    @DisplayName("GET /api/v1/placement-cell/applications returns 200")
-    void listAllApplicationsReturnsOk() throws Exception {
-        when(applicationRepository.findAll(any(org.springframework.data.domain.Sort.class))).thenReturn(new java.util.ArrayList<>());
-        mockMvc.perform(get("/api/v1/placement-cell/applications"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    @DisplayName("GET /api/v1/placement-cell/analytics/stats returns 200")
-    void getStatsReturnsOk() throws Exception {
-        when(applicationRepository.findAll()).thenReturn(new java.util.ArrayList<>());
-        when(opportunityRepository.findAll()).thenReturn(new java.util.ArrayList<>());
-        when(companyRepository.findAll()).thenReturn(new java.util.ArrayList<>());
-        mockMvc.perform(get("/api/v1/placement-cell/analytics/stats"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    @DisplayName("PATCH /api/v1/placement-cell/applications/{id}/verify returns 200")
-    void verifyApplicationReturnsOk() throws Exception {
-        org.example.internshiptrainingplacement.entity.Application mockApp = new org.example.internshiptrainingplacement.entity.Application();
-        mockApp.setApplicationId(1L);
-        when(applicationRepository.findById(1L)).thenReturn(Optional.of(mockApp));
-        when(applicationRepository.save(any())).thenReturn(mockApp);
-
-        mockMvc.perform(patch("/api/v1/placement-cell/applications/{id}/verify", 1L))
+    @DisplayName("GET /api/v1/placement-cell/drives returns 200")
+    void getAllDrivesReturnsOk() throws Exception {
+        when(driveService.getAllDrives(any(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+        mockMvc.perform(get("/api/v1/placement-cell/drives"))
                 .andExpect(status().isOk());
     }
 }

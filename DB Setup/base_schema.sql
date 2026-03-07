@@ -1,4 +1,4 @@
--- MySQL 8.x schema generated from base_schema.json (v1.1-MVP)
+-- MySQL 8.x schema generated from base_schema.json (v1.2-Refactored)
 -- Project: Skill Progress Tracking & Placement Readiness Platform
 DROP DATABASE IF EXISTS ITP_DB;
 CREATE DATABASE IF NOT EXISTS ITP_DB;
@@ -113,11 +113,6 @@ CREATE TABLE READINESS_SCORE (
   computed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_readiness_score_student
     FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
-#   CONSTRAINT chk_readiness_total_score CHECK (total_score BETWEEN 0.00 AND 100.00),
-#   CONSTRAINT chk_readiness_dsa_score CHECK (dsa_score BETWEEN 0.00 AND 100.00),
-#   CONSTRAINT chk_readiness_consistency_score CHECK (consistency_score BETWEEN 0.00 AND 100.00),
-#   CONSTRAINT chk_readiness_academic_score CHECK (academic_score BETWEEN 0.00 AND 100.00),
-#   CONSTRAINT chk_readiness_skill_score CHECK (skill_score BETWEEN 0.00 AND 100.00),
   INDEX idx_readiness_student_computed_at (student_id, computed_at),
   INDEX idx_readiness_total_score (total_score)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -131,70 +126,82 @@ CREATE TABLE COMPANY (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE OPPORTUNITY (
-  opportunity_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  company_id INT UNSIGNED NOT NULL,
-  title VARCHAR(100) NOT NULL,
-  description TEXT NULL,
-  stipend_range VARCHAR(50) NULL,
-  location VARCHAR(100) NULL,
-  is_ppo_eligible BOOLEAN DEFAULT FALSE,
-  min_cgpa DECIMAL(4,2) NULL,
-  min_readiness_score DECIMAL(5,2) NULL,
-  required_skills TEXT NULL,
-  deadline DATETIME NULL,
-  status VARCHAR(20) DEFAULT 'OPEN',
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_opportunity_company
-    FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
-  CONSTRAINT chk_opportunity_min_cgpa
-    CHECK (min_cgpa IS NULL OR min_cgpa BETWEEN 0.00 AND 10.00),
-  CONSTRAINT chk_opportunity_min_readiness
-    CHECK (min_readiness_score IS NULL OR min_readiness_score BETWEEN 0.00 AND 100.00),
-  CONSTRAINT chk_opportunity_status
-    CHECK (status IN ('OPEN', 'CLOSED', 'DRAFT')),
-  INDEX idx_opportunity_company_status (company_id, status),
-  INDEX idx_opportunity_deadline (deadline)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE APPLICATION (
-  application_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  student_id INT UNSIGNED NOT NULL,
-  company_id INT UNSIGNED NOT NULL,
-  opportunity_id INT UNSIGNED NULL,
-  status VARCHAR(20) DEFAULT 'applied',
-  readiness_score_at_apply DECIMAL(5,2) NULL,
-  applied_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  notes TEXT NULL,
-  CONSTRAINT uq_application_student_opportunity UNIQUE (student_id, opportunity_id),
-  CONSTRAINT fk_application_student
-    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
-  CONSTRAINT fk_application_company
-    FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
-  CONSTRAINT fk_application_opportunity
-    FOREIGN KEY (opportunity_id) REFERENCES OPPORTUNITY(opportunity_id) ON DELETE SET NULL,
-  CONSTRAINT chk_application_status
-    CHECK (status IN ('applied', 'shortlisted', 'interviewed', 'selected', 'rejected')),
-  CONSTRAINT chk_application_readiness_at_apply
-    CHECK (readiness_score_at_apply IS NULL OR readiness_score_at_apply BETWEEN 0.00 AND 100.00),
-  INDEX idx_application_opportunity_status (opportunity_id, status),
-  INDEX idx_application_opportunity (opportunity_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE FACULTY_MENTOR (
-  mentor_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE PLACEMENT_CELL_USER (
+  placement_user_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
-  department VARCHAR(60) NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE PLACEMENT_CELL_USER (
-  placement_user_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE PLACEMENT_DRIVE (
+  drive_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  company_id INT UNSIGNED NOT NULL,
+  created_by_user_id INT UNSIGNED NULL,
+  title VARCHAR(150) NOT NULL,
+  job_role VARCHAR(100) NULL,
+  description TEXT NULL,
+  location VARCHAR(100) NULL,
+  job_type ENUM('INTERNSHIP', 'FULL_TIME', 'BOTH') DEFAULT 'INTERNSHIP',
+  stipend_range VARCHAR(50) NULL,
+  min_cgpa DECIMAL(4,2) NULL,
+  min_readiness_score DECIMAL(5,2) NULL,
+  graduation_year YEAR NULL,
+  allowed_departments_csv TEXT NULL,
+  required_skills_csv TEXT NULL,
+  application_deadline DATETIME NULL,
+  drive_date DATETIME NULL,
+  status ENUM('DRAFT', 'PUBLISHED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED', 'CANCELLED') DEFAULT 'DRAFT',
+  is_published BOOLEAN DEFAULT FALSE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_drive_company FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
+  CONSTRAINT fk_drive_created_by FOREIGN KEY (created_by_user_id) REFERENCES PLACEMENT_CELL_USER(placement_user_id) ON DELETE SET NULL,
+  INDEX idx_drive_company (company_id),
+  INDEX idx_drive_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE DRIVE_ROUND (
+  round_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  drive_id INT UNSIGNED NOT NULL,
+  round_name VARCHAR(100) NOT NULL,
+  round_type ENUM('APTITUDE', 'CODING', 'TECHNICAL_INTERVIEW', 'HR_INTERVIEW', 'GROUP_DISCUSSION', 'OTHER') NOT NULL,
+  round_order INT DEFAULT 0,
+  scheduled_at DATETIME NULL,
+  venue_or_link VARCHAR(255) NULL,
+  instructions TEXT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_round_drive FOREIGN KEY (drive_id) REFERENCES PLACEMENT_DRIVE(drive_id) ON DELETE CASCADE,
+  INDEX idx_round_drive (drive_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE APPLICATION (
+  application_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  student_id INT UNSIGNED NOT NULL,
+  company_id INT UNSIGNED NOT NULL,
+  drive_id INT UNSIGNED NULL,
+  status VARCHAR(20) DEFAULT 'APPLIED',
+  readiness_score_at_apply DECIMAL(5,2) NULL,
+  applied_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  notes TEXT NULL,
+  CONSTRAINT uq_application_student_drive UNIQUE (student_id, drive_id),
+  CONSTRAINT fk_application_student
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+  CONSTRAINT fk_application_company
+    FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
+  CONSTRAINT fk_application_drive
+    FOREIGN KEY (drive_id) REFERENCES PLACEMENT_DRIVE(drive_id) ON DELETE SET NULL,
+  INDEX idx_application_drive_status (drive_id, status),
+  INDEX idx_application_drive (drive_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE FACULTY_MENTOR (
+  mentor_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
+  department VARCHAR(60) NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,

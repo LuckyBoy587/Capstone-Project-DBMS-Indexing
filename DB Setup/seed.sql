@@ -5,10 +5,11 @@ SET NAMES utf8mb4;
 
 -- Make the seed script re-runnable.
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE DRIVE_ROUND;
+TRUNCATE TABLE PLACEMENT_DRIVE;
 TRUNCATE TABLE PLACEMENT_CELL_USER;
 TRUNCATE TABLE FACULTY_MENTOR;
 TRUNCATE TABLE APPLICATION;
-TRUNCATE TABLE OPPORTUNITY;
 TRUNCATE TABLE READINESS_SCORE;
 TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
@@ -46,14 +47,26 @@ INSERT INTO COMPANY (
   (2, 'NexFin Labs', 'Fintech', 'https://nexfin.example.com', 'talent@nexfin.example.com', '2026-01-11 09:30:00'),
   (3, 'CloudOrbit Systems', 'SaaS', 'https://cloudorbit.example.com', 'jobs@cloudorbit.example.com', '2026-01-12 10:00:00');
 
-INSERT INTO OPPORTUNITY (
-  opportunity_id, company_id, title, description, stipend_range, location,
-  is_ppo_eligible, min_cgpa, min_readiness_score, required_skills,
-  deadline, status, created_at
+INSERT INTO PLACEMENT_CELL_USER (
+  placement_user_id, full_name, email, password_hash, is_active, created_at
 ) VALUES
-  (1, 1, 'Backend Engineer Intern', 'Build scalable Java backend services and APIs.', '25k-35k', 'Coimbatore', TRUE, 7.00, 70.00, 'Java,Spring Boot,SQL', '2026-03-31 23:59:00', 'OPEN', '2026-02-01 10:00:00'),
-  (2, 2, 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', '20k-30k', 'Remote', TRUE, 6.50, 55.00, 'React,JavaScript,CSS', '2026-03-28 23:59:00', 'OPEN', '2026-02-02 10:15:00'),
-  (3, 3, 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', '30k-40k', 'Bengaluru', FALSE, 8.00, 80.00, 'System Design,Docker,Linux', '2026-04-05 23:59:00', 'OPEN', '2026-02-03 10:30:00');
+  (1, 'Placement Cell Admin', 'placement@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:10:00');
+
+INSERT INTO PLACEMENT_DRIVE (
+  drive_id, company_id, created_by_user_id, title, job_role, description, location,
+  job_type, stipend_range, min_cgpa, min_readiness_score, graduation_year,
+  allowed_departments_csv, required_skills_csv, application_deadline, status, is_published, created_at
+) VALUES
+  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'Information Technology, Computer Science', 'Java, Spring Boot, SQL', '2026-03-31 23:59:00', 'PUBLISHED', TRUE, '2026-02-01 10:00:00'),
+  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'Computer Science', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, '2026-02-02 10:15:00'),
+  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'Information Technology, Electronics and Communication', 'System Design, Docker, Linux', '2026-04-05 23:59:00', 'PUBLISHED', TRUE, '2026-02-03 10:30:00');
+
+INSERT INTO DRIVE_ROUND (
+  round_id, drive_id, round_name, round_type, round_order, scheduled_at, venue_or_link
+) VALUES
+  (1, 1, 'Aptitude Test', 'APTITUDE', 1, '2026-04-05 10:00:00', 'Online Portal'),
+  (2, 1, 'Technical Interview 1', 'TECHNICAL_INTERVIEW', 2, '2026-04-10 11:00:00', 'Google Meet'),
+  (3, 2, 'Coding Challenge', 'CODING', 1, '2026-04-02 14:00:00', 'HackerRank Link');
 
 INSERT INTO LEETCODE_ACCOUNT (
   account_id, student_id, leetcode_username, is_verified,
@@ -93,27 +106,22 @@ INSERT INTO READINESS_SCORE (
   score_id, student_id, total_score, dsa_score, consistency_score,
   academic_score, skill_score, score_formula_version, computed_at
 ) VALUES
-  (1, 1, 82.40, 88.00, 73.33, 87.00, 70.00, 'v1.1', '2026-02-19 23:30:00'),
-  (2, 1, 84.20, 90.00, 76.67, 87.00, 70.00, 'v1.1', '2026-02-20 23:30:00'),
-  (3, 2, 68.60, 69.00, 56.67, 79.50, 60.00, 'v1.1', '2026-02-20 23:35:00'),
-  (4, 3, 90.10, 96.00, 86.67, 91.00, 80.00, 'v1.1', '2026-02-20 23:40:00');
+  (1, 1, 82.40, 88.00, 73.33, 87.00, 70.00, 'v1.3 (PRI)', '2026-02-19 23:30:00'),
+  (2, 1, 84.20, 90.00, 76.67, 87.00, 70.00, 'v1.3 (PRI)', '2026-02-20 23:30:00'),
+  (3, 2, 68.60, 69.00, 56.67, 79.50, 60.00, 'v1.3 (PRI)', '2026-02-20 23:35:00'),
+  (4, 3, 90.10, 96.00, 86.67, 91.00, 80.00, 'v1.3 (PRI)', '2026-02-20 23:40:00');
 
 INSERT INTO APPLICATION (
-  application_id, student_id, company_id, opportunity_id, status, readiness_score_at_apply,
+  application_id, student_id, company_id, drive_id, status, readiness_score_at_apply,
   applied_at, updated_at, notes
 ) VALUES
-  (1, 1, 1, 1, 'shortlisted', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
-  (2, 1, 2, 2, 'interviewed', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
-  (3, 2, 1, 1, 'applied', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Application received, pending screening.'),
-  (4, 3, 3, 3, 'selected', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
+  (1, 1, 1, 1, 'SHORTLISTED', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
+  (2, 1, 2, 2, 'INTERVIEWED', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
+  (3, 2, 1, 1, 'APPLIED', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Application received, pending screening.'),
+  (4, 3, 3, 3, 'SELECTED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
 
 INSERT INTO FACULTY_MENTOR (
   mentor_id, full_name, department, email, password_hash, is_active, created_at
 ) VALUES
   (1, 'Dr. Priya Raman', 'Information Technology', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
   (2, 'Dr. Karthik Raj', 'Computer Science', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
-
-INSERT INTO PLACEMENT_CELL_USER (
-  placement_user_id, full_name, email, password_hash, is_active, created_at
-) VALUES
-  (1, 'Placement Cell Admin', 'placement@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:10:00');
