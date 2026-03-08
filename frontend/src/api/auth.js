@@ -12,9 +12,3 @@ export const registerStudent = (payload) =>
 
 export const verifyGoogleToken = (token) =>
   api.post('/auth/verify-google', { token });
-
-export const loginPlacementCell = (email, password) =>
-  api.post('/auth/placement-cell/login', { email, password });
-
-export const loginFacultyMentor = (email, password) =>
-  api.post('/auth/faculty-mentor/login', { email, password });
