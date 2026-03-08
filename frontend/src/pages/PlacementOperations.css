@@ -1,0 +1,346 @@
+.placement-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.placement-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: 0;
+}
+
+.placement-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.placement-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.placement-card-header h3 {
+  font-size: var(--font-size-lg);
+  line-height: 1.2;
+}
+
+.placement-kpi-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.placement-kpi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.placement-kpi-row:last-child {
+  border-bottom: none;
+}
+
+.placement-kpi-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.placement-kpi-value {
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+
+.inline-form {
+  margin-top: var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.inline-form .form-label {
+  grid-column: 1 / -1;
+}
+
+.recruiter-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  margin-bottom: var(--space-4);
+}
+
+.recruiter-filter-btn {
+  width: 100%;
+}
+
+.placement-mini-stats {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-3);
+}
+
+.placement-pagination {
+  margin-top: var(--space-4);
+  justify-content: flex-start;
+}
+
+.recruiter-update-form {
+  margin-top: var(--space-5);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.recruiter-notes {
+  grid-column: 1 / -1;
+}
+
+.recruiter-update-form .btn {
+  justify-self: start;
+}
+
+.modal.placement-offer-modal {
+  width: clamp(920px, 90vw, 1280px);
+  max-width: 1000px;
+  max-height: 90vh;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.offer-layout {
+  display: flex;
+  gap: var(--space-6);
+  align-items: stretch;
+  min-width: 0;
+  padding: var(--space-4) 0;
+}
+
+.offer-company-panel {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 0;
+  min-width: 0;
+  border-right: 1px solid var(--color-border-light);
+  padding-right: var(--space-5);
+}
+
+.offer-company-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+  display: grid;
+  place-items: center;
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.offer-company-panel h3 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.offer-company-panel p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.offer-details-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.offer-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+
+.offer-skills {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+
+.detail-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.detail-value {
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  text-align: left;
+  margin: 0;
+  word-break: break-word;
+}
+
+.offer-description-panel {
+  flex: 1.2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  border-left: 1px solid var(--color-border-light);
+  padding-left: var(--space-5);
+}
+
+.detail-notes {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  border: none;
+  flex: 1;
+  min-height: 140px;
+  overflow-y: auto;
+}
+
+.offer-website {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.placement-link {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
+  word-break: break-all;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.placement-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1200px) {
+  .placement-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .recruiter-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .offer-layout {
+    grid-template-columns: 1fr 1.2fr;
+  }
+
+  .offer-description-panel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .offer-layout {
+    flex-direction: column;
+    padding: 0;
+    gap: var(--space-5);
+  }
+
+  .offer-company-panel,
+  .offer-description-panel {
+    border-right: none;
+    border-left: none;
+    padding-right: 0;
+    padding-left: 0;
+    flex: none;
+    width: 100%;
+  }
+
+  .offer-company-panel {
+    border-bottom: 1px solid var(--color-border-light);
+    padding-bottom: var(--space-4);
+  }
+
+  .offer-details-panel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .inline-form {
+    grid-template-columns: 1fr;
+  }
+
+  .recruiter-filter-grid,
+  .recruiter-update-form {
+    grid-template-columns: 1fr;
+  }
+
+  .placement-mini-stats {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .placement-offer-modal {
+    width: min(94vw, 94vw);
+  }
+
+  .offer-layout,
+  .offer-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-notes {
+    min-height: 120px;
+  }
+}

@@ -7,6 +7,7 @@ import org.example.internshiptrainingplacement.dto.ApplicationCreateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.LeetCodeAccountRequest;
 import org.example.internshiptrainingplacement.dto.LeetCodeStatusResponse;
+import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.dto.ProgressSyncResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessBreakdownResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessHistoryItemResponse;
@@ -117,6 +118,11 @@ public class StudentController {
     @GetMapping("/applications/{id}")
     public ApplicationResponse getMyApplication(@PathVariable("id") Long applicationId) {
         return applicationService.getMyApplication(applicationId);
+    }
+
+    @GetMapping("/eligible-drives")
+    public List<PlacementDriveResponse> getEligibleDrives() {
+        return applicationService.getEligibleDrives();
     }
 
     @GetMapping("/skills")

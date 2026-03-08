@@ -25,10 +25,12 @@ export const getReadinessHistory = (from, to) =>
 export const getApplications = (page = 0, size = 10) =>
   api.get('/student/applications', { params: { page, size } });
 
-export const createApplication = (companyId) =>
-  api.post('/student/applications', { companyId });
+export const createApplication = (driveId) =>
+  api.post('/student/applications', { driveId });
 
 export const getApplication = (id) => api.get(`/student/applications/${id}`);
+
+export const getEligibleDrives = () => api.get('/student/eligible-drives');
 
 // ─── Skills ────────────────────────────────────────────
 export const getSkills = () => api.get('/student/skills');

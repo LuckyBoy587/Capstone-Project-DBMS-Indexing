@@ -14,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { getApplications, createApplication, getApplication } from '../api/student';
+import { useAuth } from '../context/AuthContext';
+import CellApplications from './CellApplications';
 import './Applications.css';
 
 const STATUS_CONFIG = {
@@ -25,12 +27,22 @@ const STATUS_CONFIG = {
 };
 
 export default function Applications() {
+  const { roles = [] } = useAuth();
+  
+  if (roles.includes('PLACEMENT_CELL')) {
+    return <CellApplications />;
+  }
+
+  return <StudentApplications />;
+}
+
+function StudentApplications() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [apps, setApps] = useState(null);
   const [showApply, setShowApply] = useState(false);
   const [showDetail, setShowDetail] = useState(null);
-  const [applyForm, setApplyForm] = useState({ companyId: '' });
+  const [applyForm, setApplyForm] = useState({ driveId: '' });
   const [applying, setApplying] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -55,10 +67,10 @@ export default function Applications() {
     setApplying(true);
     setMsg(null);
     try {
-      await createApplication(Number(applyForm.companyId));
+      await createApplication(Number(applyForm.driveId));
       setMsg({ type: 'success', text: 'Application submitted successfully!' });
       setShowApply(false);
-      setApplyForm({ companyId: '' });
+      setApplyForm({ driveId: '' });
       fetchApps(page);
     } catch (err) {
       const text =
@@ -95,11 +107,11 @@ export default function Applications() {
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1>My Applications</h1>
-          <p>Track your internship applications and status</p>
+          <p>Track your job applications and status</p>
         </div>
         <button className="btn btn-primary" onClick={() => setShowApply(true)}>
           <Plus size={16} />
-          Apply to Company
+          Apply to Drive
         </button>
       </div>
 
@@ -125,7 +137,7 @@ export default function Applications() {
                       </div>
                       <div>
                         <h3>{app.companyName}</h3>
-                        <span className="app-card-id">Application #{app.applicationId}</span>
+                        <span className="app-card-id">{app.driveTitle || 'Placement Drive'}</span>
                       </div>
                     </div>
                     <span className={`badge ${cfg.badge}`}>
@@ -214,7 +226,7 @@ export default function Applications() {
         <div className="modal-overlay" onClick={() => setShowApply(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Apply to Company</h2>
+              <h2>Apply to Placement Drive</h2>
               <button className="btn btn-ghost btn-sm" onClick={() => setShowApply(false)}>
                 <X size={18} />
               </button>
@@ -222,18 +234,18 @@ export default function Applications() {
             <form onSubmit={handleApply}>
               <div className="modal-body">
                 <div className="form-group">
-                  <label className="form-label">Company ID</label>
+                  <label className="form-label">Drive ID</label>
                   <input
                     type="number"
                     className="form-input"
-                    placeholder="Enter company ID (e.g., 1, 2, 3)"
-                    value={applyForm.companyId}
-                    onChange={(e) => setApplyForm({ companyId: e.target.value })}
+                    placeholder="Enter drive ID (e.g., 1, 2, 3)"
+                    value={applyForm.driveId}
+                    onChange={(e) => setApplyForm({ driveId: e.target.value })}
                     required
                     min={1}
                   />
                   <span className="form-hint">
-                    Available companies: 1 (Asteria Tech), 2 (NexFin Labs), 3 (CloudOrbit Systems)
+                    Check "Placement" tab for available drive IDs.
                   </span>
                 </div>
               </div>
@@ -248,7 +260,7 @@ export default function Applications() {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={applying || !applyForm.companyId}
+                  disabled={applying || !applyForm.driveId}
                 >
                   {applying ? (
                     <>
@@ -282,6 +294,7 @@ export default function Applications() {
               <div className="detail-grid">
                 <DetailRow label="Application ID" value={`#${showDetail.applicationId}`} />
                 <DetailRow label="Company" value={showDetail.companyName} />
+                <DetailRow label="Drive" value={showDetail.driveTitle || 'N/A'} />
                 <DetailRow
                   label="Status"
                   value={

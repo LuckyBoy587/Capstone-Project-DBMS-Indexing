@@ -13,6 +13,8 @@ export default function Login() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(searchParams.get('error') || '');
+  const [loginMode, setLoginMode] = useState('student'); // 'student' or 'staff'
+  const [staffForm, setStaffForm] = useState({ email: '', password: '', type: 'placement' });
 
   const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=login";
 
@@ -88,7 +90,22 @@ export default function Login() {
           <div className="login-form">
             <div className="login-form-header">
               <h2>Welcome</h2>
-              <p>Sign in to your student account</p>
+              <p>Sign in to your account</p>
+              
+              <div className="login-mode-tabs">
+                <button 
+                  className={`login-mode-btn ${loginMode === 'student' ? 'active' : ''}`}
+                  onClick={() => setLoginMode('student')}
+                >
+                  Student
+                </button>
+                <button 
+                  className={`login-mode-btn ${loginMode === 'staff' ? 'active' : ''}`}
+                  onClick={() => setLoginMode('staff')}
+                >
+                  Staff
+                </button>
+              </div>
             </div>
 
             {error && (

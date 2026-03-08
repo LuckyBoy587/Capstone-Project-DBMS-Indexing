@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import './Header.css';
 
 export default function Header({ onMenuClick }) {
-  const { student } = useAuth();
+  const { user } = useAuth();
 
   return (
     <header className="topbar">
@@ -17,7 +17,7 @@ export default function Header({ onMenuClick }) {
         </button>
         <div className="topbar-profile">
           <div className="topbar-avatar">
-            {student?.fullName?.charAt(0) || 'S'}
+            {user?.fullName?.charAt(0) || user?.name?.charAt(0) || 'U'}
           </div>
         </div>
       </div>

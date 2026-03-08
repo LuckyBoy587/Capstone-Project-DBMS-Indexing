@@ -196,38 +196,58 @@
 
     {
       "table": "COMPANY",
-      "description": "Minimal recruiter-facing company profile. Not a TPC module — just enough to attach applications and set eligibility thresholds.",
+      "description": "Minimal recruiter-facing company profile. Stores basic identification and branding info.",
       "fields": [
         { "name": "company_id",          "type": "INT UNSIGNED AUTO_INCREMENT", "constraint": "PRIMARY KEY" },
         { "name": "company_name",        "type": "VARCHAR(100)",                "constraint": "UNIQUE NOT NULL" },
         { "name": "industry",            "type": "VARCHAR(60)",                 "constraint": "NULL", "example": "Product | Service | Fintech | SaaS" },
         { "name": "website_url",         "type": "VARCHAR(255)",                "constraint": "NULL" },
-        { "name": "min_cgpa_required",   "type": "DECIMAL(4,2)",                "constraint": "DEFAULT 6.00" },
-        { "name": "min_readiness_score", "type": "DECIMAL(5,2)",                "constraint": "DEFAULT 50.00", "note": "Students below this threshold are hidden from recruiter view for this company" },
-        { "name": "required_skills_csv", "type": "TEXT",                        "constraint": "NULL", "note": "MVP shortcut: comma-separated skill names. Replace with COMPANY_SKILL join table in v2." },
         { "name": "recruiter_email",     "type": "VARCHAR(150)",                "constraint": "NULL" },
         { "name": "created_at",          "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP" }
+      ]
+    },
+
+    {
+      "table": "OPPORTUNITY",
+      "description": "Specific internship role or job posting. Linked to a Company. Contains role-specific eligibility criteria.",
+      "fields": [
+        { "name": "opportunity_id",      "type": "INT UNSIGNED AUTO_INCREMENT", "constraint": "PRIMARY KEY" },
+        { "name": "company_id",          "type": "INT UNSIGNED",                "constraint": "NOT NULL REFERENCES COMPANY(company_id) ON DELETE CASCADE" },
+        { "name": "title",               "type": "VARCHAR(100)",                "constraint": "NOT NULL" },
+        { "name": "description",         "type": "TEXT",                        "constraint": "NULL" },
+        { "name": "stipend_range",       "type": "VARCHAR(50)",                 "constraint": "NULL" },
+        { "name": "location",            "type": "VARCHAR(100)",                "constraint": "NULL" },
+        { "name": "is_ppo_eligible",     "type": "BOOLEAN",                     "constraint": "DEFAULT FALSE" },
+        { "name": "min_cgpa",            "type": "DECIMAL(4,2)",                "constraint": "NULL" },
+        { "name": "min_readiness_score", "type": "DECIMAL(5,2)",                "constraint": "NULL" },
+        { "name": "required_skills",     "type": "TEXT",                        "constraint": "NULL" },
+        { "name": "deadline",            "type": "DATETIME",                    "constraint": "NULL" },
+        { "name": "status",              "type": "VARCHAR(20)",                 "constraint": "DEFAULT 'OPEN'" }
       ],
-      "future_extension": "Extract required_skills_csv into a COMPANY_SKILL join table in v2 for proper skill-match queries."
+      "indexes": [
+        { "type": "INDEX", "fields": ["company_id", "status"], "reason": "List open roles for a company" },
+        { "type": "INDEX", "fields": ["deadline"],             "reason": "Sort by soon-to-expire opportunities" }
+      ]
     },
 
     {
       "table": "APPLICATION",
-      "description": "Student–company application tracker. Junction table with lifecycle status. Captures the student's readiness score at time of application to prevent retroactive confusion.",
+      "description": "Student–opportunity application tracker. Junction table with lifecycle status. Captures the student's readiness score at time of application to prevent retroactive confusion.",
       "fields": [
         { "name": "application_id",           "type": "INT UNSIGNED AUTO_INCREMENT", "constraint": "PRIMARY KEY" },
         { "name": "student_id",               "type": "INT UNSIGNED",                "constraint": "NOT NULL REFERENCES STUDENT(student_id) ON DELETE CASCADE" },
         { "name": "company_id",               "type": "INT UNSIGNED",                "constraint": "NOT NULL REFERENCES COMPANY(company_id) ON DELETE CASCADE" },
+        { "name": "opportunity_id",           "type": "INT UNSIGNED",                "constraint": "NULL REFERENCES OPPORTUNITY(opportunity_id) ON DELETE SET NULL" },
         { "name": "status",                   "type": "VARCHAR(20)",                 "constraint": "DEFAULT 'applied'", "note": "FSM: applied → shortlisted → interviewed → selected | rejected" },
         { "name": "readiness_score_at_apply", "type": "DECIMAL(5,2)",                "constraint": "NULL", "note": "Immutable snapshot of student's score at time of application" },
         { "name": "applied_at",               "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP" },
         { "name": "updated_at",               "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" },
         { "name": "notes",                    "type": "TEXT",                        "constraint": "NULL", "note": "Recruiter or admin interview notes" }
       ],
-      "unique_constraint": ["student_id", "company_id"],
+      "unique_constraint": ["student_id", "opportunity_id"],
       "indexes": [
-        { "type": "INDEX", "fields": ["student_id"],          "reason": "Student's application history page" },
-        { "type": "INDEX", "fields": ["company_id", "status"], "reason": "Recruiter view: all shortlisted applicants for company X" }
+        { "type": "INDEX", "fields": ["student_id"],            "reason": "Student's application history page" },
+        { "type": "INDEX", "fields": ["opportunity_id", "status"], "reason": "Recruiter view: all applicants for role X with status Y" }
       ]
     }
   ]

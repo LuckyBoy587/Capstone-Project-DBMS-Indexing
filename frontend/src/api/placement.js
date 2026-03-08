@@ -1,0 +1,58 @@
+import api from './axios';
+
+// Placement Cell
+export const getPlacementDashboard = () => api.get('/v1/placement-cell/dashboard');
+
+export const createPlacementDrive = (payload) => api.post('/v1/placement-cell/drives', payload);
+export const updatePlacementDrive = (id, payload) => api.put(`/v1/placement-cell/drives/${id}`, payload);
+export const listPlacementDrives = (status, companyId, page = 0, size = 10) =>
+  api.get('/v1/placement-cell/drives', { params: { status, companyId, page, size } });
+export const getPlacementDrive = (id) => api.get(`/v1/placement-cell/drives/${id}`);
+export const publishPlacementDrive = (id) => api.patch(`/v1/placement-cell/drives/${id}/publish`);
+export const closePlacementDrive = (id) => api.patch(`/v1/placement-cell/drives/${id}/close`);
+export const cancelPlacementDrive = (id) => api.patch(`/v1/placement-cell/drives/${id}/cancel`);
+
+// Round Management
+export const addDriveRound = (driveId, payload) => api.post(`/v1/placement-cell/drives/${driveId}/rounds`, payload);
+export const listDriveRounds = (driveId) => api.get(`/v1/placement-cell/drives/${driveId}/rounds`);
+
+// Application Management (Cell)
+export const getApplicationsByDrive = (driveId, status, page = 0, size = 10) =>
+  api.get(`/v1/placement-cell/drives/${driveId}/applications`, { params: { status, page, size } });
+export const getApplicationDetail = (id) => api.get(`/v1/placement-cell/applications/${id}`);
+export const updateApplicationStatus = (id, status, notes) =>
+  api.patch(`/v1/placement-cell/applications/${id}/status`, { status, notes });
+
+export const listCompanies = () => api.get('/v1/placement-cell/companies');
+
+// Faculty Mentor
+export const getPendingApprovals = () => api.get('/v1/faculty-mentor/approvals/pending');
+export const updateApproval = (approvalId) =>
+  api.patch(`/v1/faculty-mentor/approvals/${approvalId}`);
+
+// Interviews
+export const scheduleInterview = () => api.post('/v1/interviews/schedule');
+export const getMySchedule = () => api.get('/v1/interviews/my-schedule');
+
+// Recruiter
+export const getRecruiterStudents = ({
+  department,
+  minScore,
+  graduationYear,
+  minCgpa,
+  page = 0,
+  size = 20,
+} = {}) =>
+  api.get('/v1/recruiter/students', {
+    params: {
+      department: department || undefined,
+      minScore: minScore || undefined,
+      graduationYear: graduationYear || undefined,
+      minCgpa: minCgpa || undefined,
+      page,
+      size,
+    },
+  });
+
+export const updateRecruiterApplicationStatus = (applicationId, payload) =>
+  api.patch(`/v1/recruiter/applications/${applicationId}/status`, payload);

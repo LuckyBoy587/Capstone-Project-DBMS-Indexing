@@ -3,11 +3,14 @@ package org.example.internshiptrainingplacement.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -40,11 +43,20 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .requestMatchers("/api/student/**", "/api/v1/students/**").hasRole("STUDENT")
                         .requestMatchers("/api/recruiter/**", "/api/v1/recruiter/**").hasRole("RECRUITER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/placement-cell/**").authenticated()
+                        .requestMatchers("/api/v1/placement-cell/**").hasRole("PLACEMENT_CELL")
+                        .requestMatchers("/api/v1/faculty-mentor/**").hasRole("FACULTY_MENTOR")
+                        .requestMatchers("/api/v1/interviews/**").authenticated()
                         .anyRequest().denyAll()
                 )
                 .oauth2Login(AbstractHttpConfigurer::disable)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }

@@ -1,12 +1,17 @@
 package org.example.internshiptrainingplacement.service;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.dto.StudentBasicDto;
+import org.example.internshiptrainingplacement.dto.auth.EmailPasswordLoginRequest;
 import org.example.internshiptrainingplacement.dto.auth.GithubUserInfo;
+import org.example.internshiptrainingplacement.dto.auth.RoleLoginResponse;
+import org.example.internshiptrainingplacement.entity.FacultyMentor;
+import org.example.internshiptrainingplacement.entity.PlacementCellUser;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentCollegeEmailAuth;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
@@ -31,6 +36,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;

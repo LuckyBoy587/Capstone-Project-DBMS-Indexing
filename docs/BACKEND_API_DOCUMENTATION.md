@@ -45,7 +45,7 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 | **Java Version** | Java | 17 |
 | **Database** | MySQL | Latest (via mysql-connector-j) |
 | **Authentication** | JWT + GitHub OAuth2 (callback exchange) | JJWT 0.12.6 + Spring Security OAuth2 Client |
-| **Password Encoding** | BCrypt | Built-in Spring Security |
+| **Password Encoding** | BCrypt | `BCryptPasswordEncoder` (Direct) or `{bcrypt}` prefix with `DelegatingPasswordEncoder` |
 | **ORM** | Hibernate JPA | Spring Data JPA |
 | **Validation** | Jakarta Bean Validation | Spring Validation |
 | **Caching** | Caffeine Cache | Latest |
@@ -68,9 +68,10 @@ This is a **Skill Progress Tracking & Placement Readiness Platform** designed to
 ```
 src/main/java/org/example/internshiptrainingplacement/
 ├── controller/           # REST API endpoints
-│   ├── AuthController.java           # Login + GitHub callback endpoints
+│   ├── AuthController.java           # Login + Google/GitHub callback endpoints
 │   ├── StudentController.java        # Student-specific endpoints (15 routes)
-│   └── RecruiterController.java      # Recruiter-specific endpoints (2 routes)
+│   ├── RecruiterController.java      # Recruiter-specific endpoints (2 routes)
+│   └── PlacementCellController.java  # Staff-specific endpoints
 ├── service/              # Business logic
 │   ├── AuthService.java              # Login + GitHub OAuth exchange + JWT token generation
 │   ├── AuthenticatedStudentService.java
@@ -145,6 +146,7 @@ src/main/java/org/example/internshiptrainingplacement/
 - Student endpoints: `/api/student` or `/api/v1/students/me`
 - Recruiter endpoints: `/api/recruiter` or `/api/v1/recruiter`
 - Auth endpoints: `/api/auth` or `/api/v1/auth`
+- Placement Cell endpoints: `/api/v1/placement-cell` (See [Placement Cell Integration](./placement-cell-integration.md))
 
 ---
 
@@ -191,6 +193,75 @@ src/main/java/org/example/internshiptrainingplacement/
 - **401 Unauthorized**: Invalid or expired code
 
 **Auth Required**: No
+
+---
+
+#### POST `/api/auth/verify-google`
+
+**Description**: Verifies a Google ID Token (from `@skcet.ac.in` account) and returns pre-filled student details.
+
+**Request Body**:
+
+```json
+{ "token": "G_ID_TOKEN_HERE" }
+```
+
+**Response** (200 OK):
+
+```json
+{
+  "email": "23euit108@skcet.ac.in",
+  "name": "Kowshik",
+  "rollNo": "727723euit108",
+  "department": "euit",
+  "graduationYear": 2027
+}
+```
+
+---
+
+#### POST `/api/auth/placement-cell/login`
+
+**Description**: Login for Placement Cell staff members.
+
+**Request Body**:
+
+```json
+{
+  "email": "placement@skcet.ac.in",
+  "password": "..."
+}
+```
+
+**Response** (200 OK):
+
+```json
+{
+  "token": "...",
+  "role": "PLACEMENT_CELL",
+  "email": "placement@skcet.ac.in",
+  "name": "Placement Cell Admin"
+}
+```
+
+---
+
+#### POST `/api/auth/faculty-mentor/login`
+
+**Description**: Login for Faculty Mentors.
+
+**Request Body**: Same as above.
+
+**Response** (200 OK):
+
+```json
+{
+  "token": "...",
+  "role": "FACULTY_MENTOR",
+  "email": "mentor1@skcet.ac.in",
+  "name": "Dr. Priya Raman"
+}
+```
 
 ---
 
@@ -531,27 +602,31 @@ src/main/java/org/example/internshiptrainingplacement/
 
 #### POST `/api/student/applications`
 
-**Description**: Submit a new application for an internship position.
+**Description**: Submit a new application for a specific internship opportunity.
 
 **Request Body**:
 
 ```json
 {
-  "companyId": 5
+  "companyId": 5,
+  "opportunityId": 12
 }
 ```
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| companyId | integer | Yes | ID of the company to apply to |
+| companyId | integer | Yes | ID of the company |
+| opportunityId | integer | Yes | ID of the specific role/opportunity |
 
-**Response** (200/201 Created):
+**Response** (201 Created):
 
 ```json
 {
   "applicationId": 10,
   "companyId": 5,
   "companyName": "Google",
+  "opportunityId": 12,
+  "opportunityTitle": "SDE Intern",
   "status": "applied",
   "readinessScoreAtApplication": 78.45,
   "appliedAt": "2025-02-27T14:30:00Z",
@@ -563,10 +638,40 @@ src/main/java/org/example/internshiptrainingplacement/
 **Status Codes**:
 
 - **201 Created**: Application submitted successfully
-- **400 Bad Request**: Missing companyId
+- **400 Bad Request**: Missing required IDs or student ineligible (CGPA/Readiness)
 - **401 Unauthorized**: Not authenticated
-- **409 Conflict**: Already applied to this company
-- **404 Not Found**: Company doesn't exist
+- **409 Conflict**: Already applied to this specific opportunity
+- **404 Not Found**: Opportunity or company doesn't exist
+
+**Auth Required**: Yes (Student role)
+
+---
+
+#### POST `/api/student/eligible-drives`
+
+**Description**: Get a list of placement drives where the student meets the minimum eligibility criteria. (Replaces `eligible-opportunities`).
+
+**Response** (200 OK):
+
+```json
+[
+  {
+    "driveId": 12,
+    "companyName": "Google",
+    "title": "SDE Intern",
+    "stipendRange": "30k-50k",
+    "location": "Remote",
+    "minCgpa": 7.50,
+    "minReadinessScore": 65.00,
+    "requiredSkillsCsv": "Java, Spring Boot",
+    "applicationDeadline": "2025-03-31T23:59:59Z"
+  }
+]
+```
+
+---
+
+**Status Codes**: 200 OK, 401 Unauthorized
 
 **Auth Required**: Yes (Student role)
 
@@ -852,6 +957,79 @@ src/main/java/org/example/internshiptrainingplacement/
 
 ---
 
+---
+
+### 4.4 Placement Cell Endpoints
+
+#### GET `/api/v1/placement-cell/dashboard`
+
+**Description**: Get high-level statistics for the placement cell dashboard.
+
+**Response** (200 OK):
+
+```json
+{
+  "totalDrives": 15,
+  "totalApplications": 450,
+  "totalSelected": 85,
+  "recentDrives": [...]
+}
+```
+
+---
+
+#### POST `/api/v1/placement-cell/drives`
+
+**Description**: Create a new placement drive.
+
+**Request Body**:
+
+```json
+{
+  "companyId": 1,
+  "title": "SDE Intern 2027",
+  "description": "...",
+  "stipendRange": "35,000",
+  "location": "Bangalore",
+  "minCgpa": 8.0,
+  "minReadinessScore": 70.0,
+  "graduation_year": 2027,
+  "required_skills": "Java, React",
+  "applicationDeadline": "2026-04-01T10:00:00"
+}
+```
+
+---
+
+#### GET `/api/v1/placement-cell/drives`
+
+**Description**: List all placement drives. Supports status filtering.
+
+---
+
+#### GET `/api/v1/placement-cell/drives/{id}/applications`
+
+**Description**: Get all applications for a specific drive with optional status filtering.
+
+**Query Params**: `status` (APPLIED, SHORTLISTED, etc.), `page`, `size`.
+
+---
+
+#### PATCH `/api/v1/placement-cell/applications/{id}/status`
+
+**Description**: Update a student's application status from the placement cell side.
+
+**Request Body**:
+
+```json
+{
+  "status": "SHORTLISTED",
+  "notes": "Selected for Round 1"
+}
+```
+
+---
+
 ## 5. Data Models & Entities
 
 ### Student
@@ -960,11 +1138,29 @@ src/main/java/org/example/internshiptrainingplacement/
 | `company_name` | VARCHAR(100) | NOT NULL | Company name |
 | `industry` | VARCHAR(60) | - | Industry segment |
 | `website_url` | VARCHAR(255) | - | Company website |
-| `min_cgpa_required` | DECIMAL(4,2) | NOT NULL | Minimum CGPA for eligibility |
-| `min_readiness_score` | DECIMAL(5,2) | NOT NULL | Minimum readiness score |
-| `required_skills_csv` | TEXT | - | Comma-separated required skills |
 | `recruiter_email` | VARCHAR(150) | - | Recruiter contact email |
 | `created_at` | DATETIME | DEFAULT NOW() | Record creation |
+
+---
+
+### Opportunity
+
+**Table**: `OPPORTUNITY`
+
+| Field | Type | Constraints | Purpose |
+|-------|------|-------------|---------|
+| `opportunity_id` | BIGINT | PK, AUTO_INCREMENT | Unique identifier |
+| `company_id` | BIGINT | FK, NOT NULL | Reference to Company |
+| `title` | VARCHAR(100) | NOT NULL | Role title |
+| `description` | TEXT | - | Job description |
+| `stipend_range` | VARCHAR(50) | - | Stipend/Salary info |
+| `location` | VARCHAR(100) | - | Office/Remote location |
+| `is_ppo_eligible` | BOOLEAN | - | If role can lead to PPO |
+| `min_cgpa` | DECIMAL(4,2) | - | Minimum CGPA required |
+| `min_readiness_score`| DECIMAL(5,2)| - | Minimum PRI required |
+| `required_skills` | TEXT | - | Specific skills for this role |
+| `deadline` | DATETIME | - | Application deadline |
+| `status` | VARCHAR(20) | DEFAULT 'OPEN' | OPEN, CLOSED, DRAFT |
 
 ---
 
@@ -977,6 +1173,7 @@ src/main/java/org/example/internshiptrainingplacement/
 | `application_id` | BIGINT | PK, AUTO_INCREMENT | Unique identifier |
 | `student_id` | BIGINT | FK, NOT NULL | Reference to Student |
 | `company_id` | BIGINT | FK, NOT NULL | Reference to Company |
+| `opportunity_id` | BIGINT | FK, NOT NULL | Reference to specific Opportunity |
 | `status` | VARCHAR(20) | NOT NULL | Current status (enum values below) |
 | `readiness_score_at_apply` | DECIMAL(5,2) | - | Snapshot of readiness at time of application |
 | `applied_at` | DATETIME | DEFAULT NOW() | Application submission time |
@@ -1011,10 +1208,11 @@ src/main/java/org/example/internshiptrainingplacement/
 
 | Endpoint | Role Required | Protected |
 |----------|---------------|-----------|
-| POST `/api/auth/login` | - | No (public) |
-| GET `/api/auth/github/callback` | - | No (public) |
+| POST `/api/auth/**` | - | No (public) |
 | GET/POST `/api/student/**` | STUDENT | Yes |
 | GET/PATCH `/api/recruiter/**` | RECRUITER | Yes |
+| GET/POST `/api/v1/placement-cell/**` | PLACEMENT_CELL | Yes |
+| GET/PATCH `/api/v1/faculty-mentor/**` | FACULTY_MENTOR | Yes |
 
 ### GitHub OAuth2 Configuration
 

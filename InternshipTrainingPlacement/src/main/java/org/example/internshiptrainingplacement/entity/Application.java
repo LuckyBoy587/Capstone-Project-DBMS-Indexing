@@ -33,6 +33,10 @@ public class Application {
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "drive_id")
+    private PlacementDrive placementDrive;
+
     @Column(name = "status", nullable = false, length = 20)
     private String status;
 
@@ -42,7 +46,7 @@ public class Application {
     @Column(name = "applied_at", insertable = false, updatable = false)
     private LocalDateTime appliedAt;
 
-    @Column(name = "updated_at", insertable = false, updatable = false)
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
     @Column(name = "notes")

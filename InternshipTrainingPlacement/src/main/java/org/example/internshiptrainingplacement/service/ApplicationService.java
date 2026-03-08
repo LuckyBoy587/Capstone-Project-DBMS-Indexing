@@ -1,20 +1,28 @@
 package org.example.internshiptrainingplacement.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.example.internshiptrainingplacement.dto.ApplicationCreateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
+import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.entity.Application;
 import org.example.internshiptrainingplacement.entity.ApplicationStatus;
 import org.example.internshiptrainingplacement.entity.Company;
+import org.example.internshiptrainingplacement.entity.PlacementDrive;
+import org.example.internshiptrainingplacement.entity.DriveStatus;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
-import org.example.internshiptrainingplacement.repository.CompanyRepository;
+import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -22,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ApplicationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
 
     private static final Map<ApplicationStatus, Set<ApplicationStatus>> VALID_TRANSITIONS = Map.of(
             ApplicationStatus.APPLIED, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.REJECTED),
@@ -34,49 +44,80 @@ public class ApplicationService {
     private final AuthenticatedStudentService authenticatedStudentService;
     private final AuthenticatedRecruiterService authenticatedRecruiterService;
     private final ApplicationRepository applicationRepository;
-    private final CompanyRepository companyRepository;
+    private final PlacementDriveRepository driveRepository;
     private final ReadinessService readinessService;
 
     public ApplicationService(AuthenticatedStudentService authenticatedStudentService,
                               AuthenticatedRecruiterService authenticatedRecruiterService,
                               ApplicationRepository applicationRepository,
-                              CompanyRepository companyRepository,
+                              PlacementDriveRepository driveRepository,
                               ReadinessService readinessService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.authenticatedRecruiterService = authenticatedRecruiterService;
         this.applicationRepository = applicationRepository;
-        this.companyRepository = companyRepository;
+        this.driveRepository = driveRepository;
         this.readinessService = readinessService;
     }
 
     @Transactional
     public ApplicationResponse apply(ApplicationCreateRequest request) {
         Student student = authenticatedStudentService.getAuthenticatedStudent();
-        Company company = companyRepository.findById(request.companyId())
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+        PlacementDrive drive = driveRepository.findById(request.driveId())
+                .orElseThrow(() -> new ResourceNotFoundException("Placement drive not found"));
 
-        if (applicationRepository.existsByStudentStudentIdAndCompanyCompanyId(student.getStudentId(), company.getCompanyId())) {
-            throw new ConflictException("Application already exists for this company");
+        if (drive.getStatus() != DriveStatus.PUBLISHED) {
+            throw new BadRequestException("Applications are not open for this drive");
         }
 
-        BigDecimal studentCgpa = student.getCgpa() != null ? student.getCgpa() : BigDecimal.ZERO;
-        if (studentCgpa.compareTo(company.getMinCgpaRequired()) < 0) {
-            throw new BadRequestException("Ineligible: minimum CGPA required is " + company.getMinCgpaRequired());
+        if (drive.getApplicationDeadline() != null && drive.getApplicationDeadline().isBefore(LocalDateTime.now())) {
+            throw new BadRequestException("Application deadline has passed");
         }
+
+        if (applicationRepository.existsByStudentStudentIdAndPlacementDriveDriveId(student.getStudentId(), drive.getDriveId())) {
+            throw new ConflictException("You have already applied for this drive");
+        }
+
+        // Eligibility Checks
+        checkEligibility(student, drive);
 
         BigDecimal latestReadiness = readinessService.getLatestTotalScoreForStudent(student.getStudentId());
-        if (latestReadiness.compareTo(company.getMinReadinessScore()) < 0) {
-            throw new BadRequestException("Ineligible: minimum readiness score required is " + company.getMinReadinessScore());
-        }
 
         Application application = new Application();
         application.setStudent(student);
-        application.setCompany(company);
+        application.setCompany(drive.getCompany());
+        application.setPlacementDrive(drive);
         application.setStatus(ApplicationStatus.APPLIED.getValue());
         application.setReadinessScoreAtApply(latestReadiness);
 
         Application saved = applicationRepository.save(application);
         return toResponse(saved);
+    }
+
+    private void checkEligibility(Student student, PlacementDrive drive) {
+        BigDecimal studentCgpa = student.getCgpa() != null ? student.getCgpa() : BigDecimal.ZERO;
+        BigDecimal minCgpa = drive.getMinCgpa() != null ? drive.getMinCgpa() : BigDecimal.ZERO;
+        if (studentCgpa.compareTo(minCgpa) < 0) {
+            throw new BadRequestException("Ineligible: minimum CGPA required is " + minCgpa);
+        }
+
+        BigDecimal latestReadiness = readinessService.getLatestTotalScoreForStudent(student.getStudentId());
+        BigDecimal minReadiness = drive.getMinReadinessScore() != null ? drive.getMinReadinessScore() : BigDecimal.ZERO;
+        if (latestReadiness.compareTo(minReadiness) < 0) {
+            throw new BadRequestException("Ineligible: minimum readiness score required is " + minReadiness);
+        }
+
+        if (drive.getGraduationYear() != null && student.getGraduationYear() != null &&
+            !drive.getGraduationYear().equals(student.getGraduationYear())) {
+             throw new BadRequestException("Ineligible: intended for graduation year " + drive.getGraduationYear());
+        }
+
+        if (drive.getAllowedDepartmentsCsv() != null && !drive.getAllowedDepartmentsCsv().isBlank() &&
+            student.getDepartment() != null) {
+            String depts = drive.getAllowedDepartmentsCsv().toUpperCase();
+            if (!depts.contains(student.getDepartment().toUpperCase())) {
+                throw new BadRequestException("Ineligible: your department is not allowed for this drive");
+            }
+        }
     }
 
     @Transactional(readOnly = true)
@@ -114,8 +155,26 @@ public class ApplicationService {
         if (request.notes() != null && !request.notes().isBlank()) {
             application.setNotes(request.notes().trim());
         }
+        application.setUpdatedAt(LocalDateTime.now());
 
         return toResponse(applicationRepository.save(application));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlacementDriveResponse> getEligibleDrives() {
+        Student student = authenticatedStudentService.getAuthenticatedStudent();
+        return driveRepository.findAll().stream()
+                .filter(d -> d.getStatus() == DriveStatus.PUBLISHED && d.getIsPublished())
+                .filter(d -> {
+                    try {
+                        checkEligibility(student, d);
+                        return true;
+                    } catch (BadRequestException e) {
+                        return false;
+                    }
+                })
+                .map(this::mapDriveToResponse)
+                .collect(Collectors.toList());
     }
 
     private ApplicationStatus parseStatus(String value) {
@@ -129,13 +188,46 @@ public class ApplicationService {
     private ApplicationResponse toResponse(Application application) {
         return new ApplicationResponse(
                 application.getApplicationId(),
+                application.getStudent().getStudentId(),
+                application.getStudent().getFullName(),
+                application.getStudent().getCollegeRollNo(),
+                application.getStudent().getDepartment(),
+                application.getStudent().getGraduationYear(),
+                application.getStudent().getCgpa(),
                 application.getCompany().getCompanyId(),
                 application.getCompany().getCompanyName(),
+                application.getPlacementDrive() != null ? application.getPlacementDrive().getDriveId() : null,
+                application.getPlacementDrive() != null ? application.getPlacementDrive().getTitle() : null,
                 application.getStatus(),
                 application.getReadinessScoreAtApply(),
                 application.getAppliedAt(),
                 application.getUpdatedAt(),
                 application.getNotes()
         );
+    }
+
+    private PlacementDriveResponse mapDriveToResponse(PlacementDrive drive) {
+        PlacementDriveResponse response = new PlacementDriveResponse();
+        response.setDriveId(drive.getDriveId());
+        response.setCompanyId(drive.getCompany().getCompanyId());
+        response.setCompanyName(drive.getCompany().getCompanyName());
+        response.setTitle(drive.getTitle());
+        response.setJobRole(drive.getJobRole());
+        response.setDescription(drive.getDescription());
+        response.setLocation(drive.getLocation());
+        response.setJobType(drive.getJobType());
+        response.setStipendRange(drive.getStipendRange());
+        response.setMinCgpa(drive.getMinCgpa());
+        response.setMinReadinessScore(drive.getMinReadinessScore());
+        response.setGraduationYear(drive.getGraduationYear());
+        response.setAllowedDepartmentsCsv(drive.getAllowedDepartmentsCsv());
+        response.setRequiredSkillsCsv(drive.getRequiredSkillsCsv());
+        response.setApplicationDeadline(drive.getApplicationDeadline());
+        response.setDriveDate(drive.getDriveDate());
+        response.setStatus(drive.getStatus());
+        response.setIsPublished(drive.getIsPublished());
+        response.setCreatedAt(drive.getCreatedAt());
+        response.setUpdatedAt(drive.getUpdatedAt());
+        return response;
     }
 }

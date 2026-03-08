@@ -27,7 +27,7 @@ timeout /t 2 >nul
 
 echo.
 echo ============================================
-echo Starting Backend (Spring Boot)...
+echo Starting Frontend (Vite Dev Server)...
 echo ============================================
 echo.
 
@@ -36,7 +36,7 @@ start "Backend" cmd /k "mvnw.cmd spring-boot:run"
 
 echo.
 echo ============================================
-echo Starting Frontend (Vite Dev Server)...
+echo Starting Backend (Spring Boot)...
 echo ============================================
 echo.
 

@@ -10,11 +10,28 @@ import Progress from './pages/Progress';
 import Readiness from './pages/Readiness';
 import Applications from './pages/Applications';
 import Skills from './pages/Skills';
+import PlacementOperations from './pages/PlacementOperations';
 
 function ProtectedRoute({ children }) {
   const { token } = useAuth();
   if (!token) return <Navigate to="/login" replace />;
   return children;
+}
+
+function IndexRoute() {
+  const { roles = [] } = useAuth();
+  if (roles.includes('STUDENT')) return <Dashboard />;
+  if (roles.includes('PLACEMENT_CELL')) return <Navigate to="/placement" replace />;
+  if (roles.includes('FACULTY_MENTOR')) return <Navigate to="/applications" replace />; 
+  
+  // If we have a token but no known roles, don't just redirect to login (loop!)
+  // Show a basic landing or profile, or handle the case where roles are still parsing
+  return (
+    <div className="loading-container">
+      <div className="spinner" />
+      <span>Redirecting based on your role...</span>
+    </div>
+  );
 }
 
 export default function App() {
@@ -39,12 +56,13 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Dashboard />} />
+        <Route index element={<IndexRoute />} />
         <Route path="profile" element={<Profile />} />
         <Route path="progress" element={<Progress />} />
         <Route path="readiness" element={<Readiness />} />
         <Route path="applications" element={<Applications />} />
         <Route path="skills" element={<Skills />} />
+        <Route path="placement" element={<PlacementOperations />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

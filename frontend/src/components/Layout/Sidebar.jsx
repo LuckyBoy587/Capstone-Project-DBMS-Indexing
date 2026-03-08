@@ -5,6 +5,7 @@ import {
   Code2,
   Gauge,
   Briefcase,
+  ClipboardList,
   Wrench,
   LogOut,
   GraduationCap,
@@ -12,17 +13,25 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import './Sidebar.css';
 
-const navItems = [
+const studentNavItems = [
   { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/profile',     icon: User,            label: 'Profile'   },
   { to: '/progress',    icon: Code2,           label: 'Progress'  },
   { to: '/readiness',   icon: Gauge,           label: 'Readiness' },
   { to: '/applications',icon: Briefcase,       label: 'Applications' },
+  { to: '/placement',   icon: ClipboardList,   label: 'Placement' },
   { to: '/skills',      icon: Wrench,          label: 'Skills'    },
 ];
 
+const staffNavItems = [
+  { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/applications',icon: Briefcase,       label: 'Applications' },
+  { to: '/placement',   icon: ClipboardList,   label: 'Placement' },
+];
+
 export default function Sidebar({ isOpen, onClose }) {
-  const { student, logout } = useAuth();
+  const { user, roles = [], logout } = useAuth();
+  const items = roles.includes('STUDENT') ? studentNavItems : staffNavItems;
 
   return (
     <>
@@ -41,7 +50,7 @@ export default function Sidebar({ isOpen, onClose }) {
 
         {/* Navigation */}
         <nav className="sidebar-nav">
-          {navItems.map((item) => (
+          {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -61,11 +70,11 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="sidebar-footer">
           <div className="sidebar-user">
             <div className="sidebar-avatar">
-              {student?.fullName?.charAt(0) || 'S'}
+              {user?.fullName?.charAt(0) || user?.name?.charAt(0) || 'U'}
             </div>
             <div className="sidebar-user-info">
-              <span className="sidebar-user-name">{student?.fullName || 'Student'}</span>
-              <span className="sidebar-user-dept">{student?.department || ''}</span>
+              <span className="sidebar-user-name">{user?.fullName || user?.name || 'User'}</span>
+              <span className="sidebar-user-dept">{user?.department || 'Student'}</span>
             </div>
           </div>
           <button className="sidebar-logout" onClick={logout} title="Logout">

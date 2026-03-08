@@ -31,15 +31,6 @@ public class Company {
     @Column(name = "website_url", length = 255)
     private String websiteUrl;
 
-    @Column(name = "min_cgpa_required", nullable = false, precision = 4, scale = 2)
-    private BigDecimal minCgpaRequired;
-
-    @Column(name = "min_readiness_score", nullable = false, precision = 5, scale = 2)
-    private BigDecimal minReadinessScore;
-
-    @Column(name = "required_skills_csv")
-    private String requiredSkillsCsv;
-
     @Column(name = "recruiter_email", length = 150)
     private String recruiterEmail;
 

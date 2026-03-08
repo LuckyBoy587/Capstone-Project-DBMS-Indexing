@@ -1,15 +1,27 @@
+.official-login-link {
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.official-login-link:hover {
+  color: var(--primary-color);
+  text-decoration: underline;
+}
 /* ═══════════════════════════════════════
    Login Page
    ═══════════════════════════════════════ */
 
 .login-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--color-bg);
   position: relative;
   overflow: hidden;
+  padding: var(--space-3);
 }
 
 /* ─── Background shapes ──────── */
@@ -54,14 +66,14 @@
   display: flex;
   width: 100%;
   max-width: 960px;
-  min-height: 600px;
+  min-height: 0;
+  height: min(600px, calc(100dvh - (var(--space-3) * 2)));
   background: var(--color-surface);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
   overflow: hidden;
   position: relative;
   z-index: 1;
-  margin: var(--space-6);
 }
 
 /* ─── Left info panel ────────── */
@@ -173,7 +185,7 @@
 /* ─── Right login panel ───────── */
 .login-form-panel {
   flex: 1;
-  padding: var(--space-12);
+  padding: var(--space-8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -184,7 +196,7 @@
   max-width: 380px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-5);
 }
 
 .login-form-header h2 {
@@ -197,6 +209,28 @@
 .login-form-header p {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+  margin-bottom: var(--space-4);
+}
+
+.login-mode-tabs {
+  display: flex;
+  background: var(--color-surface-alt, #f1f5f9);
+  padding: 4px;
+  border-radius: var(--radius-lg, 12px);
+  margin-top: var(--space-2);
+}
+
+.login-mode-btn {
+  flex: 1;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .login-methods-container {
@@ -332,7 +366,7 @@
   .login-container {
     flex-direction: column;
     max-width: 480px;
-    min-height: auto;
+    height: auto;
   }
 
   .login-info {
