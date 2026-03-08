@@ -67,8 +67,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Student student = studentRepository.findByAnyEmailAndIsActiveTrue(email).orElse(null);
             FacultyMentor facultyMentor = facultyMentorRepository.findByEmailIgnoreCaseAndIsActiveTrue(email).orElse(null);
             PlacementCellUser placementCellUser = placementCellUserRepository.findByEmailIgnoreCaseAndIsActiveTrue(email).orElse(null);
-            Student student = studentRepository.findByAnyEmailAndIsActiveTrue(email).orElse(null);
-
             boolean recruiterExists = false;
             try {
                 recruiterExists = companyRepository.existsByRecruiterEmailIgnoreCase(email);
