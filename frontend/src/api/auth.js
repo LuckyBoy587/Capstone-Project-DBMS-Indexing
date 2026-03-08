@@ -18,3 +18,4 @@ export const loginPlacementCell = (email, password) =>
 
 export const loginFacultyMentor = (email, password) =>
   api.post('/auth/faculty-mentor/login', { email, password });
+
