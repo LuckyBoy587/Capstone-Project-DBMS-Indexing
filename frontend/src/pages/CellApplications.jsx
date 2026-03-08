@@ -46,6 +46,7 @@ const extractTotalElements = (payload) => {
 export default function CellApplications() {
   const [loading, setLoading] = useState(true);
   const [drives, setDrives] = useState([]);
+  const [drivesLoaded, setDrivesLoaded] = useState(false);
   const [selectedDriveId, setSelectedDriveId] = useState('');
   const [page, setPage] = useState(0);
   const [appsData, setAppsData] = useState(null);
@@ -83,15 +84,7 @@ export default function CellApplications() {
   // Fetch counts for summary stats
   const fetchCounts = useCallback(async (driveId) => {
     try {
-      let currentDrives = drives;
-      if (currentDrives.length === 0) {
-        const response = await listPlacementDrives();
-        const payload = extractPayload(response);
-        currentDrives = payload.content || [];
-        setDrives(currentDrives);
-      }
-
-      let targetDriveIds = driveId ? [driveId] : currentDrives.map(d => d.driveId);
+      const targetDriveIds = driveId ? [driveId] : drives.map(d => d.driveId);
       if (targetDriveIds.length === 0) {
         setCounts(EMPTY_COUNTS);
         return;
@@ -129,13 +122,11 @@ export default function CellApplications() {
       try {
         const response = await listPlacementDrives();
         const payload = extractPayload(response);
-        const driveList = payload.content || [];
-        setDrives(driveList);
-        if (driveList.length > 0) {
-          setSelectedDriveId(driveList[0].driveId);
-        }
+        setDrives(payload.content || []);
       } catch (err) {
         console.error('Failed to fetch drives', err);
+      } finally {
+        setDrivesLoaded(true);
       }
     };
     fetchDrives();
@@ -145,15 +136,9 @@ export default function CellApplications() {
     setLoading(true);
     try {
       if (!driveId) {
-        // Use drives state directly if already loaded
-        const currentDrives = drives.length > 0
-          ? drives
-          : (extractPayload(await listPlacementDrives()).content || []);
-        if (drives.length === 0) setDrives(currentDrives);
-
-        // Fetch apps for each drive
+        // Use drives state directly (assumed loaded via drivesLoaded check in effect)
         const results = await Promise.all(
-          currentDrives.map(async (d) => {
+          drives.map(async (d) => {
             const response = await getApplicationsByDrive(
               d.driveId,
               status === 'ALL' ? undefined : status.toLowerCase(),
@@ -187,12 +172,14 @@ export default function CellApplications() {
   }, [drives]);
 
   useEffect(() => {
+    if (!selectedDriveId && !drivesLoaded) return;
     fetchApps(selectedDriveId, page, activeStatus);
-  }, [selectedDriveId, page, activeStatus, fetchApps]);
+  }, [selectedDriveId, page, activeStatus, fetchApps, drivesLoaded]);
 
   useEffect(() => {
+    if (!selectedDriveId && !drivesLoaded) return;
     fetchCounts(selectedDriveId);
-  }, [selectedDriveId, fetchCounts]);
+  }, [selectedDriveId, fetchCounts, drivesLoaded]);
 
   const handleUpdateStatus = async (id, newStatus, notes = null) => {
     setUpdating(true);
