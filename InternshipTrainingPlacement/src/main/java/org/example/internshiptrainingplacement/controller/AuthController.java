@@ -2,6 +2,8 @@ package org.example.internshiptrainingplacement.controller;
 
 import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.dto.StudentRegisterRequest;
+import org.example.internshiptrainingplacement.dto.auth.EmailPasswordLoginRequest;
+import org.example.internshiptrainingplacement.dto.auth.RoleLoginResponse;
 import org.example.internshiptrainingplacement.service.AuthService;
 import org.example.internshiptrainingplacement.dto.GoogleTokenVerifyResponse;
 import java.util.Map;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,5 +54,17 @@ public class AuthController {
         logger.debug("Processing college email login request");
         String token = request.get("token");
         return authService.loginWithCollegeEmail(token);
+    }
+
+    @PostMapping("/faculty-mentor/login")
+    public RoleLoginResponse facultyMentorLogin(@Valid @RequestBody EmailPasswordLoginRequest request) {
+        logger.debug("Processing faculty mentor email/password login request");
+        return authService.loginFacultyMentor(request);
+    }
+
+    @PostMapping("/placement-cell/login")
+    public RoleLoginResponse placementCellLogin(@Valid @RequestBody EmailPasswordLoginRequest request) {
+        logger.debug("Processing placement cell email/password login request");
+        return authService.loginPlacementCell(request);
     }
 }

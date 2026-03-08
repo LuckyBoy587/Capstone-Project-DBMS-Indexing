@@ -17,6 +17,8 @@ import org.example.internshiptrainingplacement.entity.StudentCollegeEmailAuth;
 import org.example.internshiptrainingplacement.entity.StudentGithubAuth;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.UnauthorizedException;
+import org.example.internshiptrainingplacement.repository.FacultyMentorRepository;
+import org.example.internshiptrainingplacement.repository.PlacementCellUserRepository;
 import org.example.internshiptrainingplacement.repository.StudentCollegeEmailAuthRepository;
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
 import org.example.internshiptrainingplacement.dto.StudentRegisterRequest;
@@ -26,7 +28,6 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
-import java.util.Collections;
 import org.example.internshiptrainingplacement.repository.StudentRepository;
 import org.example.internshiptrainingplacement.security.JwtService;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,6 +52,9 @@ public class AuthService {
     private final StudentRepository studentRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository;
+    private final FacultyMentorRepository facultyMentorRepository;
+    private final PlacementCellUserRepository placementCellUserRepository;
+    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     @Value("${spring.security.oauth2.client.registration.github.client-id:}")
@@ -65,10 +69,16 @@ public class AuthService {
     public AuthService(StudentRepository studentRepository,
                        StudentGithubAuthRepository studentGithubAuthRepository,
                        StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository,
+                       FacultyMentorRepository facultyMentorRepository,
+                       PlacementCellUserRepository placementCellUserRepository,
+                       PasswordEncoder passwordEncoder,
                        JwtService jwtService) {
         this.studentRepository = studentRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.studentCollegeEmailAuthRepository = studentCollegeEmailAuthRepository;
+        this.facultyMentorRepository = facultyMentorRepository;
+        this.placementCellUserRepository = placementCellUserRepository;
+        this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
 
@@ -359,6 +369,40 @@ public class AuthService {
 
         String token = jwtService.generateToken(collegeEmailAuth.getCollegeEmail());
         return new AuthLoginResponse(token, toStudentBasicDto(student));
+    }
+
+    @Transactional(readOnly = true)
+    public RoleLoginResponse loginFacultyMentor(EmailPasswordLoginRequest request) {
+        if (request == null || isBlank(request.email()) || isBlank(request.password())) {
+            throw new BadRequestException("Email and password are required");
+        }
+
+        FacultyMentor mentor = facultyMentorRepository.findByEmailIgnoreCaseAndIsActiveTrue(request.email())
+                .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
+
+        if (!passwordEncoder.matches(request.password(), mentor.getPasswordHash())) {
+            throw new UnauthorizedException("Invalid email or password");
+        }
+
+        String token = jwtService.generateToken(mentor.getEmail(), List.of("FACULTY_MENTOR"));
+        return new RoleLoginResponse(token, "FACULTY_MENTOR", mentor.getEmail(), mentor.getFullName());
+    }
+
+    @Transactional(readOnly = true)
+    public RoleLoginResponse loginPlacementCell(EmailPasswordLoginRequest request) {
+        if (request == null || isBlank(request.email()) || isBlank(request.password())) {
+            throw new BadRequestException("Email and password are required");
+        }
+
+        PlacementCellUser placementUser = placementCellUserRepository.findByEmailIgnoreCaseAndIsActiveTrue(request.email())
+                .orElseThrow(() -> new UnauthorizedException("User not found or inactive"));
+
+        if (!passwordEncoder.matches(request.password(), placementUser.getPasswordHash())) {
+            throw new UnauthorizedException("Invalid email or password");
+        }
+
+        String token = jwtService.generateToken(placementUser.getEmail(), List.of("PLACEMENT_CELL"));
+        return new RoleLoginResponse(token, "PLACEMENT_CELL", placementUser.getEmail(), placementUser.getFullName());
     }
 
     private boolean isBlank(String value) {
