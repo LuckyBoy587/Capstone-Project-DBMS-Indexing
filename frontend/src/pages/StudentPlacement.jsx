@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { getPlacementDashboard } from '../api/placement';
-import { createApplication, getApplications, getEligibleDrives } from '../api/student';
+import { createApplication, getApplications, getEligibleDrives, getApplicationRoundProgress } from '../api/student';
 import { useAuth } from '../context/AuthContext';
 import './PlacementOperations.css';
 
@@ -22,6 +22,7 @@ export default function StudentPlacement() {
   const [stats, setStats] = useState(null);
   const [drives, setDrives] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
+  const [myRoundProgress, setMyRoundProgress] = useState({});
   const [applyingDriveId, setApplyingDriveId] = useState(null);
   const [selectedDrive, setSelectedDrive] = useState(null);
 
@@ -52,6 +53,24 @@ export default function StudentPlacement() {
           : []
       );
       setDrives(normalizeArray(eligibleDrivesRes));
+
+      const applications = myAppsRes.status === 'fulfilled'
+        ? myAppsRes.value.data?.content || []
+        : [];
+      const roundEntries = await Promise.allSettled(
+        applications.map(async (application) => {
+          const response = await getApplicationRoundProgress(application.applicationId);
+          return [application.applicationId, response.data || []];
+        })
+      );
+      const roundMap = {};
+      roundEntries.forEach((entry) => {
+        if (entry.status === 'fulfilled') {
+          const [applicationId, progress] = entry.value;
+          roundMap[applicationId] = progress;
+        }
+      });
+      setMyRoundProgress(roundMap);
     } catch (err) {
       console.error(err);
       setMessage({ type: 'danger', text: 'Failed to load placement data.' });
@@ -169,6 +188,58 @@ export default function StudentPlacement() {
         </div>
       </section>
 
+      <section className="card" style={{ marginTop: '1.25rem' }}>
+        <div className="placement-card-header">
+          <h3>My Applications</h3>
+          <span className="badge badge-neutral">Round timeline</span>
+        </div>
+        <div className="apps-grid">
+          {myApplications.length ? myApplications.map((application) => {
+            const rounds = myRoundProgress[application.applicationId] || [];
+            const latestRound = rounds[rounds.length - 1];
+            return (
+              <div key={application.applicationId} className="app-card card">
+                <div className="app-card-header">
+                  <div className="app-card-company">
+                    <div className="app-card-icon">
+                      <ClipboardCheck size={20} />
+                    </div>
+                    <div>
+                      <h3>{application.companyName}</h3>
+                      <span className="app-card-id">{application.driveTitle || 'Placement Drive'}</span>
+                    </div>
+                  </div>
+                  <span className="badge badge-info">{application.status}</span>
+                </div>
+                <div className="app-card-body">
+                  <div className="app-card-row">
+                    <span className="app-card-label">Applied</span>
+                    <span className="app-card-value">{formatDate(application.appliedAt)}</span>
+                  </div>
+                  <div className="app-card-row">
+                    <span className="app-card-label">Last Updated</span>
+                    <span className="app-card-value">{formatDate(application.updatedAt)}</span>
+                  </div>
+                  {latestRound ? (
+                    <div className="app-notes-preview">
+                      <p>Latest round: <strong>{latestRound.roundName}</strong> - {latestRound.status}</p>
+                    </div>
+                  ) : (
+                    <div className="app-notes-preview">
+                      <p>No round progress yet.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          }) : (
+            <div className="empty-state-small card" style={{ gridColumn: '1 / -1' }}>
+              <p className="text-muted">You have no submitted applications yet.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
       {selectedDrive && (
         <div className="modal-overlay" onClick={() => setSelectedDrive(null)}>
           <div className="modal placement-offer-modal" onClick={(e) => e.stopPropagation()}>
@@ -231,6 +302,37 @@ export default function StudentPlacement() {
                   </p>
                 </section>
               </div>
+
+              {myApplications.find((application) => application.driveId === selectedDrive.driveId) && (
+                <div className="detail-section" style={{ marginTop: '1.25rem' }}>
+                  <h3>My Application Progress</h3>
+                  {(() => {
+                    const application = myApplications.find((entry) => entry.driveId === selectedDrive.driveId);
+                    const rounds = myRoundProgress[application?.applicationId] || [];
+                    return rounds.length > 0 ? (
+                      <div className="round-progress-list">
+                        {rounds.map((round) => (
+                          <div key={round.roundId} className="round-progress-item">
+                            <div className="round-progress-top">
+                              <strong>{round.roundName}</strong>
+                              <span className={`badge ${round.status === 'cleared' ? 'badge-success' : round.status === 'rejected' ? 'badge-danger' : 'badge-warning'}`}>
+                                {round.status}
+                              </span>
+                            </div>
+                            <div className="round-progress-meta">
+                              <span>{round.roundType}</span>
+                              <span>{round.scheduledAt ? new Date(round.scheduledAt).toLocaleString() : 'TBA'}</span>
+                            </div>
+                            {round.notes && <p className="detail-notes">{round.notes}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-muted">No round progress recorded for this application yet.</p>
+                    );
+                  })()}
+                </div>
+              )}
             </div>
 
             <div className="modal-footer">

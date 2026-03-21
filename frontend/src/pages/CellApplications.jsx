@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Filter,
 } from 'lucide-react';
-import { listPlacementDrives, getApplicationsByDrive, updateApplicationStatus } from '../api/placement';
+import { listPlacementDrives, getApplicationsByDrive, updateApplicationStatus, getDriveApplicationRoundProgress, updateRoundProgress } from '../api/placement';
 import './Applications.css';
 
 const STATUS_CONFIG = {
@@ -71,6 +71,7 @@ export default function CellApplications() {
   });
   const [sortBy, setSortBy] = useState('appliedAt,desc');
   const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [driveRoundProgress, setDriveRoundProgress] = useState([]);
 
   // Handle Search Debounce
   useEffect(() => {
@@ -156,13 +157,17 @@ export default function CellApplications() {
         );
         setAppsData({ grouped: true, drives: results });
       } else {
-        const response = await getApplicationsByDrive(
-          driveId,
-          status === 'ALL' ? undefined : status.toLowerCase(),
-          p,
-          12
-        );
-        setAppsData(extractPayload(response));
+        const [appsResponse, progressResponse] = await Promise.all([
+          getApplicationsByDrive(
+            driveId,
+            status === 'ALL' ? undefined : status.toLowerCase(),
+            p,
+            12
+          ),
+          getDriveApplicationRoundProgress(driveId),
+        ]);
+        setAppsData(extractPayload(appsResponse));
+        setDriveRoundProgress(progressResponse.data || []);
       }
     } catch (err) {
       console.error(err);
@@ -211,6 +216,9 @@ export default function CellApplications() {
   });
 
   const records = appsData?.content || [];
+  const progressByApplicationId = new Map(
+    driveRoundProgress.map((entry) => [entry.application?.applicationId, entry.rounds || []])
+  );
 
   return (
     <div className="applications-page">
@@ -375,6 +383,7 @@ export default function CellApplications() {
                     <ApplicationCard 
                       key={app.applicationId} 
                       app={app} 
+                      roundProgress={progressByApplicationId.get(app.applicationId) || []}
                       onViewDetails={(a) => {
                         setShowDetail(a);
                         setLocalStatus(a.status);
@@ -400,6 +409,7 @@ export default function CellApplications() {
               <ApplicationCard 
                 key={app.applicationId} 
                 app={app} 
+                roundProgress={progressByApplicationId.get(app.applicationId) || []}
                 onViewDetails={(a) => {
                   setShowDetail(a);
                   setLocalStatus(a.status);
@@ -464,6 +474,31 @@ export default function CellApplications() {
                   <DetailRow label="Readiness Score" value={parseFloat(showDetail.readinessScoreAtApplication || 0).toFixed(1)} />
                   <DetailRow label="CGPA" value={showDetail.cgpa || '8.2'} />
                 </div>
+              </div>
+
+              <div className="detail-section">
+                <h3>Round Progress</h3>
+                {progressByApplicationId.get(showDetail.applicationId)?.length ? (
+                  <div className="round-progress-list">
+                    {progressByApplicationId.get(showDetail.applicationId).map((round) => (
+                      <div key={round.roundId} className="round-progress-item">
+                        <div className="round-progress-top">
+                          <strong>{round.roundName}</strong>
+                          <span className={`badge ${round.status === 'cleared' ? 'badge-success' : round.status === 'rejected' ? 'badge-danger' : 'badge-warning'}`}>
+                            {round.status}
+                          </span>
+                        </div>
+                        <div className="round-progress-meta">
+                          <span>{round.roundType}</span>
+                          <span>{round.scheduledAt ? new Date(round.scheduledAt).toLocaleString() : 'TBA'}</span>
+                        </div>
+                        {round.notes && <p className="detail-notes">{round.notes}</p>}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted">No round progress recorded yet.</p>
+                )}
               </div>
               
               <div className="detail-section">
@@ -553,9 +588,10 @@ export default function CellApplications() {
   );
 }
 
-function ApplicationCard({ app, onViewDetails, onUpdateStatus, updating }) {
+function ApplicationCard({ app, roundProgress, onViewDetails, onUpdateStatus, updating }) {
   const cfg = STATUS_CONFIG[app.status?.toLowerCase()] || STATUS_CONFIG.applied;
   const StatusIcon = cfg.icon;
+  const currentRound = roundProgress[roundProgress.length - 1];
 
   return (
     <div className="app-card card">
@@ -593,6 +629,13 @@ function ApplicationCard({ app, onViewDetails, onUpdateStatus, updating }) {
         {app.notes && (
           <div className="app-notes-preview">
             <p>{app.notes}</p>
+          </div>
+        )}
+        {currentRound && (
+          <div className="app-notes-preview" style={{ marginTop: '0.75rem' }}>
+            <p>
+              Latest round: <strong>{currentRound.roundName}</strong> - {currentRound.status}
+            </p>
           </div>
         )}
       </div>

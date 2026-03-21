@@ -30,6 +30,9 @@ export const createApplication = (driveId) =>
 
 export const getApplication = (id) => api.get(`/student/applications/${id}`);
 
+export const getApplicationRoundProgress = (applicationId) =>
+  api.get(`/student/applications/${applicationId}/round-progress`);
+
 export const getEligibleDrives = () => api.get('/student/eligible-drives');
 
 // ─── Skills ────────────────────────────────────────────

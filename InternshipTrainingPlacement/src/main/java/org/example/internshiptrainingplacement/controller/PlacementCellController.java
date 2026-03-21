@@ -7,10 +7,14 @@ import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
 import org.example.internshiptrainingplacement.dto.DriveRoundCreateRequest;
 import org.example.internshiptrainingplacement.dto.DriveRoundResponse;
+import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
+import org.example.internshiptrainingplacement.dto.RoundProgressUpdateRequest;
+import org.example.internshiptrainingplacement.dto.ApplicationRoundProgressBundleResponse;
 import org.example.internshiptrainingplacement.dto.PlacementCellDashboardResponse;
 import org.example.internshiptrainingplacement.dto.PlacementDriveCreateRequest;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
+import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
 import org.example.internshiptrainingplacement.service.PlacementCellApplicationService;
 import org.example.internshiptrainingplacement.service.PlacementCellDashboardService;
 import org.example.internshiptrainingplacement.service.PlacementDriveService;
@@ -26,13 +30,16 @@ public class PlacementCellController {
 
     private final PlacementDriveService driveService;
     private final PlacementCellApplicationService applicationService;
+    private final ApplicationRoundProgressService roundProgressService;
     private final PlacementCellDashboardService dashboardService;
 
     public PlacementCellController(PlacementDriveService driveService,
                                    PlacementCellApplicationService applicationService,
+                                   ApplicationRoundProgressService roundProgressService,
                                    PlacementCellDashboardService dashboardService) {
         this.driveService = driveService;
         this.applicationService = applicationService;
+        this.roundProgressService = roundProgressService;
         this.dashboardService = dashboardService;
     }
 
@@ -110,5 +117,23 @@ public class PlacementCellController {
     @PatchMapping("/applications/{id}/status")
     public ResponseEntity<ApplicationResponse> updateStatus(@PathVariable Long id, @Valid @RequestBody ApplicationStatusUpdateRequest request) {
         return ResponseEntity.ok(applicationService.updateStatus(id, request));
+    }
+
+    @GetMapping("/applications/{id}/round-progress")
+    public ResponseEntity<List<RoundProgressResponse>> getApplicationRoundProgress(@PathVariable Long id) {
+        return ResponseEntity.ok(roundProgressService.getApplicationRoundProgress(id));
+    }
+
+    @GetMapping("/drives/{id}/applications/round-progress")
+    public ResponseEntity<List<ApplicationRoundProgressBundleResponse>> getDriveRoundProgress(@PathVariable Long id) {
+        return ResponseEntity.ok(roundProgressService.getDriveRoundProgress(id));
+    }
+
+    @PatchMapping("/applications/{applicationId}/rounds/{roundId}/progress")
+    public ResponseEntity<RoundProgressResponse> updateRoundProgress(
+            @PathVariable Long applicationId,
+            @PathVariable Long roundId,
+            @Valid @RequestBody RoundProgressUpdateRequest request) {
+        return ResponseEntity.ok(roundProgressService.updateRoundProgress(applicationId, roundId, request));
     }
 }

@@ -20,6 +20,7 @@ import org.example.internshiptrainingplacement.service.PlacementCellApplicationS
 import org.example.internshiptrainingplacement.service.PlacementCellDashboardService;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.dto.PlacementCellDashboardResponse;
+import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
 import org.springframework.data.domain.PageImpl;
 import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
@@ -55,6 +56,9 @@ class PlacementCellControllerTest {
 
     @MockBean
     private PlacementCellDashboardService dashboardService;
+
+    @MockBean
+    private ApplicationRoundProgressService roundProgressService;
 
     @Test
     @DisplayName("GET /api/v1/placement-cell/dashboard returns 200")

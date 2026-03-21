@@ -21,12 +21,14 @@ import org.example.internshiptrainingplacement.dto.ReadinessScoreResponse;
 import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
 import org.example.internshiptrainingplacement.dto.StudentProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
+import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.security.JwtAuthenticationFilter;
 import org.example.internshiptrainingplacement.security.SecurityConfig;
 import org.example.internshiptrainingplacement.service.ApplicationService;
+import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
 import org.example.internshiptrainingplacement.service.ProgressService;
 import org.example.internshiptrainingplacement.service.ReadinessService;
 import org.example.internshiptrainingplacement.service.StudentService;
@@ -81,6 +83,9 @@ class StudentControllerTest {
     private StubApplicationService applicationService;
 
     @Autowired
+    private StubRoundProgressService roundProgressService;
+
+    @Autowired
     private StubStudentSkillService studentSkillService;
 
     @TestConfiguration
@@ -103,6 +108,11 @@ class StudentControllerTest {
         @Bean
         StubApplicationService applicationService() {
             return new StubApplicationService();
+        }
+
+        @Bean
+        StubRoundProgressService roundProgressService() {
+            return new StubRoundProgressService();
         }
 
         @Bean
@@ -230,6 +240,22 @@ class StudentControllerTest {
         @Override
         public List<PlacementDriveResponse> getEligibleDrives() {
             eligibleCalls++;
+            return List.of();
+        }
+    }
+
+    static class StubRoundProgressService extends ApplicationRoundProgressService {
+        int getMyProgressCalls;
+        Long getMyProgressApplicationId;
+
+        StubRoundProgressService() {
+            super(null, null, null, null);
+        }
+
+        @Override
+        public List<RoundProgressResponse> getMyApplicationRoundProgress(Long applicationId) {
+            getMyProgressCalls++;
+            getMyProgressApplicationId = applicationId;
             return List.of();
         }
     }
