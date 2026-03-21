@@ -15,9 +15,11 @@ import org.example.internshiptrainingplacement.dto.ReadinessScoreResponse;
 import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
 import org.example.internshiptrainingplacement.dto.StudentProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
+import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
 import org.example.internshiptrainingplacement.service.ApplicationService;
+import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
 import org.example.internshiptrainingplacement.service.ProgressService;
 import org.example.internshiptrainingplacement.service.ReadinessService;
 import org.example.internshiptrainingplacement.service.StudentService;
@@ -44,17 +46,20 @@ public class StudentController {
     private final ProgressService progressService;
     private final ReadinessService readinessService;
     private final ApplicationService applicationService;
+    private final ApplicationRoundProgressService roundProgressService;
     private final StudentSkillService studentSkillService;
 
     public StudentController(StudentService studentService,
                              ProgressService progressService,
                              ReadinessService readinessService,
                              ApplicationService applicationService,
+                             ApplicationRoundProgressService roundProgressService,
                              StudentSkillService studentSkillService) {
         this.studentService = studentService;
         this.progressService = progressService;
         this.readinessService = readinessService;
         this.applicationService = applicationService;
+        this.roundProgressService = roundProgressService;
         this.studentSkillService = studentSkillService;
     }
 
@@ -118,6 +123,11 @@ public class StudentController {
     @GetMapping("/applications/{id}")
     public ApplicationResponse getMyApplication(@PathVariable("id") Long applicationId) {
         return applicationService.getMyApplication(applicationId);
+    }
+
+    @GetMapping("/applications/{id}/round-progress")
+    public List<RoundProgressResponse> getMyApplicationRoundProgress(@PathVariable("id") Long applicationId) {
+        return roundProgressService.getMyApplicationRoundProgress(applicationId);
     }
 
     @GetMapping("/eligible-drives")

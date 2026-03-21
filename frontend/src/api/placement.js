@@ -23,6 +23,15 @@ export const getApplicationDetail = (id) => api.get(`/v1/placement-cell/applicat
 export const updateApplicationStatus = (id, status, notes) =>
   api.patch(`/v1/placement-cell/applications/${id}/status`, { status, notes });
 
+export const getApplicationRoundProgress = (applicationId) =>
+  api.get(`/v1/placement-cell/applications/${applicationId}/round-progress`);
+
+export const getDriveApplicationRoundProgress = (driveId) =>
+  api.get(`/v1/placement-cell/drives/${driveId}/applications/round-progress`);
+
+export const updateRoundProgress = (applicationId, roundId, status, notes) =>
+  api.patch(`/v1/placement-cell/applications/${applicationId}/rounds/${roundId}/progress`, { status, notes });
+
 export const listCompanies = () => api.get('/v1/placement-cell/companies');
 
 // Faculty Mentor

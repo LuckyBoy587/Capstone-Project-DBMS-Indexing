@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Building2,
-  Clock,
   CheckCircle2,
   XCircle,
   AlertCircle,
@@ -13,7 +12,8 @@ import {
   Eye,
   X,
 } from 'lucide-react';
-import { getApplications, createApplication, getApplication } from '../api/student';
+import { useNavigate } from 'react-router-dom';
+import { getApplications, createApplication, getApplicationRoundProgress } from '../api/student';
 import { useAuth } from '../context/AuthContext';
 import CellApplications from './CellApplications';
 import './Applications.css';
@@ -37,11 +37,12 @@ export default function Applications() {
 }
 
 function StudentApplications() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [apps, setApps] = useState(null);
   const [showApply, setShowApply] = useState(false);
-  const [showDetail, setShowDetail] = useState(null);
+  const [roundProgressByApp, setRoundProgressByApp] = useState({});
   const [applyForm, setApplyForm] = useState({ driveId: '' });
   const [applying, setApplying] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -51,6 +52,23 @@ function StudentApplications() {
     try {
       const { data } = await getApplications(p, 10);
       setApps(data);
+
+      const applications = data?.content || [];
+      const progressResults = await Promise.allSettled(
+        applications.map(async (application) => {
+          const progressResponse = await getApplicationRoundProgress(application.applicationId);
+          return [application.applicationId, progressResponse.data || []];
+        })
+      );
+
+      const progressMap = {};
+      progressResults.forEach((result) => {
+        if (result.status === 'fulfilled') {
+          const [applicationId, progress] = result.value;
+          progressMap[applicationId] = progress;
+        }
+      });
+      setRoundProgressByApp(progressMap);
     } catch (err) {
       console.error(err);
     } finally {
@@ -82,13 +100,8 @@ function StudentApplications() {
     }
   };
 
-  const handleViewDetail = async (id) => {
-    try {
-      const { data } = await getApplication(id);
-      setShowDetail(data);
-    } catch (err) {
-      console.error(err);
-    }
+  const handleViewDetail = (id) => {
+    navigate(`/applications/${id}`);
   };
 
   if (loading && !apps) {
@@ -169,6 +182,24 @@ function StudentApplications() {
                       <div className="app-card-notes">
                         <span className="app-card-label">Notes</span>
                         <p>{app.notes}</p>
+                      </div>
+                    )}
+
+                    {roundProgressByApp[app.applicationId]?.length > 0 && (
+                      <div className="app-card-notes">
+                        <span className="app-card-label">Round Progress</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          {roundProgressByApp[app.applicationId].slice(0, 3).map((round) => (
+                            <div key={round.roundId} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
+                              <span>{round.roundName}</span>
+                              <span
+                                className={`badge ${round.status === 'cleared' ? 'badge-success' : round.status === 'rejected' ? 'badge-danger' : 'badge-warning'}`}
+                              >
+                                {round.status}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -279,71 +310,6 @@ function StudentApplications() {
           </div>
         </div>
       )}
-
-      {/* Detail Modal */}
-      {showDetail && (
-        <div className="modal-overlay" onClick={() => setShowDetail(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Application Details</h2>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowDetail(null)}>
-                <X size={18} />
-              </button>
-            </div>
-            <div className="modal-body">
-              <div className="detail-grid">
-                <DetailRow label="Application ID" value={`#${showDetail.applicationId}`} />
-                <DetailRow label="Company" value={showDetail.companyName} />
-                <DetailRow label="Drive" value={showDetail.driveTitle || 'N/A'} />
-                <DetailRow
-                  label="Status"
-                  value={
-                    <span
-                      className={`badge ${
-                        STATUS_CONFIG[showDetail.status?.toLowerCase()]?.badge || 'badge-neutral'
-                      }`}
-                    >
-                      {showDetail.status}
-                    </span>
-                  }
-                />
-                <DetailRow
-                  label="Readiness Score"
-                  value={parseFloat(showDetail.readinessScoreAtApplication).toFixed(1)}
-                />
-                <DetailRow
-                  label="Applied At"
-                  value={new Date(showDetail.appliedAt).toLocaleString()}
-                />
-                <DetailRow
-                  label="Last Updated"
-                  value={new Date(showDetail.updatedAt).toLocaleString()}
-                />
-                {showDetail.notes && (
-                  <div className="detail-full">
-                    <span className="detail-label">Notes</span>
-                    <p className="detail-notes">{showDetail.notes}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => setShowDetail(null)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function DetailRow({ label, value }) {
-  return (
-    <div className="detail-row">
-      <span className="detail-label">{label}</span>
-      <span className="detail-value">{value}</span>
     </div>
   );
 }

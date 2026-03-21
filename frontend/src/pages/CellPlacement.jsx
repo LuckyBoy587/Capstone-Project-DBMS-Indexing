@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Plus,
@@ -18,6 +19,7 @@ import {
 import './PlacementOperations.css';
 
 export default function CellPlacement() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState(null);
@@ -130,7 +132,10 @@ export default function CellPlacement() {
                     </td>
                     <td>{item.applicationCount || 0}</td>
                     <td>
-                      <button className="btn btn-sm btn-ghost">
+                      <button
+                        className="btn btn-sm btn-ghost"
+                        onClick={() => navigate(`/placement/${item.driveId}`)}
+                      >
                         <Eye size={14} />
                         Details
                       </button>

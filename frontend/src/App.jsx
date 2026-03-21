@@ -9,8 +9,10 @@ import Profile from './pages/Profile';
 import Progress from './pages/Progress';
 import Readiness from './pages/Readiness';
 import Applications from './pages/Applications';
+import StudentApplicationDetails from './pages/StudentApplicationDetails';
 import Skills from './pages/Skills';
 import PlacementOperations from './pages/PlacementOperations';
+import PlacementDriveDetails from './pages/PlacementDriveDetails';
 
 function ProtectedRoute({ children }) {
   const { token } = useAuth();
@@ -61,8 +63,10 @@ export default function App() {
         <Route path="progress" element={<Progress />} />
         <Route path="readiness" element={<Readiness />} />
         <Route path="applications" element={<Applications />} />
+        <Route path="applications/:id" element={<StudentApplicationDetails />} />
         <Route path="skills" element={<Skills />} />
         <Route path="placement" element={<PlacementOperations />} />
+        <Route path="placement/:id" element={<PlacementDriveDetails />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

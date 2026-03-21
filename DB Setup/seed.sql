@@ -58,7 +58,7 @@ INSERT INTO PLACEMENT_DRIVE (
   allowed_departments_csv, required_skills_csv, application_deadline, status, is_published, created_at
 ) VALUES
   (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'Information Technology, Computer Science', 'Java, Spring Boot, SQL', '2026-03-31 23:59:00', 'PUBLISHED', TRUE, '2026-02-01 10:00:00'),
-  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'Computer Science', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, '2026-02-02 10:15:00'),
+  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'Computer Science, Information Technology', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, '2026-02-02 10:15:00'),
   (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'Information Technology, Electronics and Communication', 'System Design, Docker, Linux', '2026-04-05 23:59:00', 'PUBLISHED', TRUE, '2026-02-03 10:30:00');
 
 INSERT INTO DRIVE_ROUND (
