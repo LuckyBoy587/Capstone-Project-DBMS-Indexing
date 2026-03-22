@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -19,6 +19,7 @@ function parseJwtRoles(token) {
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('itp_token'));
+  const [theme, setTheme] = useState(() => localStorage.getItem('itp_theme') || 'light');
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('itp_user');
     return saved ? JSON.parse(saved) : null;
@@ -32,6 +33,15 @@ export function AuthProvider({ children }) {
     }
     return parsedRoles;
   });
+
+  useEffect(() => {
+    localStorage.setItem('itp_theme', theme);
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const login = useCallback((tokenValue, userData) => {
     localStorage.setItem('itp_token', tokenValue);
@@ -57,10 +67,12 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider value={{
       token,
       roles,
+      theme,
       user,
       student: user?.studentId ? user : null,
       login,
-      logout
+      logout,
+      toggleTheme
     }}>
       {children}
     </AuthContext.Provider>

@@ -32,7 +32,7 @@
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
-  color: white;
+  color: var(--color-on-primary);
   border-radius: var(--radius-md);
   flex-shrink: 0;
 }

@@ -179,30 +179,31 @@ export default function Progress() {
             <h3 className="card-title">Cumulative Problems by Difficulty</h3>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={chartData} barCategoryGap="20%">
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDF1F5" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: '#fff',
-                    border: '1px solid #DDE4EA',
+                    background: 'var(--color-chart-tooltip-bg)',
+                    border: '1px solid var(--color-chart-tooltip-border)',
+                    color: 'var(--color-text)',
                     borderRadius: 8,
                     fontSize: 13,
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Easy" fill="#48BB78" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Medium" fill="#ED8936" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Hard" fill="#E53E3E" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Easy" fill="var(--color-success)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Medium" fill="var(--color-warning)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Hard" fill="var(--color-danger)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -211,22 +212,23 @@ export default function Progress() {
             <h3 className="card-title">Daily Activity & Streak</h3>
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDF1F5" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: '#fff',
-                    border: '1px solid #DDE4EA',
+                    background: 'var(--color-chart-tooltip-bg)',
+                    border: '1px solid var(--color-chart-tooltip-border)',
+                    color: 'var(--color-text)',
                     borderRadius: 8,
                     fontSize: 13,
                   }}

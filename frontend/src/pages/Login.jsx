@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GraduationCap, ArrowRight, AlertCircle, Github, Mail, UserCheck, Briefcase, Users } from 'lucide-react';
+import { GraduationCap, ArrowRight, AlertCircle, Github, Mail, UserCheck, Briefcase, Users, Moon, Sun } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { loginWithCollegeEmail, loginPlacementCell, loginFacultyMentor } from '../api/auth';
@@ -9,7 +9,7 @@ import './Login.css';
 export default function Login() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login } = useAuth();
+  const { login, theme, toggleTheme } = useAuth();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(searchParams.get('error') || '');
@@ -76,6 +76,16 @@ export default function Login() {
       </div>
 
       <div className="login-container">
+        <button
+          type="button"
+          className="login-theme-toggle"
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={toggleTheme}
+        >
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
         {/* Left panel – info */}
         <div className="login-info">
           <div className="login-info-content">

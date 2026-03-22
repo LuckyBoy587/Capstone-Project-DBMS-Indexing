@@ -22,7 +22,7 @@
   justify-content: center;
   border-radius: var(--radius-full);
   background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
-  color: white;
+  color: var(--color-on-primary);
   font-size: var(--font-size-2xl);
   font-weight: 700;
   flex-shrink: 0;

@@ -89,7 +89,7 @@ export default function Readiness() {
   }
 
   const score = latest ? parseFloat(latest.totalScore) : 0;
-  const scoreColor = score >= 80 ? '#48BB78' : score >= 60 ? '#ED8936' : '#E53E3E';
+  const scoreColor = score >= 80 ? 'var(--color-success)' : score >= 60 ? 'var(--color-warning)' : 'var(--color-danger)';
 
   // Radar data
   const radarData = breakdown
@@ -205,7 +205,7 @@ export default function Readiness() {
             label="Skills"
             value={breakdown?.skillScore}
             max={15}
-            color="#805AD5"
+            color="var(--color-skill)"
             inputs={breakdown?.skillInputs}
           />
         </div>
@@ -218,15 +218,15 @@ export default function Readiness() {
             <h3 className="card-title">Score Distribution</h3>
             <ResponsiveContainer width="100%" height={300}>
               <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="75%">
-                <PolarGrid stroke="#EDF1F5" />
+                <PolarGrid stroke="var(--color-chart-grid)" />
                 <PolarAngleAxis
                   dataKey="metric"
-                  tick={{ fontSize: 12, fill: '#6B7C8D' }}
+                  tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }}
                 />
                 <PolarRadiusAxis
                   angle={90}
                   domain={[0, 100]}
-                  tick={{ fontSize: 10, fill: '#A0ADB8' }}
+                  tick={{ fontSize: 10, fill: 'var(--color-chart-tick)' }}
                 />
                 <Radar
                   dataKey="value"
@@ -251,23 +251,24 @@ export default function Readiness() {
                     <stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDF1F5" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                  tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
-                    background: '#fff',
-                    border: '1px solid #DDE4EA',
+                    background: 'var(--color-chart-tooltip-bg)',
+                    border: '1px solid var(--color-chart-tooltip-border)',
+                    color: 'var(--color-text)',
                     borderRadius: 8,
                     fontSize: 13,
                   }}
@@ -291,7 +292,7 @@ export default function Readiness() {
                 <Area
                   type="monotone"
                   dataKey="Consistency"
-                  stroke="#ED8936"
+                  stroke="var(--color-warning)"
                   strokeWidth={1.5}
                   fill="none"
                   strokeDasharray="4 3"
@@ -334,7 +335,7 @@ export default function Readiness() {
             </div>
           </div>
           <div className="readiness-formula-item">
-            <span className="readiness-formula-weight" style={{ background: '#F3E8FF', color: '#805AD5' }}>15%</span>
+            <span className="readiness-formula-weight" style={{ background: 'var(--color-skill-bg)', color: 'var(--color-skill)' }}>15%</span>
             <div>
               <strong>Skill Inventory</strong>
               <p>Based on number of verified skills and proficiency levels</p>
