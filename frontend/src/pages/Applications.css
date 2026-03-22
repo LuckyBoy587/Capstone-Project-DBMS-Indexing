@@ -169,7 +169,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: white;
+  background: var(--color-surface);
   padding: 0.625rem 0.875rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
@@ -187,6 +187,7 @@
   font-size: var(--font-size-sm);
   font-weight: 500;
   background: transparent;
+  color: var(--color-text);
   cursor: pointer;
 }
 
@@ -203,7 +204,7 @@
 }
 
 .stat-card {
-  background: white;
+  background: var(--color-surface);
   padding: var(--space-4);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
@@ -284,11 +285,11 @@
 
 .tab-btn:hover {
   color: var(--color-text);
-  background: rgba(255,255,255,0.5);
+  background: var(--color-surface);
 }
 
 .tab-btn.active {
-  background: white;
+  background: var(--color-surface);
   color: var(--color-primary);
   box-shadow: var(--shadow-sm);
 }
@@ -307,7 +308,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  background: white;
+  background: var(--color-surface);
   padding: 0.625rem 1rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
@@ -318,6 +319,12 @@
   outline: none;
   width: 100%;
   font-size: var(--font-size-sm);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.search-box input::placeholder {
+  color: var(--color-text-muted);
 }
 
 .action-group {
@@ -361,6 +368,8 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   font-size: var(--font-size-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .filters-footer {
@@ -384,7 +393,7 @@
   height: 42px;
   border-radius: 50%;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -439,7 +448,7 @@
   margin-top: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-left: 3px solid var(--color-border);
-  background: #f8fafc;
+  background: var(--color-surface-alt);
 }
 
 .app-notes-preview p {
@@ -530,7 +539,7 @@
 
 .status-actions-grid .btn:active:not(:disabled) {
   transform: scale(0.97);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-inset-sm);
 }
 
 .status-actions-grid .btn-outline {
@@ -551,18 +560,18 @@
 .status-actions-grid .btn-outline:nth-child(1):hover:not(:disabled) {
   background: var(--color-warning);
   border-color: var(--color-warning);
-  color: white;
+  color: var(--color-on-primary);
 }
 
 .status-actions-grid .btn-outline:nth-child(2) {
-  color: #64748b;
-  border-color: #cbd5e1;
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
 }
 
 .status-actions-grid .btn-outline:nth-child(2):hover:not(:disabled) {
-  background: #94a3b8;
-  border-color: #94a3b8;
-  color: white;
+  background: var(--color-text-muted);
+  border-color: var(--color-text-muted);
+  color: var(--color-on-primary);
 }
 
 .status-actions-grid .btn-success {
@@ -572,7 +581,7 @@
 
 .status-actions-grid .btn-success:hover:not(:disabled) {
   background: var(--color-success);
-  color: white;
+  color: var(--color-on-primary);
 }
 
 .status-actions-grid .btn-danger {
@@ -582,25 +591,25 @@
 
 .status-actions-grid .btn-danger:hover:not(:disabled) {
   background: var(--color-danger);
-  color: white;
+  color: var(--color-on-primary);
 }
 
 .status-actions-grid .btn.active {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-on-primary);
   border-color: var(--color-primary);
 }
 
 .status-actions-grid .btn-outline:nth-child(1).active {
   background: var(--color-warning);
   border-color: var(--color-warning);
-  color: white;
+  color: var(--color-on-primary);
 }
 
 .status-actions-grid .btn-outline:nth-child(2).active {
-  background: #94a3b8;
-  border-color: #94a3b8;
-  color: white;
+  background: var(--color-text-muted);
+  border-color: var(--color-text-muted);
+  color: var(--color-on-primary);
 }
 
 .status-actions-grid .btn-success.active {

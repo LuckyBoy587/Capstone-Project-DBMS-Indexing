@@ -210,7 +210,7 @@ export default function Dashboard() {
                 label="Skills"
                 value={parseFloat(breakdown.skillScore)}
                 max={15}
-                color="#805AD5"
+                color="var(--color-skill)"
               />
             </div>
           ) : (
@@ -232,27 +232,28 @@ export default function Dashboard() {
                 <AreaChart data={historyData}>
                   <defs>
                     <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#56A3A6" stopOpacity={0.3} />
-                      <stop offset="100%" stopColor="#56A3A6" stopOpacity={0.02} />
+                      <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#EDF1F5" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
                   <XAxis
                     dataKey="date"
-                    tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                    tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 11, fill: '#A0ADB8' }}
+                    tick={{ fontSize: 11, fill: 'var(--color-chart-tick)' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      background: '#fff',
-                      border: '1px solid #DDE4EA',
+                      background: 'var(--color-chart-tooltip-bg)',
+                      border: '1px solid var(--color-chart-tooltip-border)',
+                      color: 'var(--color-text)',
                       borderRadius: 8,
                       fontSize: 13,
                     }}
@@ -260,7 +261,7 @@ export default function Dashboard() {
                   <Area
                     type="monotone"
                     dataKey="score"
-                    stroke="#56A3A6"
+                    stroke="var(--color-accent)"
                     strokeWidth={2.5}
                     fill="url(#scoreGrad)"
                   />
