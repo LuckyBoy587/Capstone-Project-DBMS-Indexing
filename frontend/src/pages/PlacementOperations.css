@@ -206,6 +206,35 @@
   box-shadow: 0 1px 2px rgba(0,0,0,0.02);
 }
 
+.skill-pill-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.skill-pill-wrap {
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.skill-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.skill-pill-muted {
+  color: var(--color-text-secondary);
+}
+
 .detail-label {
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);

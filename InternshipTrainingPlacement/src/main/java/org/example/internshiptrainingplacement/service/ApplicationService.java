@@ -2,7 +2,12 @@ package org.example.internshiptrainingplacement.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,14 +18,16 @@ import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.entity.Application;
 import org.example.internshiptrainingplacement.entity.ApplicationStatus;
 import org.example.internshiptrainingplacement.entity.Company;
-import org.example.internshiptrainingplacement.entity.PlacementDrive;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
+import org.example.internshiptrainingplacement.entity.PlacementDrive;
 import org.example.internshiptrainingplacement.entity.Student;
+import org.example.internshiptrainingplacement.entity.StudentSkill;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
+import org.example.internshiptrainingplacement.repository.StudentSkillRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -45,17 +52,20 @@ public class ApplicationService {
     private final AuthenticatedRecruiterService authenticatedRecruiterService;
     private final ApplicationRepository applicationRepository;
     private final PlacementDriveRepository driveRepository;
+    private final StudentSkillRepository studentSkillRepository;
     private final ReadinessService readinessService;
 
     public ApplicationService(AuthenticatedStudentService authenticatedStudentService,
                               AuthenticatedRecruiterService authenticatedRecruiterService,
                               ApplicationRepository applicationRepository,
                               PlacementDriveRepository driveRepository,
+                              StudentSkillRepository studentSkillRepository,
                               ReadinessService readinessService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.authenticatedRecruiterService = authenticatedRecruiterService;
         this.applicationRepository = applicationRepository;
         this.driveRepository = driveRepository;
+        this.studentSkillRepository = studentSkillRepository;
         this.readinessService = readinessService;
     }
 
@@ -163,6 +173,14 @@ public class ApplicationService {
     @Transactional(readOnly = true)
     public List<PlacementDriveResponse> getEligibleDrives() {
         Student student = authenticatedStudentService.getAuthenticatedStudent();
+        Set<String> normalizedStudentSkills = studentSkillRepository
+                .findByStudentStudentIdOrderByUpdatedAtDescSkillIdDesc(student.getStudentId())
+                .stream()
+                .map(StudentSkill::getSkillName)
+                .filter(value -> value != null && !value.isBlank())
+                .map(value -> value.trim().toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+
         return driveRepository.findAll().stream()
                 .filter(d -> d.getStatus() == DriveStatus.PUBLISHED && d.getIsPublished())
                 .filter(d -> {
@@ -173,7 +191,18 @@ public class ApplicationService {
                         return false;
                     }
                 })
-                .map(this::mapDriveToResponse)
+                .map(drive -> {
+                    String requiredSkillsRaw = resolveRequiredSkillsValue(drive);
+                    List<String> requiredSkills = parseSkills(requiredSkillsRaw);
+                    int matchScore = calculateMatchScore(normalizedStudentSkills, requiredSkills);
+
+                    PlacementDriveResponse response = mapDriveToResponse(drive);
+                    response.setRequiredSkills(requiredSkills);
+                    response.setRequiredSkillsCsv(requiredSkillsRaw);
+                    response.setMatchScore(matchScore);
+                    return response;
+                })
+                .sorted(Comparator.comparingInt(PlacementDriveResponse::getMatchScore).reversed())
                 .collect(Collectors.toList());
     }
 
@@ -221,7 +250,10 @@ public class ApplicationService {
         response.setMinReadinessScore(drive.getMinReadinessScore());
         response.setGraduationYear(drive.getGraduationYear());
         response.setAllowedDepartmentsCsv(drive.getAllowedDepartmentsCsv());
-        response.setRequiredSkillsCsv(drive.getRequiredSkillsCsv());
+        String requiredSkillsRaw = resolveRequiredSkillsValue(drive);
+        response.setRequiredSkills(parseSkills(requiredSkillsRaw));
+        response.setRequiredSkillsCsv(requiredSkillsRaw);
+        response.setMatchScore(0);
         response.setApplicationDeadline(drive.getApplicationDeadline());
         response.setDriveDate(drive.getDriveDate());
         response.setStatus(drive.getStatus());
@@ -229,5 +261,43 @@ public class ApplicationService {
         response.setCreatedAt(drive.getCreatedAt());
         response.setUpdatedAt(drive.getUpdatedAt());
         return response;
+    }
+
+    private String resolveRequiredSkillsValue(PlacementDrive drive) {
+        if (drive.getRequiredSkills() != null && !drive.getRequiredSkills().isBlank()) {
+            return drive.getRequiredSkills().trim();
+        }
+        if (drive.getRequiredSkillsCsv() != null && !drive.getRequiredSkillsCsv().isBlank()) {
+            return drive.getRequiredSkillsCsv().trim();
+        }
+        return null;
+    }
+
+    private List<String> parseSkills(String rawSkills) {
+        if (rawSkills == null || rawSkills.isBlank()) {
+            return Collections.emptyList();
+        }
+
+        return Arrays.stream(rawSkills.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .collect(Collectors.toList());
+    }
+
+    private int calculateMatchScore(Set<String> normalizedStudentSkills, List<String> requiredSkills) {
+        if (requiredSkills.isEmpty()) {
+            return 0;
+        }
+
+        Set<String> normalizedRequiredSkills = requiredSkills.stream()
+                .map(value -> value.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        long matchedCount = normalizedRequiredSkills.stream()
+                .filter(normalizedStudentSkills::contains)
+                .count();
+
+        double score = (matchedCount * 100.0) / normalizedRequiredSkills.size();
+        return (int) Math.round(score);
     }
 }

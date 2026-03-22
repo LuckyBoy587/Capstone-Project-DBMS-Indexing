@@ -2,6 +2,7 @@ package org.example.internshiptrainingplacement.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
@@ -23,7 +24,9 @@ public class PlacementDriveResponse {
     private BigDecimal minReadinessScore;
     private Integer graduationYear;
     private String allowedDepartmentsCsv;
+    private List<String> requiredSkills;
     private String requiredSkillsCsv;
+    private int matchScore;
     private LocalDateTime applicationDeadline;
     private LocalDateTime driveDate;
     private DriveStatus status;

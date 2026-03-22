@@ -27,6 +27,7 @@ public class PlacementDriveCreateRequest {
     private BigDecimal minReadinessScore;
     private Integer graduationYear;
     private String allowedDepartmentsCsv;
+    private String requiredSkills;
     private String requiredSkillsCsv;
     private LocalDateTime applicationDeadline;
     private LocalDateTime driveDate;

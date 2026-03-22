@@ -146,9 +146,11 @@ export default function StudentPlacement() {
               <tr>
                 <th>Company</th>
                 <th>Role</th>
+                <th>Skills</th>
                 <th>Stipend</th>
                 <th>Location</th>
                 <th>Deadline</th>
+                <th>Match</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -156,13 +158,30 @@ export default function StudentPlacement() {
             <tbody>
               {drives.length ? (
                 drives.map((item) => {
+                  const skills = parseSkillList(item.requiredSkills ?? item.requiredSkillsCsv);
+                  const score = Number.isFinite(item.matchScore) ? item.matchScore : 0;
                   return (
                     <tr key={item.driveId}>
                       <td>{item.companyName || 'N/A'}</td>
                       <td>{item.title || item.jobRole || 'N/A'}</td>
+                      <td>
+                        <div className="skill-pill-list">
+                          {skills.length ? (
+                            skills.slice(0, 3).map((skill) => (
+                              <span key={`${item.driveId}-${skill}`} className="skill-pill">{skill}</span>
+                            ))
+                          ) : (
+                            <span className="skill-pill skill-pill-muted">None</span>
+                          )}
+                          {skills.length > 3 && <span className="skill-pill skill-pill-muted">+{skills.length - 3}</span>}
+                        </div>
+                      </td>
                       <td>{item.stipendRange || 'N/A'}</td>
                       <td>{item.location || 'N/A'}</td>
                       <td>{formatDate(item.applicationDeadline)}</td>
+                      <td>
+                        <span className={`badge ${getMatchBadgeClass(score)}`}>{score}% match</span>
+                      </td>
                       <td>
                         <span className="badge badge-neutral">{item.status || 'OPEN'}</span>
                       </td>
@@ -180,7 +199,7 @@ export default function StudentPlacement() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="text-muted">No placement drives available right now.</td>
+                  <td colSpan={9} className="text-muted">No placement drives available right now.</td>
                 </tr>
               )}
             </tbody>
@@ -245,6 +264,9 @@ export default function StudentPlacement() {
           <div className="modal placement-offer-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>{selectedDrive.title || selectedDrive.jobRole || 'Placement Drive'}</h2>
+              <span className={`badge ${getMatchBadgeClass(Number.isFinite(selectedDrive.matchScore) ? selectedDrive.matchScore : 0)}`}>
+                {Number.isFinite(selectedDrive.matchScore) ? selectedDrive.matchScore : 0}% match
+              </span>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
@@ -291,7 +313,15 @@ export default function StudentPlacement() {
 
                   <div className="offer-skills">
                     <span className="detail-label">Skills Required</span>
-                    <p className="detail-value">{formatSkills(selectedDrive.requiredSkillsCsv || selectedDrive.requiredSkills)}</p>
+                    <div className="skill-pill-list skill-pill-wrap">
+                      {parseSkillList(selectedDrive.requiredSkills ?? selectedDrive.requiredSkillsCsv).length ? (
+                        parseSkillList(selectedDrive.requiredSkills ?? selectedDrive.requiredSkillsCsv).map((skill) => (
+                          <span key={`modal-${selectedDrive.driveId}-${skill}`} className="skill-pill">{skill}</span>
+                        ))
+                      ) : (
+                        <span className="skill-pill skill-pill-muted">No required skills specified</span>
+                      )}
+                    </div>
                   </div>
                 </section>
 
@@ -410,6 +440,23 @@ function formatSkills(value) {
     .map((skill) => skill.trim())
     .filter(Boolean)
     .join(', ') || 'N/A';
+}
+
+function parseSkillList(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value.map((skill) => String(skill).trim()).filter(Boolean);
+  }
+  return String(value)
+    .split(',')
+    .map((skill) => skill.trim())
+    .filter(Boolean);
+}
+
+function getMatchBadgeClass(score) {
+  if (score >= 70) return 'badge-success';
+  if (score >= 40) return 'badge-warning';
+  return 'badge-neutral';
 }
 
 function formatBoolean(value) {
