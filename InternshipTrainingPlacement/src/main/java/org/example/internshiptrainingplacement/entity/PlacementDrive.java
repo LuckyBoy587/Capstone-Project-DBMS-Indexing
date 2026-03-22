@@ -66,6 +66,9 @@ public class PlacementDrive {
     @Column(name = "allowed_departments_csv", columnDefinition = "TEXT")
     private String allowedDepartmentsCsv;
 
+    @Column(name = "required_skills", length = 500)
+    private String requiredSkills;
+
     @Column(name = "required_skills_csv", columnDefinition = "TEXT")
     private String requiredSkillsCsv;
 

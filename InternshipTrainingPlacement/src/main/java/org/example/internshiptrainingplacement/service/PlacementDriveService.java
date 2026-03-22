@@ -1,6 +1,8 @@
 package org.example.internshiptrainingplacement.service;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.example.internshiptrainingplacement.dto.PlacementDriveCreateRequest;
@@ -61,7 +63,9 @@ public class PlacementDriveService {
         drive.setMinReadinessScore(request.getMinReadinessScore());
         drive.setGraduationYear(request.getGraduationYear());
         drive.setAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv());
-        drive.setRequiredSkillsCsv(request.getRequiredSkillsCsv());
+        String requiredSkillsValue = resolveRequiredSkills(request);
+        drive.setRequiredSkills(requiredSkillsValue);
+        drive.setRequiredSkillsCsv(requiredSkillsValue);
         drive.setApplicationDeadline(request.getApplicationDeadline());
         drive.setDriveDate(request.getDriveDate());
         drive.setStatus(DriveStatus.DRAFT);
@@ -88,7 +92,9 @@ public class PlacementDriveService {
         drive.setMinReadinessScore(request.getMinReadinessScore());
         drive.setGraduationYear(request.getGraduationYear());
         drive.setAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv());
-        drive.setRequiredSkillsCsv(request.getRequiredSkillsCsv());
+        String requiredSkillsValue = resolveRequiredSkills(request);
+        drive.setRequiredSkills(requiredSkillsValue);
+        drive.setRequiredSkillsCsv(requiredSkillsValue);
         drive.setApplicationDeadline(request.getApplicationDeadline());
         drive.setDriveDate(request.getDriveDate());
         drive.setUpdatedAt(LocalDateTime.now());
@@ -173,7 +179,13 @@ public class PlacementDriveService {
         response.setMinReadinessScore(drive.getMinReadinessScore());
         response.setGraduationYear(drive.getGraduationYear());
         response.setAllowedDepartmentsCsv(drive.getAllowedDepartmentsCsv());
-        response.setRequiredSkillsCsv(drive.getRequiredSkillsCsv());
+        String requiredSkillsValue = drive.getRequiredSkills();
+        if (requiredSkillsValue == null || requiredSkillsValue.isBlank()) {
+            requiredSkillsValue = drive.getRequiredSkillsCsv();
+        }
+        response.setRequiredSkills(parseSkills(requiredSkillsValue));
+        response.setRequiredSkillsCsv(requiredSkillsValue);
+        response.setMatchScore(0);
         response.setApplicationDeadline(drive.getApplicationDeadline());
         response.setDriveDate(drive.getDriveDate());
         response.setStatus(drive.getStatus());
@@ -194,5 +206,25 @@ public class PlacementDriveService {
         response.setVenueOrLink(round.getVenueOrLink());
         response.setInstructions(round.getInstructions());
         return response;
+    }
+
+    private String resolveRequiredSkills(PlacementDriveCreateRequest request) {
+        if (request.getRequiredSkills() != null && !request.getRequiredSkills().isBlank()) {
+            return request.getRequiredSkills().trim();
+        }
+        if (request.getRequiredSkillsCsv() != null && !request.getRequiredSkillsCsv().isBlank()) {
+            return request.getRequiredSkillsCsv().trim();
+        }
+        return null;
+    }
+
+    private List<String> parseSkills(String rawSkills) {
+        if (rawSkills == null || rawSkills.isBlank()) {
+            return Collections.emptyList();
+        }
+        return Arrays.stream(rawSkills.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .collect(Collectors.toList());
     }
 }

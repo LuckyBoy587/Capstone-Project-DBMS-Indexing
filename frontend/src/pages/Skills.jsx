@@ -10,18 +10,8 @@ import {
   Star,
 } from 'lucide-react';
 import { getSkills, createSkill, updateSkill, deleteSkill } from '../api/student';
+import { loadSkillCatalog } from '../utils/skillCatalog';
 import './Skills.css';
-
-const CATEGORIES = [
-  'DSA',
-  'Web Dev',
-  'Database',
-  'CS Fundamentals',
-  'DevOps',
-  'Mobile',
-  'Machine Learning',
-  'Other',
-];
 
 const PROFICIENCY_LABELS = { 1: 'Beginner', 2: 'Intermediate', 3: 'Advanced' };
 
@@ -32,6 +22,9 @@ export default function Skills() {
   const [editSkill, setEditSkill] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [skillCatalog, setSkillCatalog] = useState({ categories: [], flatSkills: [] });
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [selectedSkillId, setSelectedSkillId] = useState('');
 
   // Add form
   const [addForm, setAddForm] = useState({
@@ -62,6 +55,39 @@ export default function Skills() {
   useEffect(() => {
     fetchSkills();
   }, [fetchSkills]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchCatalog() {
+      try {
+        const catalog = await loadSkillCatalog();
+        if (!isMounted) return;
+
+        setSkillCatalog(catalog);
+        if (catalog.categories.length > 0) {
+          const firstCategory = catalog.categories[0];
+          setSelectedCategoryId(firstCategory.id);
+          setAddForm((prev) => ({
+            ...prev,
+            category: firstCategory.label,
+          }));
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchCatalog();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const availableCatalogSkills = selectedCategoryId
+    ? skillCatalog.flatSkills.filter((skill) => skill.categoryId === selectedCategoryId)
+    : [];
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -125,6 +151,47 @@ export default function Skills() {
     setEditLevel(skill.proficiencyLevel);
   };
 
+  const openAddModal = () => {
+    setShowAdd(true);
+    if (skillCatalog.categories.length > 0 && !selectedCategoryId) {
+      const firstCategory = skillCatalog.categories[0];
+      setSelectedCategoryId(firstCategory.id);
+      setAddForm((prev) => ({
+        ...prev,
+        category: firstCategory.label,
+        skillName: '',
+      }));
+    }
+  };
+
+  const handleCategoryChange = (categoryId) => {
+    setSelectedCategoryId(categoryId);
+    setSelectedSkillId('');
+
+    const category = skillCatalog.categories.find((item) => item.id === categoryId);
+    setAddForm((prev) => ({
+      ...prev,
+      category: category?.label || prev.category,
+      skillName: '',
+    }));
+  };
+
+  const handleSkillChange = (skillId) => {
+    setSelectedSkillId(skillId);
+
+    const chosenSkill = skillCatalog.flatSkills.find((skill) => skill.id === skillId);
+    if (!chosenSkill) {
+      setAddForm((prev) => ({ ...prev, skillName: '' }));
+      return;
+    }
+
+    setAddForm((prev) => ({
+      ...prev,
+      skillName: chosenSkill.label,
+      category: chosenSkill.categoryLabel,
+    }));
+  };
+
   if (loading) {
     return (
       <div className="loading-container">
@@ -148,7 +215,7 @@ export default function Skills() {
           <h1>My Skills</h1>
           <p>Manage your technical skill inventory</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
+        <button className="btn btn-primary" onClick={openAddModal}>
           <Plus size={16} />
           Add Skill
         </button>
@@ -233,7 +300,7 @@ export default function Skills() {
             <p>Add your technical skills to improve your readiness score.</p>
             <button
               className="btn btn-primary"
-              onClick={() => setShowAdd(true)}
+              onClick={openAddModal}
               style={{ marginTop: '1rem' }}
             >
               <Plus size={16} />
@@ -256,33 +323,61 @@ export default function Skills() {
             <form onSubmit={handleAdd}>
               <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
                 <div className="form-group">
-                  <label className="form-label">Skill Name</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="e.g., React, Dynamic Programming"
-                    value={addForm.skillName}
-                    onChange={(e) =>
-                      setAddForm({ ...addForm, skillName: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Category</label>
+                  <label className="form-label">Skill Category</label>
                   <select
                     className="form-select"
-                    value={addForm.category}
-                    onChange={(e) =>
-                      setAddForm({ ...addForm, category: e.target.value })
-                    }
+                    value={selectedCategoryId}
+                    onChange={(e) => handleCategoryChange(e.target.value)}
+                    required
                   >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+                    <option value="">Select category</option>
+                    {skillCatalog.categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.label}
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Skill</label>
+                  <select
+                    className="form-select"
+                    value={selectedSkillId}
+                    onChange={(e) => handleSkillChange(e.target.value)}
+                    required
+                  >
+                    <option value="">Select skill</option>
+                    {availableCatalogSkills.map((skill) => (
+                      <option key={skill.id} value={skill.id}>
+                        {skill.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Selected Skill</label>
+                  <div className="skills-picker-pills">
+                    {addForm.skillName ? (
+                      <span className="picker-pill">
+                        {addForm.skillName}
+                        <button
+                          type="button"
+                          className="picker-pill-remove"
+                          onClick={() => {
+                            setSelectedSkillId('');
+                            setAddForm((prev) => ({ ...prev, skillName: '' }));
+                          }}
+                          aria-label="Clear selected skill"
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ) : (
+                      <span className="picker-pill picker-pill-muted">No skill selected</span>
+                    )}
+                  </div>
                 </div>
                 <div className="form-group">
                   <label className="form-label">Proficiency Level</label>

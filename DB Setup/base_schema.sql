@@ -150,6 +150,7 @@ CREATE TABLE PLACEMENT_DRIVE (
   graduation_year YEAR NULL,
   allowed_departments_csv TEXT NULL,
   required_skills_csv TEXT NULL,
+  required_skills VARCHAR(500) NULL,
   application_deadline DATETIME NULL,
   drive_date DATETIME NULL,
   status ENUM('DRAFT', 'PUBLISHED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED', 'CANCELLED') DEFAULT 'DRAFT',

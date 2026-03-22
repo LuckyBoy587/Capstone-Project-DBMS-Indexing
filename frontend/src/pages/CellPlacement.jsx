@@ -9,13 +9,14 @@ import {
   Users,
   CheckCircle,
   X,
-  Building,
 } from 'lucide-react';
 import {
   getPlacementDashboard,
   listPlacementDrives,
+  listCompanies,
   createPlacementDrive,
 } from '../api/placement';
+import { loadSkillCatalog } from '../utils/skillCatalog';
 import './PlacementOperations.css';
 
 export default function CellPlacement() {
@@ -26,10 +27,50 @@ export default function CellPlacement() {
 
   const [stats, setStats] = useState(null);
   const [drives, setDrives] = useState([]);
+  const [companies, setCompanies] = useState([]);
+  const [skillCatalog, setSkillCatalog] = useState({ categories: [], flatSkills: [] });
+  const [selectedRequiredSkillId, setSelectedRequiredSkillId] = useState('');
+  const [selectedRequiredSkills, setSelectedRequiredSkills] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({
+    companyId: '',
+    title: '',
+    jobRole: '',
+    description: '',
+    location: '',
+    jobType: 'INTERNSHIP',
+    stipendRange: '',
+    minCgpa: '',
+    minReadinessScore: '',
+    graduationYear: '',
+    allowedDepartmentsCsv: '',
+    applicationDeadline: '',
+    driveDate: '',
+  });
 
   useEffect(() => {
     fetchAll(true);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchCatalog() {
+      try {
+        const catalog = await loadSkillCatalog();
+        if (!isMounted) return;
+        setSkillCatalog(catalog);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchCatalog();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   async function fetchAll(initialLoad = false) {
@@ -37,9 +78,10 @@ export default function CellPlacement() {
     else setRefreshing(true);
 
     try {
-      const [statsRes, drivesRes] = await Promise.allSettled([
+      const [statsRes, drivesRes, companiesRes] = await Promise.allSettled([
         getPlacementDashboard(),
         listPlacementDrives(),
+        listCompanies(),
       ]);
 
       setStats(statsRes.status === 'fulfilled' ? statsRes.value.data : null);
@@ -48,6 +90,7 @@ export default function CellPlacement() {
           ? drivesRes.value.data?.content || []
           : []
       );
+      setCompanies(companiesFromSettledResult(companiesRes));
     } catch (err) {
       console.error(err);
       setMessage({ type: 'danger', text: 'Failed to load placement data.' });
@@ -60,6 +103,78 @@ export default function CellPlacement() {
   const handleRefresh = () => {
     setMessage(null);
     fetchAll(false);
+  };
+
+  const handleCreateDrive = async (event) => {
+    event.preventDefault();
+    if (!form.companyId || !form.title.trim()) {
+      setMessage({ type: 'danger', text: 'Company and title are required.' });
+      return;
+    }
+
+    setCreating(true);
+    setMessage(null);
+    try {
+      const payload = {
+        companyId: Number(form.companyId),
+        title: form.title.trim(),
+        jobRole: nullableString(form.jobRole),
+        description: nullableString(form.description),
+        location: nullableString(form.location),
+        jobType: nullableString(form.jobType),
+        stipendRange: nullableString(form.stipendRange),
+        minCgpa: nullableNumber(form.minCgpa),
+        minReadinessScore: nullableNumber(form.minReadinessScore),
+        graduationYear: nullableInteger(form.graduationYear),
+        allowedDepartmentsCsv: nullableCsv(form.allowedDepartmentsCsv),
+        requiredSkillsCsv: nullableCsv(selectedRequiredSkills.join(', ')),
+        applicationDeadline: nullableDateTime(form.applicationDeadline),
+        driveDate: nullableDateTime(form.driveDate),
+      };
+
+      await createPlacementDrive(payload);
+      setMessage({ type: 'success', text: 'Placement drive created successfully.' });
+      setShowCreateModal(false);
+      setForm({
+        companyId: '',
+        title: '',
+        jobRole: '',
+        description: '',
+        location: '',
+        jobType: 'INTERNSHIP',
+        stipendRange: '',
+        minCgpa: '',
+        minReadinessScore: '',
+        graduationYear: '',
+        allowedDepartmentsCsv: '',
+        applicationDeadline: '',
+        driveDate: '',
+      });
+      setSelectedRequiredSkillId('');
+      setSelectedRequiredSkills([]);
+      fetchAll(false);
+    } catch (err) {
+      console.error(err);
+      setMessage({ type: 'danger', text: extractError(err, 'Failed to create placement drive.') });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const addRequiredSkill = () => {
+    if (!selectedRequiredSkillId) return;
+    const selectedSkill = skillCatalog.flatSkills.find((skill) => skill.id === selectedRequiredSkillId);
+    if (!selectedSkill) return;
+
+    setSelectedRequiredSkills((prev) => {
+      if (prev.includes(selectedSkill.label)) return prev;
+      return [...prev, selectedSkill.label];
+    });
+    setSelectedRequiredSkillId('');
+  };
+
+  const removeRequiredSkill = (label) => {
+    setSelectedRequiredSkills((prev) => prev.filter((skill) => skill !== label));
   };
 
   if (loading) {
@@ -152,7 +267,7 @@ export default function CellPlacement() {
         </div>
       </section>
 
-      {/* Placeholder for Create Modal */}
+      {/* Create Modal */}
       {showCreateModal && (
         <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
@@ -162,13 +277,214 @@ export default function CellPlacement() {
                 <X size={18} />
               </button>
             </div>
-            <div className="modal-body">
-              <p>Drive creation form will be implemented here.</p>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => setShowCreateModal(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={() => setShowCreateModal(false)}>Create</button>
-            </div>
+            <form onSubmit={handleCreateDrive}>
+              <div className="modal-body" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+                <div className="form-group">
+                  <label className="form-label">Company</label>
+                  <select
+                    className="form-input"
+                    value={form.companyId}
+                    onChange={(e) => setForm((prev) => ({ ...prev, companyId: e.target.value }))}
+                    required
+                  >
+                    <option value="">Select company</option>
+                    {companies.map((company) => (
+                      <option key={company.companyId} value={company.companyId}>{company.companyName}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Title</label>
+                  <input
+                    className="form-input"
+                    value={form.title}
+                    onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+                    placeholder="Software Engineer Intern"
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Job Role</label>
+                  <input
+                    className="form-input"
+                    value={form.jobRole}
+                    onChange={(e) => setForm((prev) => ({ ...prev, jobRole: e.target.value }))}
+                    placeholder="Backend Developer"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Location</label>
+                  <input
+                    className="form-input"
+                    value={form.location}
+                    onChange={(e) => setForm((prev) => ({ ...prev, location: e.target.value }))}
+                    placeholder="Coimbatore / Remote"
+                  />
+                </div>
+
+                <div className="placement-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Job Type</label>
+                    <select
+                      className="form-input"
+                      value={form.jobType}
+                      onChange={(e) => setForm((prev) => ({ ...prev, jobType: e.target.value }))}
+                    >
+                      <option value="INTERNSHIP">Internship</option>
+                      <option value="FULL_TIME">Full Time</option>
+                      <option value="BOTH">Both</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Stipend Range</label>
+                    <input
+                      className="form-input"
+                      value={form.stipendRange}
+                      onChange={(e) => setForm((prev) => ({ ...prev, stipendRange: e.target.value }))}
+                      placeholder="4 LPA - 6 LPA"
+                    />
+                  </div>
+                </div>
+
+                <div className="placement-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Minimum CGPA</label>
+                    <input
+                      type="number"
+                      className="form-input"
+                      step="0.01"
+                      min="0"
+                      max="10"
+                      value={form.minCgpa}
+                      onChange={(e) => setForm((prev) => ({ ...prev, minCgpa: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Minimum Readiness</label>
+                    <input
+                      type="number"
+                      className="form-input"
+                      step="0.01"
+                      min="0"
+                      value={form.minReadinessScore}
+                      onChange={(e) => setForm((prev) => ({ ...prev, minReadinessScore: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="placement-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Graduation Year</label>
+                    <input
+                      type="number"
+                      className="form-input"
+                      min="2020"
+                      max="2100"
+                      value={form.graduationYear}
+                      onChange={(e) => setForm((prev) => ({ ...prev, graduationYear: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Allowed Departments (comma-separated)</label>
+                    <input
+                      className="form-input"
+                      value={form.allowedDepartmentsCsv}
+                      onChange={(e) => setForm((prev) => ({ ...prev, allowedDepartmentsCsv: e.target.value }))}
+                      placeholder="CSE, IT, ECE"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Required Skills (select and add)</label>
+                  <div className="skill-picker-row">
+                    <select
+                      className="form-input"
+                      value={selectedRequiredSkillId}
+                      onChange={(e) => setSelectedRequiredSkillId(e.target.value)}
+                    >
+                      <option value="">Select skill</option>
+                      {skillCatalog.categories.map((category) => (
+                        <optgroup key={category.id} label={category.label}>
+                          {category.skills.map((skill) => (
+                            <option key={skill.id} value={skill.id}>{skill.label}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <button type="button" className="btn btn-outline" onClick={addRequiredSkill}>
+                      Add Skill
+                    </button>
+                  </div>
+                  <div className="skill-pill-list skill-pill-wrap" style={{ marginTop: 'var(--space-2)' }}>
+                    {selectedRequiredSkills.length ? (
+                      selectedRequiredSkills.map((skill) => (
+                        <span key={skill} className="skill-pill">
+                          {skill}
+                          <button
+                            type="button"
+                            className="pill-remove-btn"
+                            onClick={() => removeRequiredSkill(skill)}
+                            aria-label={`Remove ${skill}`}
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="skill-pill skill-pill-muted">No skills selected</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="placement-grid-2">
+                  <div className="form-group">
+                    <label className="form-label">Application Deadline</label>
+                    <input
+                      type="datetime-local"
+                      className="form-input"
+                      value={form.applicationDeadline}
+                      onChange={(e) => setForm((prev) => ({ ...prev, applicationDeadline: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Drive Date</label>
+                    <input
+                      type="datetime-local"
+                      className="form-input"
+                      value={form.driveDate}
+                      onChange={(e) => setForm((prev) => ({ ...prev, driveDate: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Description</label>
+                  <textarea
+                    className="form-input"
+                    rows={4}
+                    value={form.description}
+                    onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+                    placeholder="Brief drive description"
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-outline" onClick={() => setShowCreateModal(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={creating}>
+                  {creating ? 'Creating...' : 'Create'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -188,4 +504,47 @@ function StatCard({ icon: Icon, label, value, tone }) {
       </div>
     </div>
   );
+}
+
+function companiesFromSettledResult(result) {
+  if (result?.status !== 'fulfilled') return [];
+  const data = result.value?.data;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.content)) return data.content;
+  return [];
+}
+
+function nullableString(value) {
+  const trimmed = String(value ?? '').trim();
+  return trimmed ? trimmed : null;
+}
+
+function nullableCsv(value) {
+  const normalized = String(value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .join(', ');
+  return normalized || null;
+}
+
+function nullableNumber(value) {
+  if (value === '' || value === null || value === undefined) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function nullableInteger(value) {
+  if (value === '' || value === null || value === undefined) return null;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function nullableDateTime(value) {
+  const trimmed = String(value ?? '').trim();
+  return trimmed || null;
+}
+
+function extractError(err, fallback) {
+  return err?.response?.data?.message || err?.response?.data?.error || fallback;
 }
