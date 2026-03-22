@@ -16,6 +16,7 @@ import {
   listCompanies,
   createPlacementDrive,
 } from '../api/placement';
+import { loadSkillCatalog } from '../utils/skillCatalog';
 import './PlacementOperations.css';
 
 export default function CellPlacement() {
@@ -27,6 +28,9 @@ export default function CellPlacement() {
   const [stats, setStats] = useState(null);
   const [drives, setDrives] = useState([]);
   const [companies, setCompanies] = useState([]);
+  const [skillCatalog, setSkillCatalog] = useState({ categories: [], flatSkills: [] });
+  const [selectedRequiredSkillId, setSelectedRequiredSkillId] = useState('');
+  const [selectedRequiredSkills, setSelectedRequiredSkills] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({
@@ -41,13 +45,32 @@ export default function CellPlacement() {
     minReadinessScore: '',
     graduationYear: '',
     allowedDepartmentsCsv: '',
-    requiredSkillsCsv: '',
     applicationDeadline: '',
     driveDate: '',
   });
 
   useEffect(() => {
     fetchAll(true);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchCatalog() {
+      try {
+        const catalog = await loadSkillCatalog();
+        if (!isMounted) return;
+        setSkillCatalog(catalog);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchCatalog();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   async function fetchAll(initialLoad = false) {
@@ -104,7 +127,7 @@ export default function CellPlacement() {
         minReadinessScore: nullableNumber(form.minReadinessScore),
         graduationYear: nullableInteger(form.graduationYear),
         allowedDepartmentsCsv: nullableCsv(form.allowedDepartmentsCsv),
-        requiredSkillsCsv: nullableCsv(form.requiredSkillsCsv),
+        requiredSkillsCsv: nullableCsv(selectedRequiredSkills.join(', ')),
         applicationDeadline: nullableDateTime(form.applicationDeadline),
         driveDate: nullableDateTime(form.driveDate),
       };
@@ -124,10 +147,11 @@ export default function CellPlacement() {
         minReadinessScore: '',
         graduationYear: '',
         allowedDepartmentsCsv: '',
-        requiredSkillsCsv: '',
         applicationDeadline: '',
         driveDate: '',
       });
+      setSelectedRequiredSkillId('');
+      setSelectedRequiredSkills([]);
       fetchAll(false);
     } catch (err) {
       console.error(err);
@@ -135,6 +159,22 @@ export default function CellPlacement() {
     } finally {
       setCreating(false);
     }
+  };
+
+  const addRequiredSkill = () => {
+    if (!selectedRequiredSkillId) return;
+    const selectedSkill = skillCatalog.flatSkills.find((skill) => skill.id === selectedRequiredSkillId);
+    if (!selectedSkill) return;
+
+    setSelectedRequiredSkills((prev) => {
+      if (prev.includes(selectedSkill.label)) return prev;
+      return [...prev, selectedSkill.label];
+    });
+    setSelectedRequiredSkillId('');
+  };
+
+  const removeRequiredSkill = (label) => {
+    setSelectedRequiredSkills((prev) => prev.filter((skill) => skill !== label));
   };
 
   if (loading) {
@@ -362,13 +402,45 @@ export default function CellPlacement() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Required Skills (comma-separated)</label>
-                  <input
-                    className="form-input"
-                    value={form.requiredSkillsCsv}
-                    onChange={(e) => setForm((prev) => ({ ...prev, requiredSkillsCsv: e.target.value }))}
-                    placeholder="Java, Spring Boot, MySQL"
-                  />
+                  <label className="form-label">Required Skills (select and add)</label>
+                  <div className="skill-picker-row">
+                    <select
+                      className="form-input"
+                      value={selectedRequiredSkillId}
+                      onChange={(e) => setSelectedRequiredSkillId(e.target.value)}
+                    >
+                      <option value="">Select skill</option>
+                      {skillCatalog.categories.map((category) => (
+                        <optgroup key={category.id} label={category.label}>
+                          {category.skills.map((skill) => (
+                            <option key={skill.id} value={skill.id}>{skill.label}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <button type="button" className="btn btn-outline" onClick={addRequiredSkill}>
+                      Add Skill
+                    </button>
+                  </div>
+                  <div className="skill-pill-list skill-pill-wrap" style={{ marginTop: 'var(--space-2)' }}>
+                    {selectedRequiredSkills.length ? (
+                      selectedRequiredSkills.map((skill) => (
+                        <span key={skill} className="skill-pill">
+                          {skill}
+                          <button
+                            type="button"
+                            className="pill-remove-btn"
+                            onClick={() => removeRequiredSkill(skill)}
+                            aria-label={`Remove ${skill}`}
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="skill-pill skill-pill-muted">No skills selected</span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="placement-grid-2">

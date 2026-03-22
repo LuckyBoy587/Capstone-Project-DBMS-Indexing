@@ -235,6 +235,31 @@
   color: var(--color-text-secondary);
 }
 
+.skill-picker-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+}
+
+.pill-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: var(--space-1);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pill-remove-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
 .detail-label {
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
@@ -371,5 +396,9 @@
 
   .detail-notes {
     min-height: 120px;
+  }
+
+  .skill-picker-row {
+    grid-template-columns: 1fr;
   }
 }
