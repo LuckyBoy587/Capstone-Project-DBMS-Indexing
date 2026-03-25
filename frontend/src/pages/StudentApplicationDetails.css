@@ -55,8 +55,10 @@
   min-width: 180px;
   border-radius: 14px;
   padding: 1rem 1.1rem;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--color-surface);
   backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-sm);
 }
 
 .score-label {
@@ -151,35 +153,35 @@
 
 .timeline-line {
   width: 2px;
-  background: linear-gradient(180deg, rgba(117, 124, 156, 0.4), rgba(117, 124, 156, 0.15));
+  background: linear-gradient(180deg, var(--color-border), var(--color-border-light));
   flex: 1;
   margin-top: 0.4rem;
 }
 
 .timeline-card {
-  background: #fbfcff;
-  border: 1px solid #e7ecf4;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
   border-radius: 14px;
   padding: 1rem;
   box-shadow: var(--shadow-xs);
 }
 
 .timeline-card.in_review {
-  background: #f4f2ff;
-  border-color: #d4cfff;
-  box-shadow: inset 3px 0 0 #4f46e5;
+  background: var(--color-info-bg);
+  border-color: var(--color-border);
+  box-shadow: inset 3px 0 0 var(--color-info);
 }
 
 .timeline-card.cleared {
-  background: #fbfdfc;
-  border-color: #d8eee3;
-  box-shadow: inset 3px 0 0 #10b981;
+  background: var(--color-success-bg);
+  border-color: var(--color-border);
+  box-shadow: inset 3px 0 0 var(--color-success);
 }
 
 .timeline-card.rejected {
-  background: #fff8f9;
-  border-color: #f6d8dd;
-  box-shadow: inset 3px 0 0 #d34f5d;
+  background: var(--color-danger-bg);
+  border-color: var(--color-border);
+  box-shadow: inset 3px 0 0 var(--color-danger);
 }
 
 .timeline-card-header {
@@ -211,30 +213,30 @@
 }
 
 .round-state.completed {
-  color: #14905b;
-  background: #e9f8f0;
+  color: var(--color-success);
+  background: var(--color-success-bg);
 }
 
 .round-state.ongoing {
-  color: #473ad9;
-  background: #eceafe;
+  color: var(--color-info);
+  background: var(--color-info-bg);
 }
 
 .round-state.rejected {
-  color: #bf2c40;
-  background: #fdecef;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
 }
 
 .round-tag {
   font-size: 0.7rem;
-  color: #8591a5;
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .timeline-subtext {
   margin-top: 0.38rem;
-  color: #5f6c81;
+  color: var(--color-text-secondary);
 }
 
 .timeline-meta {
@@ -243,7 +245,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.9rem;
-  color: #5f6c81;
+  color: var(--color-text-secondary);
   font-size: 0.81rem;
 }
 
@@ -257,9 +259,9 @@
   margin-top: 0.75rem;
   padding: 0.72rem;
   border-radius: 10px;
-  background: #f5f7fd;
+  background: var(--color-surface-alt);
   font-size: var(--font-size-sm);
-  color: #5f6c81;
+  color: var(--color-text-secondary);
 }
 
 .details-side {

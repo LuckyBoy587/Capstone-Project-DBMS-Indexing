@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CalendarDays,
   Clock3,
+  ChevronDown,
   Plus,
   Check,
   Users,
@@ -399,15 +400,11 @@ export default function PlacementDriveDetails() {
                 <div className="round-form-grid">
                   <div className="form-group">
                     <label className="form-label">Round Type</label>
-                    <select
-                      className="form-select"
+                    <ModernSelect
                       value={form.roundType}
-                      onChange={(e) => setForm((prev) => ({ ...prev, roundType: e.target.value }))}
-                    >
-                      {ROUND_TYPES.map((type) => (
-                        <option key={type} value={type}>{roundDisplay(type)}</option>
-                      ))}
-                    </select>
+                      onChange={(value) => setForm((prev) => ({ ...prev, roundType: value }))}
+                      options={ROUND_TYPES.map((type) => ({ value: type, label: roundDisplay(type) }))}
+                    />
                   </div>
 
                   <div className="form-group">
@@ -511,4 +508,50 @@ function formatDateTime(value) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return String(value);
   return parsed.toLocaleString();
+}
+
+function ModernSelect({ value, onChange, options }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (!rootRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const selected = options.find((option) => option.value === value) || options[0];
+
+  return (
+    <div className={`pd-modern-select ${open ? 'open' : ''}`} ref={rootRef}>
+      <button type="button" className="pd-modern-select-trigger" onClick={() => setOpen((prev) => !prev)}>
+        <span className="pd-modern-select-value">{selected?.label || 'Select'}</span>
+        <ChevronDown size={16} className="pd-modern-select-chevron" />
+      </button>
+
+      <div className="pd-modern-select-menu" role="listbox">
+        {options.map((option) => {
+          const isActive = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              className={`pd-modern-select-option ${isActive ? 'active' : ''}`}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Briefcase,
+  ChevronDown,
   Plus,
   Eye,
   RefreshCw,
@@ -52,6 +53,34 @@ export default function CellPlacement() {
   useEffect(() => {
     fetchAll(true);
   }, []);
+
+  const companyOptions = useMemo(
+    () => [
+      { value: '', label: 'Select company' },
+      ...companies.map((company) => ({ value: String(company.companyId), label: company.companyName })),
+    ],
+    [companies]
+  );
+
+  const jobTypeOptions = useMemo(
+    () => [
+      { value: 'INTERNSHIP', label: 'Internship' },
+      { value: 'FULL_TIME', label: 'Full Time' },
+      { value: 'BOTH', label: 'Both' },
+    ],
+    []
+  );
+
+  const requiredSkillOptions = useMemo(
+    () => [
+      { value: '', label: 'Select skill' },
+      ...skillCatalog.flatSkills.map((skill) => ({
+        value: skill.id,
+        label: `${skill.label} (${skill.categoryLabel})`,
+      })),
+    ],
+    [skillCatalog]
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -281,17 +310,11 @@ export default function CellPlacement() {
               <div className="modal-body" style={{ display: 'grid', gap: 'var(--space-3)' }}>
                 <div className="form-group">
                   <label className="form-label">Company</label>
-                  <select
-                    className="form-input"
+                  <ModernSelect
                     value={form.companyId}
-                    onChange={(e) => setForm((prev) => ({ ...prev, companyId: e.target.value }))}
-                    required
-                  >
-                    <option value="">Select company</option>
-                    {companies.map((company) => (
-                      <option key={company.companyId} value={company.companyId}>{company.companyName}</option>
-                    ))}
-                  </select>
+                    onChange={(value) => setForm((prev) => ({ ...prev, companyId: value }))}
+                    options={companyOptions}
+                  />
                 </div>
 
                 <div className="form-group">
@@ -328,15 +351,11 @@ export default function CellPlacement() {
                 <div className="placement-grid-2">
                   <div className="form-group">
                     <label className="form-label">Job Type</label>
-                    <select
-                      className="form-input"
+                    <ModernSelect
                       value={form.jobType}
-                      onChange={(e) => setForm((prev) => ({ ...prev, jobType: e.target.value }))}
-                    >
-                      <option value="INTERNSHIP">Internship</option>
-                      <option value="FULL_TIME">Full Time</option>
-                      <option value="BOTH">Both</option>
-                    </select>
+                      onChange={(value) => setForm((prev) => ({ ...prev, jobType: value }))}
+                      options={jobTypeOptions}
+                    />
                   </div>
 
                   <div className="form-group">
@@ -404,20 +423,11 @@ export default function CellPlacement() {
                 <div className="form-group">
                   <label className="form-label">Required Skills (select and add)</label>
                   <div className="skill-picker-row">
-                    <select
-                      className="form-input"
+                    <ModernSelect
                       value={selectedRequiredSkillId}
-                      onChange={(e) => setSelectedRequiredSkillId(e.target.value)}
-                    >
-                      <option value="">Select skill</option>
-                      {skillCatalog.categories.map((category) => (
-                        <optgroup key={category.id} label={category.label}>
-                          {category.skills.map((skill) => (
-                            <option key={skill.id} value={skill.id}>{skill.label}</option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                      onChange={setSelectedRequiredSkillId}
+                      options={requiredSkillOptions}
+                    />
                     <button type="button" className="btn btn-outline" onClick={addRequiredSkill}>
                       Add Skill
                     </button>
@@ -547,4 +557,50 @@ function nullableDateTime(value) {
 
 function extractError(err, fallback) {
   return err?.response?.data?.message || err?.response?.data?.error || fallback;
+}
+
+function ModernSelect({ value, onChange, options }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (!rootRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const selected = options.find((option) => String(option.value) === String(value)) || options[0];
+
+  return (
+    <div className={`po-modern-select ${open ? 'open' : ''}`} ref={rootRef}>
+      <button type="button" className="po-modern-select-trigger" onClick={() => setOpen((prev) => !prev)}>
+        <span className="po-modern-select-value">{selected?.label || 'Select'}</span>
+        <ChevronDown size={16} className="po-modern-select-chevron" />
+      </button>
+
+      <div className="po-modern-select-menu" role="listbox">
+        {options.map((option) => {
+          const isActive = String(option.value) === String(value);
+          return (
+            <button
+              key={String(option.value)}
+              type="button"
+              className={`po-modern-select-option ${isActive ? 'active' : ''}`}
+              onClick={() => {
+                onChange(String(option.value));
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

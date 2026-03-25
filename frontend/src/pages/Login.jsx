@@ -15,6 +15,7 @@ export default function Login() {
   const [error, setError] = useState(searchParams.get('error') || '');
   const [loginMode, setLoginMode] = useState('student'); // 'student' or 'staff'
   const [staffForm, setStaffForm] = useState({ email: '', password: '', type: 'placement' });
+  const googleButtonTheme = theme === 'dark' ? 'filled_black' : 'outline';
 
   const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=login";
 
@@ -192,7 +193,7 @@ export default function Login() {
                     text="signin_with"
                     shape="rectangular"
                     width="320"
-                    theme="outline"
+                    theme={googleButtonTheme}
                   />
                   <p className="login-google-hint">Use your @skcet.ac.in account</p>
                 </div>
