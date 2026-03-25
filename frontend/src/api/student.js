@@ -45,3 +45,28 @@ export const updateSkill = (id, proficiencyLevel) =>
   api.put(`/student/skills/${id}`, { proficiencyLevel });
 
 export const deleteSkill = (id) => api.delete(`/student/skills/${id}`);
+
+// ─── Resume ───────────────────────────────────────────
+export const uploadResume = (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return api
+    .post('/v1/students/me/resume', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    .catch((error) => {
+      console.log(
+        'Resume upload error:',
+        error.response?.data,
+        error.response?.status,
+        error.message
+      );
+      throw error;
+    });
+};
+
+export const downloadResume = () =>
+  api
+    .get('/v1/students/me/resume', { responseType: 'blob' })
+    .then((res) => res.data);
