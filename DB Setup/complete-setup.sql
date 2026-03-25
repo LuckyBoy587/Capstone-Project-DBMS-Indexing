@@ -1,6 +1,6 @@
 -- MySQL 8.x Complete Database Setup
 -- Combines schema and seed data for Internship Training & Placement Platform
--- Includes all migrations up to 2026-03-22
+-- Includes all migrations up to 2026-03-25
 -- This file can be used to create and initialize the entire database in one go
 
 DROP DATABASE IF EXISTS ITP_DB;
@@ -45,6 +45,21 @@ CREATE TABLE STUDENT_COLLEGE_EMAIL_AUTH (
   google_sub VARCHAR(100) NOT NULL UNIQUE,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_college_email_auth_student FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE STUDENT_RESUME (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT UNSIGNED NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_type VARCHAR(50) NOT NULL,
+  file_data LONGBLOB NOT NULL,
+  file_size BIGINT NOT NULL,
+  uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT uq_student_resume_student_id UNIQUE (student_id),
+  CONSTRAINT fk_student_resume_student
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+  INDEX idx_student_resume_student_id (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE LEETCODE_ACCOUNT (
@@ -250,6 +265,7 @@ TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
 TRUNCATE TABLE LEETCODE_ACCOUNT;
 TRUNCATE TABLE COMPANY;
+TRUNCATE TABLE STUDENT_RESUME;
 TRUNCATE TABLE STUDENT_COLLEGE_EMAIL_AUTH;
 TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
