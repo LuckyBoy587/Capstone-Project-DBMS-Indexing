@@ -1,0 +1,16 @@
+USE ITP_DB;
+
+CREATE TABLE IF NOT EXISTS STUDENT_RESUME (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  student_id INT UNSIGNED NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_type VARCHAR(50) NOT NULL,
+  file_data LONGBLOB NOT NULL,
+  file_size BIGINT NOT NULL,
+  uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT uq_student_resume_student_id UNIQUE (student_id),
+  CONSTRAINT fk_student_resume_student
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+  INDEX idx_student_resume_student_id (student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
