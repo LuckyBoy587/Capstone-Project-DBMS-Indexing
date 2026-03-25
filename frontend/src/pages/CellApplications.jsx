@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Search,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Building2,
   CheckCircle2,
   XCircle,
@@ -33,6 +34,28 @@ const EMPTY_COUNTS = {
   SELECTED: 0,
   REJECTED: 0,
 };
+
+const SORT_OPTIONS = [
+  { value: 'appliedAt,desc', label: 'Latest Applied' },
+  { value: 'appliedAt,asc', label: 'Oldest Applied' },
+  { value: 'readinessScoreAtApplication,desc', label: 'Highest Readiness' },
+  { value: 'readinessScoreAtApplication,asc', label: 'Lowest Readiness' },
+];
+
+const DEPARTMENT_OPTIONS = [
+  { value: '', label: 'All Departments' },
+  { value: 'CSE', label: 'CSE' },
+  { value: 'IT', label: 'IT' },
+  { value: 'ECE', label: 'ECE' },
+  { value: 'EEE', label: 'EEE' },
+];
+
+const GRAD_YEAR_OPTIONS = [
+  { value: '', label: 'Any Year' },
+  { value: '2024', label: '2024' },
+  { value: '2025', label: '2025' },
+  { value: '2026', label: '2026' },
+];
 
 const extractPayload = (response) => response?.data?.data ?? response?.data ?? {};
 
@@ -220,6 +243,14 @@ export default function CellApplications() {
     driveRoundProgress.map((entry) => [entry.application?.applicationId, entry.rounds || []])
   );
 
+  const driveOptions = useMemo(
+    () => [
+      { value: '', label: 'All Drives' },
+      ...drives.map((d) => ({ value: String(d.driveId), label: `${d.companyName} - ${d.title || d.jobRole}` })),
+    ],
+    [drives]
+  );
+
   return (
     <div className="applications-page">
       <div className="page-header" style={{ marginBottom: 'var(--space-4)' }}>
@@ -282,26 +313,24 @@ export default function CellApplications() {
           </div>
 
           <div className="action-group">
-            <div className="select-wrapper sm">
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                <option value="appliedAt,desc">Latest Applied</option>
-                <option value="appliedAt,asc">Oldest Applied</option>
-                <option value="readinessScoreAtApplication,desc">Highest Readiness</option>
-                <option value="readinessScoreAtApplication,asc">Lowest Readiness</option>
-              </select>
-            </div>
-            
-            <div className="select-wrapper sm" style={{ minWidth: '200px' }}>
-              <select 
-                value={selectedDriveId} 
-                onChange={(e) => { setSelectedDriveId(e.target.value); setPage(0); setActiveStatus('ALL'); }}
-              >
-                <option value="">All Drives</option>
-                {drives.map(d => (
-                  <option key={d.driveId} value={d.driveId}>{d.companyName} - {d.title || d.jobRole}</option>
-                ))}
-              </select>
-            </div>
+            <ModernSelect
+              value={sortBy}
+              onChange={setSortBy}
+              options={SORT_OPTIONS}
+              size="sm"
+            />
+
+            <ModernSelect
+              value={selectedDriveId}
+              onChange={(value) => {
+                setSelectedDriveId(value);
+                setPage(0);
+                setActiveStatus('ALL');
+              }}
+              options={driveOptions}
+              size="sm"
+              minWidth={240}
+            />
 
             <button 
               className={`btn btn-outline btn-sm ${showFilters ? 'active' : ''}`}
@@ -317,22 +346,19 @@ export default function CellApplications() {
             <div className="filters-grid">
               <div className="filter-item">
                 <label>Department</label>
-                <select value={filters.department} onChange={(e) => setFilters({...filters, department: e.target.value})}>
-                  <option value="">All Departments</option>
-                  <option value="CSE">CSE</option>
-                  <option value="IT">IT</option>
-                  <option value="ECE">ECE</option>
-                  <option value="EEE">EEE</option>
-                </select>
+                <ModernSelect
+                  value={filters.department}
+                  onChange={(value) => setFilters({ ...filters, department: value })}
+                  options={DEPARTMENT_OPTIONS}
+                />
               </div>
               <div className="filter-item">
                 <label>Graduation Year</label>
-                <select value={filters.graduationYear} onChange={(e) => setFilters({...filters, graduationYear: e.target.value})}>
-                  <option value="">Any Year</option>
-                  <option value="2024">2024</option>
-                  <option value="2025">2025</option>
-                  <option value="2026">2026</option>
-                </select>
+                <ModernSelect
+                  value={filters.graduationYear}
+                  onChange={(value) => setFilters({ ...filters, graduationYear: value })}
+                  options={GRAD_YEAR_OPTIONS}
+                />
               </div>
               <div className="filter-item">
                 <label>Min CGPA</label>
@@ -683,6 +709,60 @@ function DetailRow({ label, value }) {
     <div className="detail-row">
       <span className="detail-label">{label}</span>
       <span className="detail-value">{value}</span>
+    </div>
+  );
+}
+
+function ModernSelect({ value, onChange, options, size = 'md', minWidth }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (!rootRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const selected = options.find((option) => String(option.value) === String(value)) || options[0];
+
+  return (
+    <div
+      className={`modern-select ${size === 'sm' ? 'sm' : ''} ${open ? 'open' : ''}`}
+      ref={rootRef}
+      style={minWidth ? { minWidth: `${minWidth}px` } : undefined}
+    >
+      <button
+        type="button"
+        className="modern-select-trigger"
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="modern-select-value">{selected?.label || 'Select'}</span>
+        <ChevronDown size={16} className="modern-select-chevron" />
+      </button>
+
+      <div className="modern-select-menu" role="listbox">
+        {options.map((option) => {
+          const isActive = String(option.value) === String(value);
+          return (
+            <button
+              key={String(option.value)}
+              type="button"
+              className={`modern-select-option ${isActive ? 'active' : ''}`}
+              onClick={() => {
+                onChange(String(option.value));
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

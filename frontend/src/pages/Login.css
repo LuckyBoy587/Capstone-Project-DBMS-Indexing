@@ -422,6 +422,24 @@
   margin: 0;
 }
 
+html[data-theme='dark'] .login-google-container {
+  background: linear-gradient(180deg, var(--color-surface-alt), var(--color-surface));
+  border-color: var(--color-border);
+}
+
+html[data-theme='dark'] .login-google-container:hover {
+  border-color: var(--color-primary-light);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme='dark'] .login-google-label {
+  color: var(--color-text);
+}
+
+html[data-theme='dark'] .login-google-hint {
+  color: var(--color-text-secondary);
+}
+
 .login-help-text {
   text-align: center;
   font-size: var(--font-size-xs);

@@ -383,6 +383,92 @@
   margin-top: 0.8rem;
 }
 
+.pd-modern-select {
+  position: relative;
+}
+
+.pd-modern-select-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: linear-gradient(180deg, var(--color-surface), var(--color-surface-alt));
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.pd-modern-select-trigger:hover {
+  border-color: var(--color-primary-light);
+}
+
+.pd-modern-select.open .pd-modern-select-trigger {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-ghost);
+}
+
+.pd-modern-select-chevron {
+  color: var(--color-text-secondary);
+  transition: transform 0.2s ease;
+}
+
+.pd-modern-select.open .pd-modern-select-chevron {
+  transform: rotate(180deg);
+}
+
+.pd-modern-select-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 70;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  padding: 0.3rem;
+  max-height: 240px;
+  overflow-y: auto;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+  pointer-events: none;
+  transform-origin: top center;
+  transition: opacity 0.16s ease, transform 0.2s ease;
+}
+
+.pd-modern-select.open .pd-modern-select-menu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.pd-modern-select-option {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text);
+  padding: 0.55rem 0.62rem;
+  font-size: var(--font-size-sm);
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.pd-modern-select-option:hover {
+  background: var(--color-surface-alt);
+}
+
+.pd-modern-select-option.active {
+  background: var(--color-primary-ghost);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
 .notify-row {
   margin-top: 0.85rem;
   display: inline-flex;
