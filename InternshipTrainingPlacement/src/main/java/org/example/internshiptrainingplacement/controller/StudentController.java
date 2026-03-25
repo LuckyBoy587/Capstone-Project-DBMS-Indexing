@@ -9,6 +9,8 @@ import org.example.internshiptrainingplacement.dto.LeetCodeAccountRequest;
 import org.example.internshiptrainingplacement.dto.LeetCodeStatusResponse;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.dto.ProgressSyncResponse;
+import org.example.internshiptrainingplacement.dto.ResumeDownloadResponse;
+import org.example.internshiptrainingplacement.dto.ResumeUploadResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessBreakdownResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessHistoryItemResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessScoreResponse;
@@ -18,16 +20,22 @@ import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
 import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
+import org.example.internshiptrainingplacement.service.AuthenticatedStudentService;
 import org.example.internshiptrainingplacement.service.ApplicationService;
 import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
 import org.example.internshiptrainingplacement.service.ProgressService;
 import org.example.internshiptrainingplacement.service.ReadinessService;
+import org.example.internshiptrainingplacement.service.ResumeService;
 import org.example.internshiptrainingplacement.service.StudentService;
 import org.example.internshiptrainingplacement.service.StudentSkillService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,6 +45,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping({"/api/student", "/api/v1/students/me"})
@@ -48,19 +57,25 @@ public class StudentController {
     private final ApplicationService applicationService;
     private final ApplicationRoundProgressService roundProgressService;
     private final StudentSkillService studentSkillService;
+    private final ResumeService resumeService;
+    private final AuthenticatedStudentService authenticatedStudentService;
 
     public StudentController(StudentService studentService,
                              ProgressService progressService,
                              ReadinessService readinessService,
                              ApplicationService applicationService,
                              ApplicationRoundProgressService roundProgressService,
-                             StudentSkillService studentSkillService) {
+                             StudentSkillService studentSkillService,
+                             ResumeService resumeService,
+                             AuthenticatedStudentService authenticatedStudentService) {
         this.studentService = studentService;
         this.progressService = progressService;
         this.readinessService = readinessService;
         this.applicationService = applicationService;
         this.roundProgressService = roundProgressService;
         this.studentSkillService = studentSkillService;
+        this.resumeService = resumeService;
+        this.authenticatedStudentService = authenticatedStudentService;
     }
 
     @GetMapping({"", "/profile"})
@@ -154,5 +169,27 @@ public class StudentController {
     @DeleteMapping("/skills/{id}")
     public void deleteSkill(@PathVariable("id") Long skillId) {
         studentSkillService.deleteSkill(skillId);
+    }
+
+    @PostMapping(value = "/resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResumeUploadResponse uploadResume(@RequestParam("file") MultipartFile file) {
+        Long studentId = authenticatedStudentService.getAuthenticatedStudent().getStudentId();
+        return resumeService.saveResume(studentId, file);
+    }
+
+    @GetMapping("/resume")
+    public ResponseEntity<byte[]> downloadResume() {
+        Long studentId = authenticatedStudentService.getAuthenticatedStudent().getStudentId();
+        ResumeDownloadResponse resume = resumeService.getResume(studentId);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDisposition(
+                ContentDisposition.attachment().filename(resume.fileName()).build()
+        );
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(resume.fileData());
     }
 }
