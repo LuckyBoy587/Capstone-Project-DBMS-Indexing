@@ -1,6 +1,8 @@
 package org.example.internshiptrainingplacement.service;
 
 import java.util.List;
+import org.example.internshiptrainingplacement.dto.ResumeDownloadResponse;
+import org.example.internshiptrainingplacement.dto.ResumeSkillSuggestion;
 import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
 import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
@@ -18,13 +20,19 @@ public class StudentSkillService {
     private final AuthenticatedStudentService authenticatedStudentService;
     private final StudentSkillRepository studentSkillRepository;
     private final ReadinessService readinessService;
+    private final GeminiService geminiService;
+    private final ResumeService resumeService;
 
     public StudentSkillService(AuthenticatedStudentService authenticatedStudentService,
                                StudentSkillRepository studentSkillRepository,
-                               ReadinessService readinessService) {
+                               ReadinessService readinessService,
+                               GeminiService geminiService,
+                               ResumeService resumeService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.studentSkillRepository = studentSkillRepository;
         this.readinessService = readinessService;
+        this.geminiService = geminiService;
+        this.resumeService = resumeService;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +85,13 @@ public class StudentSkillService {
 
         studentSkillRepository.delete(skill);
         readinessService.recalculateForStudent(student);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResumeSkillSuggestion> suggestSkillsFromResume() {
+        Student student = authenticatedStudentService.getAuthenticatedStudent();
+        ResumeDownloadResponse resume = resumeService.getResume(student.getStudentId());
+        return geminiService.extractSkillsFromResume(resume.fileData(), resume.fileType());
     }
 
     private StudentSkillResponse toResponse(StudentSkill skill) {
