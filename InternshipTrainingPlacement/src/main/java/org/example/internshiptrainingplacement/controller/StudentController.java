@@ -16,6 +16,7 @@ import org.example.internshiptrainingplacement.dto.ReadinessHistoryItemResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessScoreResponse;
 import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
 import org.example.internshiptrainingplacement.dto.StudentProgressResponse;
+import org.example.internshiptrainingplacement.dto.ResumeSkillSuggestion;
 import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
 import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
@@ -169,6 +170,11 @@ public class StudentController {
     @DeleteMapping("/skills/{id}")
     public void deleteSkill(@PathVariable("id") Long skillId) {
         studentSkillService.deleteSkill(skillId);
+    }
+
+    @PostMapping("/skills/from-resume")
+    public List<ResumeSkillSuggestion> suggestSkillsFromResume() {
+        return studentSkillService.suggestSkillsFromResume();
     }
 
     @PostMapping(value = "/resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

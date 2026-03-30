@@ -1,0 +1,215 @@
+{
+  "version": "1.0",
+  "description": "Curated internship skill taxonomy for ITP Portal. Used for student skill selection and drive requirement tagging.",
+  "categories": [
+    {
+      "id": "languages",
+      "label": "Programming Languages",
+      "skills": [
+        { "id": "python", "label": "Python", "aliases": ["py"] },
+        { "id": "java", "label": "Java" },
+        { "id": "cpp", "label": "C++", "aliases": ["cpp", "c plus plus"] },
+        { "id": "c", "label": "C" },
+        { "id": "javascript", "label": "JavaScript", "aliases": ["js"] },
+        { "id": "typescript", "label": "TypeScript", "aliases": ["ts"] },
+        { "id": "kotlin", "label": "Kotlin" },
+        { "id": "swift", "label": "Swift" },
+        { "id": "go", "label": "Go", "aliases": ["golang"] },
+        { "id": "rust", "label": "Rust" },
+        { "id": "php", "label": "PHP" },
+        { "id": "ruby", "label": "Ruby" },
+        { "id": "scala", "label": "Scala" },
+        { "id": "r", "label": "R" },
+        { "id": "dart", "label": "Dart" }
+      ]
+    },
+    {
+      "id": "web_frontend",
+      "label": "Frontend Development",
+      "skills": [
+        { "id": "react", "label": "React", "aliases": ["reactjs", "react.js"] },
+        { "id": "angular", "label": "Angular" },
+        { "id": "vue", "label": "Vue.js", "aliases": ["vuejs"] },
+        { "id": "nextjs", "label": "Next.js", "aliases": ["nextjs"] },
+        { "id": "html", "label": "HTML" },
+        { "id": "css", "label": "CSS" },
+        { "id": "tailwind", "label": "Tailwind CSS" },
+        { "id": "bootstrap", "label": "Bootstrap" },
+        { "id": "sass", "label": "Sass / SCSS", "aliases": ["scss"] },
+        { "id": "redux", "label": "Redux" },
+        { "id": "figma", "label": "Figma" }
+      ]
+    },
+    {
+      "id": "web_backend",
+      "label": "Backend Development",
+      "skills": [
+        { "id": "spring_boot", "label": "Spring Boot", "aliases": ["spring"] },
+        { "id": "node", "label": "Node.js", "aliases": ["nodejs"] },
+        { "id": "express", "label": "Express.js", "aliases": ["express"] },
+        { "id": "django", "label": "Django" },
+        { "id": "flask", "label": "Flask" },
+        { "id": "fastapi", "label": "FastAPI" },
+        { "id": "laravel", "label": "Laravel" },
+        { "id": "graphql", "label": "GraphQL" },
+        { "id": "rest_api", "label": "REST API Design" },
+        { "id": "grpc", "label": "gRPC" }
+      ]
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile Development",
+      "skills": [
+        { "id": "android", "label": "Android Development" },
+        { "id": "ios", "label": "iOS Development" },
+        { "id": "react_native", "label": "React Native" },
+        { "id": "flutter", "label": "Flutter" },
+        { "id": "kotlin_android", "label": "Kotlin (Android)", "aliases": ["kotlin"] },
+        { "id": "android_studio", "label": "Android Studio" }
+      ]
+    },
+    {
+      "id": "databases",
+      "label": "Databases",
+      "skills": [
+        { "id": "mysql", "label": "MySQL" },
+        { "id": "postgresql", "label": "PostgreSQL", "aliases": ["postgres"] },
+        { "id": "mongodb", "label": "MongoDB" },
+        { "id": "redis", "label": "Redis" },
+        { "id": "sqlite", "label": "SQLite" },
+        { "id": "oracle_db", "label": "Oracle DB" },
+        { "id": "firebase", "label": "Firebase" },
+        { "id": "cassandra", "label": "Cassandra" },
+        { "id": "elasticsearch", "label": "Elasticsearch" },
+        { "id": "sql", "label": "SQL" }
+      ]
+    },
+    {
+      "id": "devops_cloud",
+      "label": "DevOps & Cloud",
+      "skills": [
+        { "id": "git", "label": "Git" },
+        { "id": "github", "label": "GitHub" },
+        { "id": "docker", "label": "Docker" },
+        { "id": "kubernetes", "label": "Kubernetes", "aliases": ["k8s"] },
+        { "id": "aws", "label": "AWS" },
+        { "id": "gcp", "label": "Google Cloud (GCP)" },
+        { "id": "azure", "label": "Microsoft Azure" },
+        { "id": "linux", "label": "Linux" },
+        { "id": "ci_cd", "label": "CI/CD" },
+        { "id": "jenkins", "label": "Jenkins" },
+        { "id": "github_actions", "label": "GitHub Actions" },
+        { "id": "nginx", "label": "Nginx" },
+        { "id": "terraform", "label": "Terraform" }
+      ]
+    },
+    {
+      "id": "ai_ml",
+      "label": "AI & Machine Learning",
+      "skills": [
+        { "id": "machine_learning", "label": "Machine Learning", "aliases": ["ml"] },
+        { "id": "deep_learning", "label": "Deep Learning", "aliases": ["dl"] },
+        { "id": "tensorflow", "label": "TensorFlow" },
+        { "id": "pytorch", "label": "PyTorch" },
+        { "id": "scikit_learn", "label": "Scikit-learn" },
+        { "id": "nlp", "label": "NLP", "aliases": ["natural language processing"] },
+        { "id": "computer_vision", "label": "Computer Vision", "aliases": ["cv"] },
+        { "id": "pandas", "label": "Pandas" },
+        { "id": "numpy", "label": "NumPy" },
+        { "id": "opencv", "label": "OpenCV" },
+        { "id": "huggingface", "label": "Hugging Face" },
+        { "id": "langchain", "label": "LangChain" },
+        { "id": "llm", "label": "LLM / Generative AI", "aliases": ["genai", "llms"] }
+      ]
+    },
+    {
+      "id": "data",
+      "label": "Data & Analytics",
+      "skills": [
+        { "id": "data_analysis", "label": "Data Analysis" },
+        { "id": "data_visualization", "label": "Data Visualization" },
+        { "id": "power_bi", "label": "Power BI" },
+        { "id": "tableau", "label": "Tableau" },
+        { "id": "excel", "label": "Excel" },
+        { "id": "spark", "label": "Apache Spark" },
+        { "id": "hadoop", "label": "Hadoop" },
+        { "id": "kafka", "label": "Apache Kafka" },
+        { "id": "airflow", "label": "Apache Airflow" },
+        { "id": "dbt", "label": "dbt" }
+      ]
+    },
+    {
+      "id": "cs_fundamentals",
+      "label": "CS Fundamentals",
+      "skills": [
+        { "id": "dsa", "label": "Data Structures & Algorithms", "aliases": ["dsa", "algorithms"] },
+        { "id": "os", "label": "Operating Systems", "aliases": ["os"] },
+        { "id": "dbms", "label": "DBMS", "aliases": ["database management"] },
+        { "id": "networking", "label": "Computer Networks", "aliases": ["cn", "networking"] },
+        { "id": "oops", "label": "OOP", "aliases": ["oops", "object oriented programming"] },
+        { "id": "system_design", "label": "System Design" },
+        { "id": "design_patterns", "label": "Design Patterns" }
+      ]
+    },
+    {
+      "id": "security",
+      "label": "Security",
+      "skills": [
+        { "id": "cybersecurity", "label": "Cybersecurity" },
+        { "id": "ethical_hacking", "label": "Ethical Hacking" },
+        { "id": "network_security", "label": "Network Security" },
+        { "id": "jwt", "label": "JWT / OAuth", "aliases": ["oauth"] },
+        { "id": "penetration_testing", "label": "Penetration Testing" }
+      ]
+    },
+    {
+      "id": "testing",
+      "label": "Testing",
+      "skills": [
+        { "id": "unit_testing", "label": "Unit Testing" },
+        { "id": "junit", "label": "JUnit" },
+        { "id": "jest", "label": "Jest" },
+        { "id": "selenium", "label": "Selenium" },
+        { "id": "postman", "label": "Postman" },
+        { "id": "api_testing", "label": "API Testing" }
+      ]
+    },
+    {
+      "id": "tools",
+      "label": "Tools & Productivity",
+      "skills": [
+        { "id": "vs_code", "label": "VS Code" },
+        { "id": "intellij", "label": "IntelliJ IDEA" },
+        { "id": "jira", "label": "Jira" },
+        { "id": "notion", "label": "Notion" },
+        { "id": "slack", "label": "Slack" },
+        { "id": "maven", "label": "Maven" },
+        { "id": "gradle", "label": "Gradle" },
+        { "id": "npm", "label": "npm / yarn", "aliases": ["yarn"] }
+      ]
+    },
+    {
+      "id": "embedded_iot",
+      "label": "Embedded & IoT",
+      "skills": [
+        { "id": "arduino", "label": "Arduino" },
+        { "id": "raspberry_pi", "label": "Raspberry Pi" },
+        { "id": "iot", "label": "IoT" },
+        { "id": "embedded_c", "label": "Embedded C" },
+        { "id": "rtos", "label": "RTOS" }
+      ]
+    },
+    {
+      "id": "soft_skills",
+      "label": "Professional Skills",
+      "skills": [
+        { "id": "communication", "label": "Communication" },
+        { "id": "teamwork", "label": "Teamwork" },
+        { "id": "problem_solving", "label": "Problem Solving" },
+        { "id": "agile", "label": "Agile / Scrum", "aliases": ["scrum"] },
+        { "id": "technical_writing", "label": "Technical Writing" },
+        { "id": "presentation", "label": "Presentation Skills" }
+      ]
+    }
+  ]
+}

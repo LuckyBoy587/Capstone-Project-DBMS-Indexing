@@ -46,6 +46,8 @@ export const updateSkill = (id, proficiencyLevel) =>
 
 export const deleteSkill = (id) => api.delete(`/student/skills/${id}`);
 
+export const extractSkillsFromResume = () => api.post('/student/skills/from-resume');
+
 // ─── Resume ───────────────────────────────────────────
 export const uploadResume = (file) => {
   const formData = new FormData();

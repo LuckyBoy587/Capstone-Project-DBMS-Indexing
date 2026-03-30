@@ -6,10 +6,10 @@ import {
   Trash2,
   X,
   CheckCircle2,
-  Shield,
+  Sparkles,
   Star,
 } from 'lucide-react';
-import { getSkills, createSkill, updateSkill, deleteSkill } from '../api/student';
+import { getSkills, createSkill, updateSkill, deleteSkill, extractSkillsFromResume } from '../api/student';
 import { loadSkillCatalog } from '../utils/skillCatalog';
 import './Skills.css';
 
@@ -39,6 +39,12 @@ export default function Skills() {
   const [editLoading, setEditLoading] = useState(false);
 
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Resume skill extraction
+  const [extractLoading, setExtractLoading] = useState(false);
+  const [resumeSuggestions, setResumeSuggestions] = useState(null); // null = modal closed
+  const [selectedSuggestions, setSelectedSuggestions] = useState({});
+  const [addingFromResume, setAddingFromResume] = useState(false);
 
   const fetchSkills = useCallback(async () => {
     setLoading(true);
@@ -192,6 +198,57 @@ export default function Skills() {
     }));
   };
 
+  const handleExtractFromResume = async () => {
+    setExtractLoading(true);
+    setMsg(null);
+    try {
+      const { data } = await extractSkillsFromResume();
+      if (!data || data.length === 0) {
+        setMsg({ type: 'danger', text: 'No matching skills found in your resume. Make sure a PDF resume is uploaded.' });
+        return;
+      }
+      // Pre-select all suggestions, skip skills already added
+      const existingNames = new Set(skills.map((s) => s.skillName.toLowerCase()));
+      const initial = {};
+      data.forEach((s, i) => {
+        initial[i] = !existingNames.has(s.skillName.toLowerCase());
+      });
+      setSelectedSuggestions(initial);
+      setResumeSuggestions(data);
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to extract skills from resume.';
+      setMsg({ type: 'danger', text: msg });
+    } finally {
+      setExtractLoading(false);
+    }
+  };
+
+  const handleAddFromResume = async () => {
+    const toAdd = resumeSuggestions.filter((_, i) => selectedSuggestions[i]);
+    if (toAdd.length === 0) return;
+
+    setAddingFromResume(true);
+    setMsg(null);
+    let added = 0;
+    let skipped = 0;
+    for (const s of toAdd) {
+      try {
+        await createSkill(s.skillName, s.category, s.proficiencyLevel);
+        added++;
+      } catch {
+        skipped++;
+      }
+    }
+    setAddingFromResume(false);
+    setResumeSuggestions(null);
+    fetchSkills();
+    if (skipped > 0) {
+      setMsg({ type: 'success', text: `Added ${added} skill${added !== 1 ? 's' : ''} (${skipped} already existed).` });
+    } else {
+      setMsg({ type: 'success', text: `Added ${added} skill${added !== 1 ? 's' : ''} from resume.` });
+    }
+  };
+
   if (loading) {
     return (
       <div className="loading-container">
@@ -215,10 +272,29 @@ export default function Skills() {
           <h1>My Skills</h1>
           <p>Manage your technical skill inventory</p>
         </div>
-        <button className="btn btn-primary" onClick={openAddModal}>
-          <Plus size={16} />
-          Add Skill
-        </button>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <button
+            className="btn btn-outline"
+            onClick={handleExtractFromResume}
+            disabled={extractLoading}
+          >
+            {extractLoading ? (
+              <>
+                <span className="spinner" />
+                Analyzing…
+              </>
+            ) : (
+              <>
+                <Sparkles size={16} />
+                Add Skills from Resume
+              </>
+            )}
+          </button>
+          <button className="btn btn-primary" onClick={openAddModal}>
+            <Plus size={16} />
+            Add Skill
+          </button>
+        </div>
       </div>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
@@ -493,6 +569,110 @@ export default function Skills() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Resume Skill Suggestions Modal */}
+      {resumeSuggestions && (
+        <div className="modal-overlay" onClick={() => setResumeSuggestions(null)}>
+          <div className="modal" style={{ maxWidth: '560px', width: '100%' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>
+                <Sparkles size={18} style={{ marginRight: '0.5rem', verticalAlign: 'middle' }} />
+                Skills Found in Resume
+              </h2>
+              <button className="btn btn-ghost btn-sm" onClick={() => setResumeSuggestions(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+                {resumeSuggestions.length} skill{resumeSuggestions.length !== 1 ? 's' : ''} detected. Select the ones you want to add.
+              </p>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    const all = {};
+                    resumeSuggestions.forEach((_, i) => { all[i] = true; });
+                    setSelectedSuggestions(all);
+                  }}
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setSelectedSuggestions({})}
+                >
+                  Deselect All
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '360px', overflowY: 'auto' }}>
+                {resumeSuggestions.map((s, i) => {
+                  const alreadyExists = skills.some(
+                    (existing) => existing.skillName.toLowerCase() === s.skillName.toLowerCase()
+                  );
+                  return (
+                    <label
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        padding: '0.6rem 0.75rem',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--surface-2)',
+                        cursor: alreadyExists ? 'default' : 'pointer',
+                        opacity: alreadyExists ? 0.6 : 1,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!!selectedSuggestions[i]}
+                        disabled={alreadyExists}
+                        onChange={(e) =>
+                          setSelectedSuggestions((prev) => ({ ...prev, [i]: e.target.checked }))
+                        }
+                      />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 500 }}>{s.skillName}</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                          {s.category} · {PROFICIENCY_LABELS[s.proficiencyLevel]}
+                        </div>
+                      </div>
+                      {alreadyExists && (
+                        <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>Already added</span>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-outline" onClick={() => setResumeSuggestions(null)}>
+                Cancel
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={handleAddFromResume}
+                disabled={addingFromResume || Object.values(selectedSuggestions).every((v) => !v)}
+              >
+                {addingFromResume ? (
+                  <>
+                    <span className="spinner" />
+                    Adding…
+                  </>
+                ) : (
+                  <>
+                    <Plus size={16} />
+                    Add Selected ({Object.values(selectedSuggestions).filter(Boolean).length})
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
