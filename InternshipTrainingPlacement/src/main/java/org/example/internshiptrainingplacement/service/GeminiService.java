@@ -1,59 +1,65 @@
 package org.example.internshiptrainingplacement.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.genai.Client;
+import com.google.genai.types.Blob;
+import com.google.genai.types.Content;
+import com.google.genai.types.GenerateContentConfig;
+import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.Part;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import org.example.internshiptrainingplacement.dto.ResumeSkillSuggestion;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 @Service
 public class GeminiService {
 
-    private static final String GEMINI_URL =
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=";
+    private static final Logger log = LoggerFactory.getLogger(GeminiService.class);
 
     @Value("${app.gemini.api-key}")
     private String apiKey;
 
-    private final RestTemplate restTemplate;
+    @Value("${app.gemini.model}")
+    private String model;
+
     private final ObjectMapper objectMapper;
     private String skillsCatalogJson;
+    private Client client;
 
     public GeminiService(ObjectMapper objectMapper) {
-        this.restTemplate = new RestTemplate();
         this.objectMapper = objectMapper;
     }
 
     @PostConstruct
-    private void loadSkillsCatalog() {
+    private void init() {
+        log.info("[Gemini] Initializing Gemini SDK client, model={}", model);
+        this.client = Client.builder().apiKey(apiKey).build();
+
         try {
             ClassPathResource resource = new ClassPathResource("internship_skills.json");
             skillsCatalogJson = new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            log.info("[Gemini] Skills catalog loaded ({} bytes)", skillsCatalogJson.length());
         } catch (Exception e) {
             throw new IllegalStateException("Failed to load internship_skills.json from classpath", e);
         }
     }
 
     public List<ResumeSkillSuggestion> extractSkillsFromResume(byte[] resumeData, String mimeType) {
+        log.info("[Gemini] extractSkillsFromResume — mimeType={}, resumeSize={} bytes", mimeType, resumeData != null ? resumeData.length : 0);
+
         if (!"application/pdf".equals(mimeType)) {
+            log.warn("[Gemini] Unsupported mimeType: {}", mimeType);
             throw new BadRequestException("Only PDF resumes are supported for skill extraction");
         }
-
-        String base64Resume = Base64.getEncoder().encodeToString(resumeData);
 
         String prompt = """
                 Analyze this resume and extract technical skills that match the provided skill catalog.
@@ -72,62 +78,64 @@ public class GeminiService {
                 [{"skillName": "Python", "category": "Programming Languages", "proficiencyLevel": 2}]
                 """.formatted(skillsCatalogJson);
 
-        Map<String, Object> requestBody = Map.of(
-                "contents", List.of(Map.of(
-                        "parts", List.of(
-                                Map.of("inline_data", Map.of(
-                                        "mime_type", mimeType,
-                                        "data", base64Resume
-                                )),
-                                Map.of("text", prompt)
-                        )
-                )),
-                "generationConfig", Map.of(
-                        "temperature", 0.1,
-                        "responseMimeType", "application/json"
-                )
-        );
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
         try {
-            ResponseEntity<String> response = restTemplate.postForEntity(
-                    GEMINI_URL + apiKey,
-                    new HttpEntity<>(requestBody, headers),
-                    String.class
-            );
+            Part pdfPart = Part.builder()
+                    .inlineData(Blob.builder()
+                            .mimeType(mimeType)
+                            .data(resumeData)
+                            .build())
+                    .build();
 
-            return parseGeminiResponse(response.getBody());
+            Part textPart = Part.builder()
+                    .text(prompt)
+                    .build();
+
+            Content content = Content.builder()
+                    .role("user")
+                    .parts(List.of(pdfPart, textPart))
+                    .build();
+
+            GenerateContentConfig config = GenerateContentConfig.builder()
+                    .temperature(0.1f)
+                    .responseMimeType("application/json")
+                    .build();
+
+            log.info("[Gemini] Sending request to model={}", model);
+            GenerateContentResponse response = client.models.generateContent(model, content, config);
+
+            String text = response.text();
+            log.info("[Gemini] Raw response text: {}", text);
+
+            return parseSkills(text);
+
         } catch (BadRequestException e) {
             throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to call Gemini API: " + e.getMessage(), e);
+            log.error("[Gemini] Error calling Gemini SDK", e);
+            throw new RuntimeException("Failed to extract skills via Gemini: " + e.getMessage(), e);
         }
     }
 
-    private List<ResumeSkillSuggestion> parseGeminiResponse(String responseBody) {
+    private List<ResumeSkillSuggestion> parseSkills(String text) {
+        log.info("[Gemini] Parsing skill suggestions...");
         try {
-            JsonNode root = objectMapper.readTree(responseBody);
-            String text = root
-                    .path("candidates").get(0)
-                    .path("content")
-                    .path("parts").get(0)
-                    .path("text")
-                    .asText();
+            if (text == null || text.isBlank()) {
+                log.warn("[Gemini] Empty response text");
+                return Collections.emptyList();
+            }
 
             // Strip markdown code fences if present
             text = text.trim();
             if (text.startsWith("```")) {
                 text = text.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
+                log.debug("[Gemini] Stripped code fences, text now: {}", text);
             }
 
             List<ResumeSkillSuggestion> suggestions = objectMapper.readValue(
                     text, new TypeReference<List<ResumeSkillSuggestion>>() {}
             );
 
-            // Clamp proficiency levels to 1-3
-            return suggestions.stream()
+            List<ResumeSkillSuggestion> result = suggestions.stream()
                     .filter(s -> s.skillName() != null && s.category() != null)
                     .map(s -> new ResumeSkillSuggestion(
                             s.skillName().trim(),
@@ -135,7 +143,12 @@ public class GeminiService {
                             Math.max(1, Math.min(3, s.proficiencyLevel() == null ? 1 : s.proficiencyLevel()))
                     ))
                     .toList();
+
+            log.info("[Gemini] Parsed {} suggestions", result.size());
+            return result;
+
         } catch (Exception e) {
+            log.error("[Gemini] Failed to parse response: {}", text, e);
             return Collections.emptyList();
         }
     }
