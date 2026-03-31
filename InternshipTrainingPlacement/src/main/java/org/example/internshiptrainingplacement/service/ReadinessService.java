@@ -5,15 +5,19 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.example.internshiptrainingplacement.config.ReadinessFormulaConfig;
 import org.example.internshiptrainingplacement.dto.ReadinessBreakdownResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessHistoryItemResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessScoreResponse;
 import org.example.internshiptrainingplacement.dto.RecruiterStudentResponse;
 import org.example.internshiptrainingplacement.entity.DailyCodingProgress;
+import org.example.internshiptrainingplacement.entity.StudentSkill;
 import org.example.internshiptrainingplacement.entity.ReadinessScore;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentCollegeEmailAuth;
@@ -102,8 +106,11 @@ public class ReadinessService {
         // --- VS: Volume Score (max weight.vs) ---
         double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
         double dsaScore = getDSAScore(pss, dbs, vs, ses); // Calculate DSA score before total for accurate mapping
+        // --- SSS: Skill Score (max 15) ---
+        SkillScoreResult skillResult = computeSkillScore(input.skills());
+        double skillScore = skillResult.score();
         // --- Final PRI ---
-        double totalScore = dsaScore + css; // Academic and Skill scores are currently set to 0
+        double totalScore = dsaScore + css + skillScore;
 
         LocalDate today = LocalDate.now();
         ReadinessScore score = readinessScoreRepository
@@ -117,10 +124,10 @@ public class ReadinessService {
         score.setStudent(student);
         score.setDsaScore(scale(dsaScore)); // Mapping PSS, DBS, VS, SES to DSA field
         score.setConsistencyScore(scale(css));
-        score.setSkillScore(BigDecimal.ZERO);      // Skill score set to 0 for now
+        score.setSkillScore(scale(skillScore));
         score.setAcademicScore(BigDecimal.ZERO);  // Academic not in PRI spec
         score.setTotalScore(scale(totalScore));
-        score.setScoreFormulaVersion("v1.3 (PRI)");
+        score.setScoreFormulaVersion("v1.4 (PRI)");
 
         return readinessScoreRepository.save(score);
     }
@@ -182,9 +189,16 @@ public class ReadinessService {
         Map<String, Object> academicInputs = new LinkedHashMap<>();
         academicInputs.put("note", "Academic score is not included in PRI v1.3");
 
+        SkillScoreResult skillResult = computeSkillScore(input.skills());
         Map<String, Object> skillInputs = new LinkedHashMap<>();
-        skillInputs.put("verified_skill_count", input.verifiedSkillCount);
-        skillInputs.put("note", "Skill score is currently set to 0.00 per system update");
+        skillInputs.put("total_skills", skillResult.totalSkills());
+        skillInputs.put("unique_categories", skillResult.uniqueCategories());
+        skillInputs.put("verified_skill_count", skillResult.verifiedSkillCount());
+        skillInputs.put("coverage", scale(skillResult.coverage()).toPlainString());
+        skillInputs.put("breadth", scale(skillResult.breadth()).toPlainString());
+        skillInputs.put("avg_top12_quality", scale(skillResult.avgTop12Quality()).toPlainString());
+        skillInputs.put("verification_ratio", scale(skillResult.verificationRatio()).toPlainString());
+        skillInputs.put("formula", "10*coverage*avgQ + 3*breadth + 2*verif_ratio, top 12 skills");
 
         return new ReadinessBreakdownResponse(
                 latest.getDsaScore(),
@@ -298,19 +312,12 @@ public class ReadinessService {
         double hardBeats = latestProgress != null ? safeDouble(latestProgress.getHardBeatsPercentage()) : 0;
         double cgpa = student.getCgpa() != null ? student.getCgpa().doubleValue() : 0;
 
-        long verifiedSkills = studentSkillRepository.countByStudentStudentIdAndIsVerifiedTrue(student.getStudentId());
-        Map<String, Long> proficiencyBreakdown = studentSkillRepository.findByStudentStudentIdOrderByUpdatedAtDescSkillIdDesc(student.getStudentId())
-                .stream()
-                .collect(java.util.stream.Collectors.groupingBy(
-                        skill -> "level_" + skill.getProficiencyLevel(),
-                        LinkedHashMap::new,
-                        java.util.stream.Collectors.counting()
-                ));
+        List<StudentSkill> skills = studentSkillRepository.findByStudentStudentIdOrderByUpdatedAtDescSkillIdDesc(student.getStudentId());
 
         return new CalculationInput(easy, medium, hard, totalAccepted, totalSubmissions,
-                streak, maxStreak, activeDays365, activeDays30, 
+                streak, maxStreak, activeDays365, activeDays30,
                 totalActiveDays, totalDaysSpan, averageGap, totalProblemsSolved,
-                easyBeats, mediumBeats, hardBeats, cgpa, verifiedSkills, proficiencyBreakdown);
+                easyBeats, mediumBeats, hardBeats, cgpa, skills);
     }
 
     private ReadinessScoreResponse toResponse(ReadinessScore score) {
@@ -352,21 +359,22 @@ public class ReadinessService {
         double volumeReward = Math.log(1.0 + input.totalProblemsSolved);
         double css = cssWeight * Math.pow(presence, 2) * gapPunishment * volumeReward;
         
-        double weightedBeats = (input.easyBeats * 0.2 + input.mediumBeats * 0.3 + input.hardBeats * 0.5);
+        double weightedBeats = (input.easyBeats() * 0.2 + input.mediumBeats() * 0.3 + input.hardBeats() * 0.5);
         double ses = (weightedBeats / 100.0) * formulaConfig.getWeight().getSes();
-        
+
         double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
         double dsaScore = getDSAScore(pss, dbs, vs, ses);
-        double totalScore = dsaScore + css;
+        SkillScoreResult skillResult = computeSkillScore(input.skills());
+        double totalScore = dsaScore + css + skillResult.score();
 
         ReadinessScore score = new ReadinessScore();
         score.setStudent(student);
         score.setDsaScore(scale(dsaScore));
         score.setConsistencyScore(scale(css));
-        score.setSkillScore(BigDecimal.ZERO);
+        score.setSkillScore(scale(skillResult.score()));
         score.setAcademicScore(BigDecimal.ZERO);
         score.setTotalScore(scale(totalScore));
-        score.setScoreFormulaVersion("v1.3 (PRI)");
+        score.setScoreFormulaVersion("v1.4 (PRI)");
         score.setComputedAt(LocalDateTime.now());
         return score;
     }
@@ -388,7 +396,77 @@ public class ReadinessService {
                                     double mediumBeats,
                                     double hardBeats,
                                     double cgpa,
-                                    long verifiedSkillCount,
-                                    Map<String, Long> proficiencyBreakdown) {
+                                    List<StudentSkill> skills) {
+    }
+
+    record SkillScoreResult(double score,
+                                    int totalSkills,
+                                    int uniqueCategories,
+                                    int verifiedSkillCount,
+                                    double coverage,
+                                    double breadth,
+                                    double verificationRatio,
+                                    double avgTop12Quality) {
+    }
+
+    /**
+     * Computes a deterministic Skill Score (0–15) from the student's stored skills.
+     * Formula: min(15, 10*coverage*avgTop12Quality + 3*breadth + 2*verificationRatio)
+     * Only the top-12 skills by quality are used to prevent score inflation.
+     */
+    SkillScoreResult computeSkillScore(List<StudentSkill> skills) {
+        if (skills == null || skills.isEmpty()) {
+            return new SkillScoreResult(0.0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0);
+        }
+
+        LocalDate today = LocalDate.now();
+        int total = skills.size();
+        long verified = skills.stream().filter(s -> Boolean.TRUE.equals(s.getIsVerified())).count();
+        long uniqueCategories = skills.stream()
+                .map(StudentSkill::getCategory)
+                .filter(c -> c != null && !c.isBlank())
+                .distinct()
+                .count();
+
+        // Compute per-skill quality: q_i = proficiency * verification * source * recency
+        List<Double> qualities = skills.stream().map(skill -> {
+            double p = switch (skill.getProficiencyLevel() != null ? skill.getProficiencyLevel() : 1) {
+                case 3 -> 1.00;
+                case 2 -> 0.70;
+                default -> 0.40;
+            };
+            double v = Boolean.TRUE.equals(skill.getIsVerified()) ? 1.00 : 0.80;
+            double s = skill.getSource() == null ? 0.90 : switch (skill.getSource().toLowerCase()) {
+                case "certificate" -> 1.00;
+                case "mentor_verified" -> 1.00;
+                case "project" -> 0.95;
+                case "self_reported" -> 0.90;
+                default -> 0.90;
+            };
+            double r;
+            if (skill.getUpdatedAt() == null) {
+                r = 0.60; // treat as stale when no timestamp
+            } else {
+                long days = ChronoUnit.DAYS.between(skill.getUpdatedAt().toLocalDate(), today);
+                if (days <= 90) r = 1.00;
+                else if (days <= 180) r = 0.90;
+                else if (days <= 365) r = 0.75;
+                else r = 0.60;
+            }
+            return p * v * s * r;
+        }).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+
+        int topN = Math.min(total, 12);
+        double avgTop12Quality = qualities.subList(0, topN).stream()
+                .mapToDouble(Double::doubleValue).average().orElse(0.0);
+        double coverage = topN / 12.0;
+        double breadth = Math.min(uniqueCategories, 6) / 6.0;
+        double verificationRatio = (double) verified / total;
+
+        double rawScore = 10.0 * coverage * avgTop12Quality + 3.0 * breadth + 2.0 * verificationRatio;
+        double score = Math.min(15.0, rawScore);
+
+        return new SkillScoreResult(score, total, (int) uniqueCategories, (int) verified,
+                coverage, breadth, verificationRatio, avgTop12Quality);
     }
 }
