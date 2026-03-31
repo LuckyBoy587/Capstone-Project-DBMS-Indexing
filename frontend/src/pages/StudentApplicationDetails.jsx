@@ -14,6 +14,8 @@ import { getApplication, getApplicationRoundProgress } from '../api/student';
 import './StudentApplicationDetails.css';
 
 const STATUS_STYLES = {
+  pending_mentor_approval: 'badge-warning',
+  approved_by_mentor: 'badge-success',
   applied: 'badge-neutral',
   shortlisted: 'badge-info',
   interviewed: 'badge-warning',

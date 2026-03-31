@@ -36,8 +36,13 @@ export const listCompanies = () => api.get('/v1/placement-cell/companies');
 
 // Faculty Mentor
 export const getPendingApprovals = () => api.get('/v1/faculty-mentor/approvals/pending');
-export const updateApproval = (approvalId) =>
-  api.patch(`/v1/faculty-mentor/approvals/${approvalId}`);
+export const getApprovalDetail = (applicationId) =>
+  api.get(`/v1/faculty-mentor/approvals/${applicationId}`);
+export const updateApproval = (applicationId, payload) =>
+  api.patch(`/v1/faculty-mentor/approvals/${applicationId}`, payload);
+
+export const assignStudentMentor = (studentId, mentorId) =>
+  api.put(`/v1/placement-cell/students/${studentId}/mentor-assignment`, { mentorId });
 
 // Interviews
 export const scheduleInterview = () => api.post('/v1/interviews/schedule');

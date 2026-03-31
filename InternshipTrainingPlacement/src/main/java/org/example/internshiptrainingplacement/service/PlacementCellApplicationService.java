@@ -5,6 +5,7 @@ import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
 import org.example.internshiptrainingplacement.entity.Application;
 import org.example.internshiptrainingplacement.entity.ApplicationStatus;
+import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.springframework.data.domain.Page;
@@ -42,8 +43,17 @@ public class PlacementCellApplicationService {
         Application application = applicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
 
-        // Use ApplicationStatus enum to ensure value consistency (lowercase as per enum)
+        ApplicationStatus currentStatus = ApplicationStatus.fromValue(application.getStatus());
         ApplicationStatus newStatus = ApplicationStatus.fromValue(request.status());
+
+        if (currentStatus == ApplicationStatus.PENDING_MENTOR_APPROVAL) {
+            throw new BadRequestException("Application is blocked pending mentor approval");
+        }
+        if (newStatus == ApplicationStatus.PENDING_MENTOR_APPROVAL
+                || newStatus == ApplicationStatus.APPROVED_BY_MENTOR) {
+            throw new BadRequestException("Mentor workflow statuses are managed only by mentor approval APIs");
+        }
+
         application.setStatus(newStatus.getValue());
 
         if (request.notes() != null) {

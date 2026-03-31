@@ -29,9 +29,18 @@ const staffNavItems = [
   { to: '/placement',   icon: ClipboardList,   label: 'Placement' },
 ];
 
+const mentorNavItems = [
+  { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/applications',icon: Briefcase,       label: 'Approvals' },
+];
+
 export default function Sidebar({ isOpen, onClose }) {
   const { user, roles = [], logout } = useAuth();
-  const items = roles.includes('STUDENT') ? studentNavItems : staffNavItems;
+  const items = roles.includes('STUDENT')
+    ? studentNavItems
+    : roles.includes('FACULTY_MENTOR')
+      ? mentorNavItems
+      : staffNavItems;
 
   return (
     <>

@@ -85,6 +85,9 @@ public class PlacementDrive {
     @Column(name = "is_published")
     private Boolean isPublished = false;
 
+    @Column(name = "mentor_approval_required", nullable = false)
+    private Boolean mentorApprovalRequired = true;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

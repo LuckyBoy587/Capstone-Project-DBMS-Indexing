@@ -46,6 +46,7 @@ export default function CellPlacement() {
     minReadinessScore: '',
     graduationYear: '',
     allowedDepartmentsCsv: '',
+    mentorApprovalRequired: true,
     applicationDeadline: '',
     driveDate: '',
   });
@@ -156,6 +157,7 @@ export default function CellPlacement() {
         minReadinessScore: nullableNumber(form.minReadinessScore),
         graduationYear: nullableInteger(form.graduationYear),
         allowedDepartmentsCsv: nullableCsv(form.allowedDepartmentsCsv),
+        mentorApprovalRequired: Boolean(form.mentorApprovalRequired),
         requiredSkillsCsv: nullableCsv(selectedRequiredSkills.join(', ')),
         applicationDeadline: nullableDateTime(form.applicationDeadline),
         driveDate: nullableDateTime(form.driveDate),
@@ -176,6 +178,7 @@ export default function CellPlacement() {
         minReadinessScore: '',
         graduationYear: '',
         allowedDepartmentsCsv: '',
+        mentorApprovalRequired: true,
         applicationDeadline: '',
         driveDate: '',
       });
@@ -257,6 +260,7 @@ export default function CellPlacement() {
                 <th>Stipend</th>
                 <th>Deadline</th>
                 <th>Status</th>
+                <th>Mentor Gate</th>
                 <th>Apps</th>
                 <th>Action</th>
               </tr>
@@ -274,6 +278,11 @@ export default function CellPlacement() {
                         {item.status}
                       </span>
                     </td>
+                    <td>
+                      <span className={`badge ${item.mentorApprovalRequired ? 'badge-warning' : 'badge-neutral'}`}>
+                        {item.mentorApprovalRequired ? 'Required' : 'Optional'}
+                      </span>
+                    </td>
                     <td>{item.applicationCount || 0}</td>
                     <td>
                       <button
@@ -288,7 +297,7 @@ export default function CellPlacement() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} className="text-muted">No placement drives found.</td>
+                  <td colSpan={8} className="text-muted">No placement drives found.</td>
                 </tr>
               )}
             </tbody>
@@ -418,6 +427,17 @@ export default function CellPlacement() {
                       placeholder="CSE, IT, ECE"
                     />
                   </div>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <input
+                      type="checkbox"
+                      checked={form.mentorApprovalRequired}
+                      onChange={(e) => setForm((prev) => ({ ...prev, mentorApprovalRequired: e.target.checked }))}
+                    />
+                    Require faculty mentor approval before processing applications
+                  </label>
                 </div>
 
                 <div className="form-group">
