@@ -16,16 +16,21 @@ import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.entity.Application;
+import org.example.internshiptrainingplacement.entity.ApplicationMentorApproval;
 import org.example.internshiptrainingplacement.entity.ApplicationStatus;
 import org.example.internshiptrainingplacement.entity.Company;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
+import org.example.internshiptrainingplacement.entity.FacultyMentor;
+import org.example.internshiptrainingplacement.entity.MentorApprovalDecisionStatus;
 import org.example.internshiptrainingplacement.entity.PlacementDrive;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentSkill;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
+import org.example.internshiptrainingplacement.repository.ApplicationMentorApprovalRepository;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
+import org.example.internshiptrainingplacement.repository.FacultyMentorRepository;
 import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
 import org.example.internshiptrainingplacement.repository.StudentSkillRepository;
 import org.slf4j.Logger;
@@ -42,6 +47,7 @@ public class ApplicationService {
 
     private static final Map<ApplicationStatus, Set<ApplicationStatus>> VALID_TRANSITIONS = Map.of(
             ApplicationStatus.APPLIED, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.REJECTED),
+            ApplicationStatus.APPROVED_BY_MENTOR, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.REJECTED),
             ApplicationStatus.SHORTLISTED, Set.of(ApplicationStatus.INTERVIEWED, ApplicationStatus.REJECTED),
             ApplicationStatus.INTERVIEWED, Set.of(ApplicationStatus.SELECTED, ApplicationStatus.REJECTED),
             ApplicationStatus.SELECTED, Set.of(),
@@ -52,6 +58,8 @@ public class ApplicationService {
     private final AuthenticatedRecruiterService authenticatedRecruiterService;
     private final ApplicationRepository applicationRepository;
     private final PlacementDriveRepository driveRepository;
+    private final FacultyMentorRepository facultyMentorRepository;
+    private final ApplicationMentorApprovalRepository applicationMentorApprovalRepository;
     private final StudentSkillRepository studentSkillRepository;
     private final ReadinessService readinessService;
 
@@ -59,12 +67,16 @@ public class ApplicationService {
                               AuthenticatedRecruiterService authenticatedRecruiterService,
                               ApplicationRepository applicationRepository,
                               PlacementDriveRepository driveRepository,
+                              FacultyMentorRepository facultyMentorRepository,
+                              ApplicationMentorApprovalRepository applicationMentorApprovalRepository,
                               StudentSkillRepository studentSkillRepository,
                               ReadinessService readinessService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.authenticatedRecruiterService = authenticatedRecruiterService;
         this.applicationRepository = applicationRepository;
         this.driveRepository = driveRepository;
+        this.facultyMentorRepository = facultyMentorRepository;
+        this.applicationMentorApprovalRepository = applicationMentorApprovalRepository;
         this.studentSkillRepository = studentSkillRepository;
         this.readinessService = readinessService;
     }
@@ -96,10 +108,39 @@ public class ApplicationService {
         application.setStudent(student);
         application.setCompany(drive.getCompany());
         application.setPlacementDrive(drive);
-        application.setStatus(ApplicationStatus.APPLIED.getValue());
+        boolean mentorApprovalRequired = Boolean.TRUE.equals(drive.getMentorApprovalRequired());
+        FacultyMentor departmentMentor = null;
+        if (mentorApprovalRequired) {
+            if (student.getDepartment() == null || student.getDepartment().isBlank()) {
+                throw new BadRequestException("Student department is required for mentor-gated drives");
+            }
+
+            java.util.List<FacultyMentor> activeMentors = facultyMentorRepository
+                    .findAllByDepartmentIgnoreCaseAndIsActiveTrue(student.getDepartment().trim());
+            if (activeMentors.isEmpty()) {
+                throw new BadRequestException("This placement drive requires faculty mentor approval, but no active mentor is assigned to your department. Please contact the placement cell for assistance.");
+            }
+            if (activeMentors.size() > 1) {
+                throw new BadRequestException("Multiple active faculty mentors are configured for your department");
+            }
+
+            departmentMentor = activeMentors.get(0);
+            application.setStatus(ApplicationStatus.PENDING_MENTOR_APPROVAL.getValue());
+        } else {
+            application.setStatus(ApplicationStatus.APPLIED.getValue());
+        }
         application.setReadinessScoreAtApply(latestReadiness);
 
         Application saved = applicationRepository.save(application);
+
+        if (mentorApprovalRequired && departmentMentor != null) {
+            ApplicationMentorApproval approval = new ApplicationMentorApproval();
+            approval.setApplication(saved);
+            approval.setMentor(departmentMentor);
+            approval.setDecisionStatus(MentorApprovalDecisionStatus.PENDING.getValue());
+            applicationMentorApprovalRepository.save(approval);
+        }
+
         return toResponse(saved);
     }
 

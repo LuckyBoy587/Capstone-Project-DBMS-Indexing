@@ -37,7 +37,7 @@ public class Application {
     @JoinColumn(name = "drive_id")
     private PlacementDrive placementDrive;
 
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(name = "status", nullable = false, length = 40)
     private String status;
 
     @Column(name = "readiness_score_at_apply", precision = 5, scale = 2)

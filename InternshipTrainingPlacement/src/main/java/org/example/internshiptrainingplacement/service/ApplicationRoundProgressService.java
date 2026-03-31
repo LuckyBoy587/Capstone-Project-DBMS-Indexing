@@ -10,6 +10,7 @@ import org.example.internshiptrainingplacement.dto.ApplicationRoundProgressBundl
 import org.example.internshiptrainingplacement.dto.RoundProgressUpdateRequest;
 import org.example.internshiptrainingplacement.entity.Application;
 import org.example.internshiptrainingplacement.entity.ApplicationRoundProgress;
+import org.example.internshiptrainingplacement.entity.ApplicationStatus;
 import org.example.internshiptrainingplacement.entity.DriveRound;
 import org.example.internshiptrainingplacement.entity.RoundProgressStatus;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
@@ -88,6 +89,11 @@ public class ApplicationRoundProgressService {
     public RoundProgressResponse updateRoundProgress(Long applicationId, Long roundId, RoundProgressUpdateRequest request) {
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
+        ApplicationStatus applicationStatus = ApplicationStatus.fromValue(application.getStatus());
+        if (applicationStatus == ApplicationStatus.PENDING_MENTOR_APPROVAL) {
+            throw new BadRequestException("Cannot update round progress before mentor approval");
+        }
+
         DriveRound round = driveRoundRepository.findById(roundId)
                 .orElseThrow(() -> new ResourceNotFoundException("Round not found"));
 

@@ -31,6 +31,7 @@ public class PlacementDriveResponse {
     private LocalDateTime driveDate;
     private DriveStatus status;
     private Boolean isPublished;
+    private Boolean mentorApprovalRequired;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

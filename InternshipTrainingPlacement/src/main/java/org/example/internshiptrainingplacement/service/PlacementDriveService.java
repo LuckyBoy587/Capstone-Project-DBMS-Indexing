@@ -68,6 +68,7 @@ public class PlacementDriveService {
         drive.setRequiredSkillsCsv(requiredSkillsValue);
         drive.setApplicationDeadline(request.getApplicationDeadline());
         drive.setDriveDate(request.getDriveDate());
+        drive.setMentorApprovalRequired(request.getMentorApprovalRequired() == null || request.getMentorApprovalRequired());
         drive.setStatus(DriveStatus.DRAFT);
         drive.setIsPublished(false);
 
@@ -97,6 +98,9 @@ public class PlacementDriveService {
         drive.setRequiredSkillsCsv(requiredSkillsValue);
         drive.setApplicationDeadline(request.getApplicationDeadline());
         drive.setDriveDate(request.getDriveDate());
+        if (request.getMentorApprovalRequired() != null) {
+            drive.setMentorApprovalRequired(request.getMentorApprovalRequired());
+        }
         drive.setUpdatedAt(LocalDateTime.now());
 
         return mapToResponse(driveRepository.save(drive));
@@ -190,6 +194,7 @@ public class PlacementDriveService {
         response.setDriveDate(drive.getDriveDate());
         response.setStatus(drive.getStatus());
         response.setIsPublished(drive.getIsPublished());
+        response.setMentorApprovalRequired(drive.getMentorApprovalRequired());
         response.setCreatedAt(drive.getCreatedAt());
         response.setUpdatedAt(drive.getUpdatedAt());
         return response;

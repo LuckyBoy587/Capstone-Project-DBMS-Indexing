@@ -31,4 +31,5 @@ public class PlacementDriveCreateRequest {
     private String requiredSkillsCsv;
     private LocalDateTime applicationDeadline;
     private LocalDateTime driveDate;
+    private Boolean mentorApprovalRequired;
 }

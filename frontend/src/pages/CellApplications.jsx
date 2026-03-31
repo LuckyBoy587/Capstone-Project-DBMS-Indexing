@@ -17,6 +17,8 @@ import { listPlacementDrives, getApplicationsByDrive, updateApplicationStatus, g
 import './Applications.css';
 
 const STATUS_CONFIG = {
+  pending_mentor_approval: { label: 'Awaiting Mentor', badge: 'badge-warning', icon: RefreshCw, color: '#f59e0b' },
+  approved_by_mentor: { label: 'Mentor Approved', badge: 'badge-success', icon: CheckCircle2, color: '#10b981' },
   applied:      { label: 'Applied',      badge: 'badge-info',    icon: RefreshCw, color: '#3b82f6' },
   shortlisted:  { label: 'Shortlisted',  badge: 'badge-warning', icon: AlertCircle, color: '#f59e0b' },
   interviewed:  { label: 'Interviewed',  badge: 'badge-primary', icon: Eye, color: '#6366f1' },
@@ -24,10 +26,12 @@ const STATUS_CONFIG = {
   rejected:     { label: 'Rejected',     badge: 'badge-danger',  icon: XCircle, color: '#ef4444' },
 };
 
-const STAT_TYPES = ['ALL', 'APPLIED', 'SHORTLISTED', 'INTERVIEWED', 'SELECTED', 'REJECTED'];
+const STAT_TYPES = ['ALL', 'PENDING_MENTOR_APPROVAL', 'APPROVED_BY_MENTOR', 'APPLIED', 'SHORTLISTED', 'INTERVIEWED', 'SELECTED', 'REJECTED'];
 
 const EMPTY_COUNTS = {
   ALL: 0,
+  PENDING_MENTOR_APPROVAL: 0,
+  APPROVED_BY_MENTOR: 0,
   APPLIED: 0,
   SHORTLISTED: 0,
   INTERVIEWED: 0,
@@ -617,6 +621,7 @@ export default function CellApplications() {
 function ApplicationCard({ app, roundProgress, onViewDetails, onUpdateStatus, updating }) {
   const cfg = STATUS_CONFIG[app.status?.toLowerCase()] || STATUS_CONFIG.applied;
   const StatusIcon = cfg.icon;
+  const normalizedStatus = String(app.status || '').toLowerCase();
   const currentRound = roundProgress[roundProgress.length - 1];
 
   return (
@@ -671,7 +676,7 @@ function ApplicationCard({ app, roundProgress, onViewDetails, onUpdateStatus, up
           View Details
         </button>
         <div className="quick-actions">
-          {app.status === 'APPLIED' && (
+          {(normalizedStatus === 'applied' || normalizedStatus === 'approved_by_mentor') && (
             <button 
               className="btn btn-primary btn-sm" 
               onClick={() => onUpdateStatus(app.applicationId, 'SHORTLISTED')}
@@ -680,7 +685,7 @@ function ApplicationCard({ app, roundProgress, onViewDetails, onUpdateStatus, up
               Shortlist
             </button>
           )}
-          {app.status === 'SHORTLISTED' && (
+          {normalizedStatus === 'shortlisted' && (
             <button 
               className="btn btn-primary btn-sm" 
               onClick={() => onUpdateStatus(app.applicationId, 'INTERVIEWED')}
@@ -689,7 +694,7 @@ function ApplicationCard({ app, roundProgress, onViewDetails, onUpdateStatus, up
               Mark Interviewed
             </button>
           )}
-          {(app.status === 'INTERVIEWED' || app.status === 'SHORTLISTED') && (
+          {(normalizedStatus === 'interviewed' || normalizedStatus === 'shortlisted') && (
             <button 
               className="btn btn-success btn-sm" 
               onClick={() => onUpdateStatus(app.applicationId, 'SELECTED')}

@@ -155,6 +155,7 @@ CREATE TABLE PLACEMENT_DRIVE (
   drive_date DATETIME NULL,
   status ENUM('DRAFT', 'PUBLISHED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED', 'CANCELLED') DEFAULT 'DRAFT',
   is_published BOOLEAN DEFAULT FALSE,
+  mentor_approval_required BOOLEAN NOT NULL DEFAULT TRUE,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_drive_company FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
@@ -183,7 +184,7 @@ CREATE TABLE APPLICATION (
   student_id INT UNSIGNED NOT NULL,
   company_id INT UNSIGNED NOT NULL,
   drive_id INT UNSIGNED NULL,
-  status VARCHAR(20) DEFAULT 'APPLIED',
+  status VARCHAR(40) DEFAULT 'APPLIED',
   readiness_score_at_apply DECIMAL(5,2) NULL,
   applied_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -224,4 +225,39 @@ CREATE TABLE FACULTY_MENTOR (
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE STUDENT_MENTOR_ASSIGNMENT (
+  assignment_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  student_id INT UNSIGNED NOT NULL,
+  mentor_id INT UNSIGNED NOT NULL,
+  assigned_by_user_id INT UNSIGNED NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT uq_student_mentor_assignment_student UNIQUE (student_id),
+  CONSTRAINT fk_student_mentor_assignment_student
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+  CONSTRAINT fk_student_mentor_assignment_mentor
+    FOREIGN KEY (mentor_id) REFERENCES FACULTY_MENTOR(mentor_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_student_mentor_assignment_assigned_by
+    FOREIGN KEY (assigned_by_user_id) REFERENCES PLACEMENT_CELL_USER(placement_user_id) ON DELETE SET NULL,
+  INDEX idx_student_mentor_assignment_mentor_active (mentor_id, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE APPLICATION_MENTOR_APPROVAL (
+  approval_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL,
+  mentor_id INT UNSIGNED NOT NULL,
+  decision_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+  remarks TEXT NULL,
+  decided_at DATETIME NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT uq_application_mentor_approval_application UNIQUE (application_id),
+  CONSTRAINT fk_application_mentor_approval_application
+    FOREIGN KEY (application_id) REFERENCES APPLICATION(application_id) ON DELETE CASCADE,
+  CONSTRAINT fk_application_mentor_approval_mentor
+    FOREIGN KEY (mentor_id) REFERENCES FACULTY_MENTOR(mentor_id) ON DELETE RESTRICT,
+  INDEX idx_application_mentor_approval_mentor_status (mentor_id, decision_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

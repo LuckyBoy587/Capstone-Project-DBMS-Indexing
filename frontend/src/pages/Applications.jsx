@@ -16,9 +16,12 @@ import { useNavigate } from 'react-router-dom';
 import { getApplications, createApplication, getApplicationRoundProgress } from '../api/student';
 import { useAuth } from '../context/AuthContext';
 import CellApplications from './CellApplications';
+import MentorApplications from './MentorApplications';
 import './Applications.css';
 
 const STATUS_CONFIG = {
+  pending_mentor_approval: { label: 'Awaiting Mentor', badge: 'badge-warning', icon: AlertCircle },
+  approved_by_mentor: { label: 'Mentor Approved', badge: 'badge-success', icon: CheckCircle2 },
   applied:      { label: 'Applied',      badge: 'badge-info',    icon: Send },
   shortlisted:  { label: 'Shortlisted',  badge: 'badge-warning', icon: AlertCircle },
   interviewed:  { label: 'Interviewed',  badge: 'badge-primary', icon: Eye },
@@ -31,6 +34,10 @@ export default function Applications() {
   
   if (roles.includes('PLACEMENT_CELL')) {
     return <CellApplications />;
+  }
+
+  if (roles.includes('FACULTY_MENTOR')) {
+    return <MentorApplications />;
   }
 
   return <StudentApplications />;

@@ -7,6 +7,8 @@ import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
 import org.example.internshiptrainingplacement.dto.DriveRoundCreateRequest;
 import org.example.internshiptrainingplacement.dto.DriveRoundResponse;
+import org.example.internshiptrainingplacement.dto.MentorAssignmentRequest;
+import org.example.internshiptrainingplacement.dto.MentorAssignmentResponse;
 import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
 import org.example.internshiptrainingplacement.dto.RoundProgressUpdateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationRoundProgressBundleResponse;
@@ -15,6 +17,7 @@ import org.example.internshiptrainingplacement.dto.PlacementDriveCreateRequest;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
 import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
+import org.example.internshiptrainingplacement.service.MentorAssignmentService;
 import org.example.internshiptrainingplacement.service.PlacementCellApplicationService;
 import org.example.internshiptrainingplacement.service.PlacementCellDashboardService;
 import org.example.internshiptrainingplacement.service.PlacementDriveService;
@@ -32,20 +35,31 @@ public class PlacementCellController {
     private final PlacementCellApplicationService applicationService;
     private final ApplicationRoundProgressService roundProgressService;
     private final PlacementCellDashboardService dashboardService;
+    private final MentorAssignmentService mentorAssignmentService;
 
     public PlacementCellController(PlacementDriveService driveService,
                                    PlacementCellApplicationService applicationService,
                                    ApplicationRoundProgressService roundProgressService,
-                                   PlacementCellDashboardService dashboardService) {
+                                   PlacementCellDashboardService dashboardService,
+                                   MentorAssignmentService mentorAssignmentService) {
         this.driveService = driveService;
         this.applicationService = applicationService;
         this.roundProgressService = roundProgressService;
         this.dashboardService = dashboardService;
+        this.mentorAssignmentService = mentorAssignmentService;
     }
 
     @GetMapping("/dashboard")
     public ResponseEntity<PlacementCellDashboardResponse> getDashboard() {
         return ResponseEntity.ok(dashboardService.getDashboardStats());
+    }
+
+    @PutMapping("/students/{studentId}/mentor-assignment")
+    public ResponseEntity<MentorAssignmentResponse> assignMentorToStudent(
+            @PathVariable Long studentId,
+            @Valid @RequestBody MentorAssignmentRequest request,
+            Principal principal) {
+        return ResponseEntity.ok(mentorAssignmentService.assignMentor(studentId, request, principal.getName()));
     }
 
     // Drive Management
