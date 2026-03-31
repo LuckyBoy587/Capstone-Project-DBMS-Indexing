@@ -46,7 +46,6 @@ export default function CellPlacement() {
     minReadinessScore: '',
     graduationYear: '',
     allowedDepartmentsCsv: '',
-    mentorApprovalRequired: true,
     applicationDeadline: '',
     driveDate: '',
   });
@@ -157,7 +156,6 @@ export default function CellPlacement() {
         minReadinessScore: nullableNumber(form.minReadinessScore),
         graduationYear: nullableInteger(form.graduationYear),
         allowedDepartmentsCsv: nullableCsv(form.allowedDepartmentsCsv),
-        mentorApprovalRequired: Boolean(form.mentorApprovalRequired),
         requiredSkillsCsv: nullableCsv(selectedRequiredSkills.join(', ')),
         applicationDeadline: nullableDateTime(form.applicationDeadline),
         driveDate: nullableDateTime(form.driveDate),
@@ -178,7 +176,6 @@ export default function CellPlacement() {
         minReadinessScore: '',
         graduationYear: '',
         allowedDepartmentsCsv: '',
-        mentorApprovalRequired: true,
         applicationDeadline: '',
         driveDate: '',
       });
@@ -427,17 +424,6 @@ export default function CellPlacement() {
                       placeholder="CSE, IT, ECE"
                     />
                   </div>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <input
-                      type="checkbox"
-                      checked={form.mentorApprovalRequired}
-                      onChange={(e) => setForm((prev) => ({ ...prev, mentorApprovalRequired: e.target.checked }))}
-                    />
-                    Require faculty mentor approval before processing applications
-                  </label>
                 </div>
 
                 <div className="form-group">

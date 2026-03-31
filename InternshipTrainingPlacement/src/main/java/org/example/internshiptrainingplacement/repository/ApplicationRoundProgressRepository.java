@@ -10,4 +10,8 @@ public interface ApplicationRoundProgressRepository extends JpaRepository<Applic
     List<ApplicationRoundProgress> findByApplicationApplicationIdOrderByRoundRoundOrderAscRoundRoundIdAsc(Long applicationId);
 
     Optional<ApplicationRoundProgress> findByApplicationApplicationIdAndRoundRoundId(Long applicationId, Long roundId);
+
+    boolean existsByApplicationApplicationId(Long applicationId);
+
+    Optional<ApplicationRoundProgress> findByApplicationApplicationIdAndRoundRoundOrder(Long applicationId, Integer roundOrder);
 }

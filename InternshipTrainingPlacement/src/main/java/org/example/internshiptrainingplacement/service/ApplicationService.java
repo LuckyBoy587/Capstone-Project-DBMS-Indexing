@@ -30,6 +30,7 @@ import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationMentorApprovalRepository;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
+import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
 import org.example.internshiptrainingplacement.repository.FacultyMentorRepository;
 import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
 import org.example.internshiptrainingplacement.repository.StudentSkillRepository;
@@ -58,6 +59,7 @@ public class ApplicationService {
     private final AuthenticatedRecruiterService authenticatedRecruiterService;
     private final ApplicationRepository applicationRepository;
     private final PlacementDriveRepository driveRepository;
+    private final DriveRoundRepository driveRoundRepository;
     private final FacultyMentorRepository facultyMentorRepository;
     private final ApplicationMentorApprovalRepository applicationMentorApprovalRepository;
     private final StudentSkillRepository studentSkillRepository;
@@ -67,6 +69,7 @@ public class ApplicationService {
                               AuthenticatedRecruiterService authenticatedRecruiterService,
                               ApplicationRepository applicationRepository,
                               PlacementDriveRepository driveRepository,
+                              DriveRoundRepository driveRoundRepository,
                               FacultyMentorRepository facultyMentorRepository,
                               ApplicationMentorApprovalRepository applicationMentorApprovalRepository,
                               StudentSkillRepository studentSkillRepository,
@@ -75,6 +78,7 @@ public class ApplicationService {
         this.authenticatedRecruiterService = authenticatedRecruiterService;
         this.applicationRepository = applicationRepository;
         this.driveRepository = driveRepository;
+        this.driveRoundRepository = driveRoundRepository;
         this.facultyMentorRepository = facultyMentorRepository;
         this.applicationMentorApprovalRepository = applicationMentorApprovalRepository;
         this.studentSkillRepository = studentSkillRepository;
@@ -88,7 +92,11 @@ public class ApplicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Placement drive not found"));
 
         if (drive.getStatus() != DriveStatus.PUBLISHED) {
-            throw new BadRequestException("Applications are not open for this drive");
+            throw new ConflictException("Drive is no longer accepting applications");
+        }
+
+        if (driveRoundRepository.countByDriveDriveId(drive.getDriveId()) > 0) {
+            throw new ConflictException("Drive is no longer accepting applications");
         }
 
         if (drive.getApplicationDeadline() != null && drive.getApplicationDeadline().isBefore(LocalDateTime.now())) {
@@ -108,38 +116,30 @@ public class ApplicationService {
         application.setStudent(student);
         application.setCompany(drive.getCompany());
         application.setPlacementDrive(drive);
-        boolean mentorApprovalRequired = Boolean.TRUE.equals(drive.getMentorApprovalRequired());
-        FacultyMentor departmentMentor = null;
-        if (mentorApprovalRequired) {
-            if (student.getDepartment() == null || student.getDepartment().isBlank()) {
-                throw new BadRequestException("Student department is required for mentor-gated drives");
-            }
-
-            java.util.List<FacultyMentor> activeMentors = facultyMentorRepository
-                    .findAllByDepartmentIgnoreCaseAndIsActiveTrue(student.getDepartment().trim());
-            if (activeMentors.isEmpty()) {
-                throw new BadRequestException("This placement drive requires faculty mentor approval, but no active mentor is assigned to your department. Please contact the placement cell for assistance.");
-            }
-            if (activeMentors.size() > 1) {
-                throw new BadRequestException("Multiple active faculty mentors are configured for your department");
-            }
-
-            departmentMentor = activeMentors.get(0);
-            application.setStatus(ApplicationStatus.PENDING_MENTOR_APPROVAL.getValue());
-        } else {
-            application.setStatus(ApplicationStatus.APPLIED.getValue());
+        if (student.getDepartment() == null || student.getDepartment().isBlank()) {
+            throw new BadRequestException("Student department is required for mentor approval");
         }
+
+        java.util.List<FacultyMentor> activeMentors = facultyMentorRepository
+                .findAllByDepartmentIgnoreCaseAndIsActiveTrue(student.getDepartment().trim());
+        if (activeMentors.isEmpty()) {
+            throw new BadRequestException("No active faculty mentor is assigned to your department. Please contact the placement cell for assistance.");
+        }
+        if (activeMentors.size() > 1) {
+            throw new BadRequestException("Multiple active faculty mentors are configured for your department");
+        }
+
+        FacultyMentor departmentMentor = activeMentors.get(0);
+        application.setStatus(ApplicationStatus.PENDING_MENTOR_APPROVAL.getValue());
         application.setReadinessScoreAtApply(latestReadiness);
 
         Application saved = applicationRepository.save(application);
 
-        if (mentorApprovalRequired && departmentMentor != null) {
-            ApplicationMentorApproval approval = new ApplicationMentorApproval();
-            approval.setApplication(saved);
-            approval.setMentor(departmentMentor);
-            approval.setDecisionStatus(MentorApprovalDecisionStatus.PENDING.getValue());
-            applicationMentorApprovalRepository.save(approval);
-        }
+        ApplicationMentorApproval approval = new ApplicationMentorApproval();
+        approval.setApplication(saved);
+        approval.setMentor(departmentMentor);
+        approval.setDecisionStatus(MentorApprovalDecisionStatus.PENDING.getValue());
+        applicationMentorApprovalRepository.save(approval);
 
         return toResponse(saved);
     }
