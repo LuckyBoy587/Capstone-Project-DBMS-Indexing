@@ -1,9 +1,7 @@
 package org.example.internshiptrainingplacement.service;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationRoundProgressBundleResponse;
@@ -14,6 +12,7 @@ import org.example.internshiptrainingplacement.entity.ApplicationStatus;
 import org.example.internshiptrainingplacement.entity.DriveRound;
 import org.example.internshiptrainingplacement.entity.RoundProgressStatus;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
+import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationRoundProgressRepository;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
@@ -89,10 +88,6 @@ public class ApplicationRoundProgressService {
     public RoundProgressResponse updateRoundProgress(Long applicationId, Long roundId, RoundProgressUpdateRequest request) {
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
-        ApplicationStatus applicationStatus = ApplicationStatus.fromValue(application.getStatus());
-        if (applicationStatus == ApplicationStatus.PENDING_MENTOR_APPROVAL) {
-            throw new BadRequestException("Cannot update round progress before mentor approval");
-        }
 
         DriveRound round = driveRoundRepository.findById(roundId)
                 .orElseThrow(() -> new ResourceNotFoundException("Round not found"));
@@ -101,23 +96,60 @@ public class ApplicationRoundProgressService {
             throw new BadRequestException("Round does not belong to the selected application drive");
         }
 
+        Integer roundNumber = round.getRoundOrder();
+        if (roundNumber == null || roundNumber < 1) {
+            throw new BadRequestException("Round sequence number must be at least 1");
+        }
+
+        RoundProgressStatus requestedStatus = parseRoundProgressStatus(request.status());
+
         ApplicationRoundProgress progress = progressRepository
                 .findByApplicationApplicationIdAndRoundRoundId(applicationId, roundId)
-                .orElseGet(() -> {
-                    ApplicationRoundProgress newProgress = new ApplicationRoundProgress();
-                    newProgress.setApplication(application);
-                    newProgress.setRound(round);
-                    return newProgress;
-                });
+                .orElseGet(() -> createRoundEntryProgress(application, round, roundNumber));
 
-        RoundProgressStatus status = RoundProgressStatus.fromValue(request.status());
-        progress.setStatus(status.getValue());
+        boolean isNewRoundEntry = progress.getProgressId() == null;
+        progress.setStatus(isNewRoundEntry
+                ? RoundProgressStatus.IN_REVIEW.getValue()
+                : requestedStatus.getValue());
         if (request.notes() != null) {
             progress.setNotes(request.notes().trim());
         }
         progress.setUpdatedAt(LocalDateTime.now());
 
         return mapToResponse(progressRepository.save(progress));
+    }
+
+    private ApplicationRoundProgress createRoundEntryProgress(Application application, DriveRound round, Integer roundNumber) {
+        Long applicationId = application.getApplicationId();
+
+        if (roundNumber == 1) {
+            ApplicationStatus applicationStatus = parseApplicationStatus(application.getStatus());
+            if (applicationStatus != ApplicationStatus.APPROVED_BY_MENTOR) {
+                throw new ConflictException(
+                        "Only mentor-approved applications can be added to rounds. Current status: "
+                                + application.getStatus()
+                );
+            }
+
+            if (progressRepository.existsByApplicationApplicationId(applicationId)) {
+                throw new ConflictException("Student is already assigned to Round 1");
+            }
+        } else {
+            ApplicationRoundProgress previousRoundProgress = progressRepository
+                    .findByApplicationApplicationIdAndRoundRoundOrder(applicationId, roundNumber - 1)
+                    .orElseThrow(() -> new BadRequestException("Student has not participated in the previous round"));
+
+            RoundProgressStatus previousStatus = parseRoundProgressStatus(previousRoundProgress.getStatus());
+            if (previousStatus != RoundProgressStatus.CLEARED) {
+                throw new ConflictException("Student did not clear the previous round");
+            }
+        }
+
+        ApplicationRoundProgress progress = new ApplicationRoundProgress();
+        progress.setApplication(application);
+        progress.setRound(round);
+        progress.setStatus(RoundProgressStatus.IN_REVIEW.getValue());
+        return progress;
     }
 
     private RoundProgressResponse mapToResponse(ApplicationRoundProgress progress) {
@@ -137,37 +169,26 @@ public class ApplicationRoundProgressService {
     }
 
     private List<RoundProgressResponse> buildRoundTimelineForApplication(Application application) {
-        if (application.getPlacementDrive() == null) {
-            return List.of();
+        return progressRepository
+                .findByApplicationApplicationIdOrderByRoundRoundOrderAscRoundRoundIdAsc(application.getApplicationId())
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    private ApplicationStatus parseApplicationStatus(String value) {
+        try {
+            return ApplicationStatus.fromValue(value);
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("Unsupported application status: " + value);
         }
+    }
 
-        List<DriveRound> driveRounds = driveRoundRepository
-                .findByDriveDriveIdOrderByRoundOrderAsc(application.getPlacementDrive().getDriveId());
-
-        Map<Long, ApplicationRoundProgress> progressByRoundId = new HashMap<>();
-        progressRepository.findByApplicationApplicationIdOrderByRoundRoundOrderAscRoundRoundIdAsc(application.getApplicationId())
-                .forEach(progress -> progressByRoundId.put(progress.getRound().getRoundId(), progress));
-
-        return driveRounds.stream()
-                .map(round -> {
-                    ApplicationRoundProgress progress = progressByRoundId.get(round.getRoundId());
-                    if (progress == null) {
-                        return new RoundProgressResponse(
-                                null,
-                                application.getApplicationId(),
-                                round.getRoundId(),
-                                round.getRoundName(),
-                                round.getRoundType(),
-                                round.getRoundOrder(),
-                                round.getScheduledAt(),
-                                RoundProgressStatus.IN_REVIEW.getValue(),
-                                null,
-                                null,
-                                null
-                        );
-                    }
-                    return mapToResponse(progress);
-                })
-                .toList();
+    private RoundProgressStatus parseRoundProgressStatus(String value) {
+        try {
+            return RoundProgressStatus.fromValue(value);
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("Unsupported round progress status: " + value);
+        }
     }
 }

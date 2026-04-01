@@ -17,6 +17,7 @@ public class PlacementDriveResponse {
     private String title;
     private String jobRole;
     private String description;
+    private String companyExpectations;
     private String location;
     private JobType jobType;
     private String stipendRange;

@@ -18,6 +18,7 @@ import {
   createPlacementDrive,
 } from '../api/placement';
 import { loadSkillCatalog } from '../utils/skillCatalog';
+import { departmentNameFor, getDepartmentOptions, loadDepartmentCatalog } from '../utils/departments';
 import './PlacementOperations.css';
 
 export default function CellPlacement() {
@@ -30,6 +31,13 @@ export default function CellPlacement() {
   const [drives, setDrives] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [skillCatalog, setSkillCatalog] = useState({ categories: [], flatSkills: [] });
+  const [departmentCatalog, setDepartmentCatalog] = useState({
+    departments: [],
+    byCode: new Map(),
+    byLookupKey: new Map(),
+  });
+  const [selectedDepartmentCode, setSelectedDepartmentCode] = useState('');
+  const [selectedAllowedDepartments, setSelectedAllowedDepartments] = useState([]);
   const [selectedRequiredSkillId, setSelectedRequiredSkillId] = useState('');
   const [selectedRequiredSkills, setSelectedRequiredSkills] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -39,14 +47,13 @@ export default function CellPlacement() {
     title: '',
     jobRole: '',
     description: '',
+    companyExpectations: '',
     location: '',
     jobType: 'INTERNSHIP',
     stipendRange: '',
     minCgpa: '',
     minReadinessScore: '',
     graduationYear: '',
-    allowedDepartmentsCsv: '',
-    mentorApprovalRequired: true,
     applicationDeadline: '',
     driveDate: '',
   });
@@ -83,6 +90,11 @@ export default function CellPlacement() {
     [skillCatalog]
   );
 
+  const departmentOptions = useMemo(
+    () => getDepartmentOptions(departmentCatalog, 'Select department'),
+    [departmentCatalog]
+  );
+
   useEffect(() => {
     let isMounted = true;
 
@@ -97,6 +109,26 @@ export default function CellPlacement() {
     }
 
     fetchCatalog();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchDepartmentCatalog() {
+      try {
+        const catalog = await loadDepartmentCatalog();
+        if (!isMounted) return;
+        setDepartmentCatalog(catalog);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchDepartmentCatalog();
 
     return () => {
       isMounted = false;
@@ -150,14 +182,14 @@ export default function CellPlacement() {
         title: form.title.trim(),
         jobRole: nullableString(form.jobRole),
         description: nullableString(form.description),
+        companyExpectations: nullableString(form.companyExpectations),
         location: nullableString(form.location),
         jobType: nullableString(form.jobType),
         stipendRange: nullableString(form.stipendRange),
         minCgpa: nullableNumber(form.minCgpa),
         minReadinessScore: nullableNumber(form.minReadinessScore),
         graduationYear: nullableInteger(form.graduationYear),
-        allowedDepartmentsCsv: nullableCsv(form.allowedDepartmentsCsv),
-        mentorApprovalRequired: Boolean(form.mentorApprovalRequired),
+        allowedDepartmentsCsv: nullableCsv(selectedAllowedDepartments.join(', ')),
         requiredSkillsCsv: nullableCsv(selectedRequiredSkills.join(', ')),
         applicationDeadline: nullableDateTime(form.applicationDeadline),
         driveDate: nullableDateTime(form.driveDate),
@@ -171,17 +203,18 @@ export default function CellPlacement() {
         title: '',
         jobRole: '',
         description: '',
+        companyExpectations: '',
         location: '',
         jobType: 'INTERNSHIP',
         stipendRange: '',
         minCgpa: '',
         minReadinessScore: '',
         graduationYear: '',
-        allowedDepartmentsCsv: '',
-        mentorApprovalRequired: true,
         applicationDeadline: '',
         driveDate: '',
       });
+      setSelectedDepartmentCode('');
+      setSelectedAllowedDepartments([]);
       setSelectedRequiredSkillId('');
       setSelectedRequiredSkills([]);
       fetchAll(false);
@@ -207,6 +240,19 @@ export default function CellPlacement() {
 
   const removeRequiredSkill = (label) => {
     setSelectedRequiredSkills((prev) => prev.filter((skill) => skill !== label));
+  };
+
+  const addAllowedDepartment = () => {
+    if (!selectedDepartmentCode) return;
+    setSelectedAllowedDepartments((prev) => {
+      if (prev.includes(selectedDepartmentCode)) return prev;
+      return [...prev, selectedDepartmentCode];
+    });
+    setSelectedDepartmentCode('');
+  };
+
+  const removeAllowedDepartment = (departmentCode) => {
+    setSelectedAllowedDepartments((prev) => prev.filter((code) => code !== departmentCode));
   };
 
   if (loading) {
@@ -419,25 +465,37 @@ export default function CellPlacement() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Allowed Departments (comma-separated)</label>
-                    <input
-                      className="form-input"
-                      value={form.allowedDepartmentsCsv}
-                      onChange={(e) => setForm((prev) => ({ ...prev, allowedDepartmentsCsv: e.target.value }))}
-                      placeholder="CSE, IT, ECE"
-                    />
+                    <label className="form-label">Allowed Departments (select and add)</label>
+                    <div className="skill-picker-row">
+                      <ModernSelect
+                        value={selectedDepartmentCode}
+                        onChange={setSelectedDepartmentCode}
+                        options={departmentOptions}
+                      />
+                      <button type="button" className="btn btn-outline" onClick={addAllowedDepartment}>
+                        Add
+                      </button>
+                    </div>
+                    <div className="skill-pill-list skill-pill-wrap" style={{ marginTop: 'var(--space-2)' }}>
+                      {selectedAllowedDepartments.length ? (
+                        selectedAllowedDepartments.map((departmentCode) => (
+                          <span key={departmentCode} className="skill-pill">
+                            {departmentNameFor(departmentCode, departmentCatalog)}
+                            <button
+                              type="button"
+                              className="pill-remove-btn"
+                              onClick={() => removeAllowedDepartment(departmentCode)}
+                              aria-label={`Remove ${departmentCode}`}
+                            >
+                              <X size={12} />
+                            </button>
+                          </span>
+                        ))
+                      ) : (
+                        <span className="skill-pill skill-pill-muted">All departments are eligible</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <input
-                      type="checkbox"
-                      checked={form.mentorApprovalRequired}
-                      onChange={(e) => setForm((prev) => ({ ...prev, mentorApprovalRequired: e.target.checked }))}
-                    />
-                    Require faculty mentor approval before processing applications
-                  </label>
                 </div>
 
                 <div className="form-group">
@@ -503,6 +561,17 @@ export default function CellPlacement() {
                     value={form.description}
                     onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
                     placeholder="Brief drive description"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Company Expectations</label>
+                  <textarea
+                    className="form-input"
+                    rows={5}
+                    value={form.companyExpectations}
+                    onChange={(e) => setForm((prev) => ({ ...prev, companyExpectations: e.target.value }))}
+                    placeholder="List what the company expects from candidates, e.g. skills, attitude, knowledge areas"
                   />
                 </div>
               </div>

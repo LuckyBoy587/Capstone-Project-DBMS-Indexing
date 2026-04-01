@@ -30,6 +30,7 @@ import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.ApplicationMentorApprovalRepository;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
+import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
 import org.example.internshiptrainingplacement.repository.FacultyMentorRepository;
 import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
 import org.example.internshiptrainingplacement.repository.StudentSkillRepository;
@@ -58,27 +59,33 @@ public class ApplicationService {
     private final AuthenticatedRecruiterService authenticatedRecruiterService;
     private final ApplicationRepository applicationRepository;
     private final PlacementDriveRepository driveRepository;
+    private final DriveRoundRepository driveRoundRepository;
     private final FacultyMentorRepository facultyMentorRepository;
     private final ApplicationMentorApprovalRepository applicationMentorApprovalRepository;
     private final StudentSkillRepository studentSkillRepository;
     private final ReadinessService readinessService;
+    private final DepartmentCatalogService departmentCatalogService;
 
     public ApplicationService(AuthenticatedStudentService authenticatedStudentService,
                               AuthenticatedRecruiterService authenticatedRecruiterService,
                               ApplicationRepository applicationRepository,
                               PlacementDriveRepository driveRepository,
+                              DriveRoundRepository driveRoundRepository,
                               FacultyMentorRepository facultyMentorRepository,
                               ApplicationMentorApprovalRepository applicationMentorApprovalRepository,
                               StudentSkillRepository studentSkillRepository,
-                              ReadinessService readinessService) {
+                              ReadinessService readinessService,
+                              DepartmentCatalogService departmentCatalogService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.authenticatedRecruiterService = authenticatedRecruiterService;
         this.applicationRepository = applicationRepository;
         this.driveRepository = driveRepository;
+        this.driveRoundRepository = driveRoundRepository;
         this.facultyMentorRepository = facultyMentorRepository;
         this.applicationMentorApprovalRepository = applicationMentorApprovalRepository;
         this.studentSkillRepository = studentSkillRepository;
         this.readinessService = readinessService;
+        this.departmentCatalogService = departmentCatalogService;
     }
 
     @Transactional
@@ -88,7 +95,11 @@ public class ApplicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Placement drive not found"));
 
         if (drive.getStatus() != DriveStatus.PUBLISHED) {
-            throw new BadRequestException("Applications are not open for this drive");
+            throw new ConflictException("Drive is no longer accepting applications");
+        }
+
+        if (driveRoundRepository.countByDriveDriveId(drive.getDriveId()) > 0) {
+            throw new ConflictException("Drive is no longer accepting applications");
         }
 
         if (drive.getApplicationDeadline() != null && drive.getApplicationDeadline().isBefore(LocalDateTime.now())) {
@@ -108,38 +119,34 @@ public class ApplicationService {
         application.setStudent(student);
         application.setCompany(drive.getCompany());
         application.setPlacementDrive(drive);
-        boolean mentorApprovalRequired = Boolean.TRUE.equals(drive.getMentorApprovalRequired());
-        FacultyMentor departmentMentor = null;
-        if (mentorApprovalRequired) {
-            if (student.getDepartment() == null || student.getDepartment().isBlank()) {
-                throw new BadRequestException("Student department is required for mentor-gated drives");
-            }
-
-            java.util.List<FacultyMentor> activeMentors = facultyMentorRepository
-                    .findAllByDepartmentIgnoreCaseAndIsActiveTrue(student.getDepartment().trim());
-            if (activeMentors.isEmpty()) {
-                throw new BadRequestException("This placement drive requires faculty mentor approval, but no active mentor is assigned to your department. Please contact the placement cell for assistance.");
-            }
-            if (activeMentors.size() > 1) {
-                throw new BadRequestException("Multiple active faculty mentors are configured for your department");
-            }
-
-            departmentMentor = activeMentors.get(0);
-            application.setStatus(ApplicationStatus.PENDING_MENTOR_APPROVAL.getValue());
-        } else {
-            application.setStatus(ApplicationStatus.APPLIED.getValue());
+        if (student.getDepartment() == null || student.getDepartment().isBlank()) {
+            throw new BadRequestException("Student department is required for mentor approval");
         }
+
+        String normalizedStudentDepartment = departmentCatalogService.normalizeToCode(student.getDepartment())
+            .orElseThrow(() -> new BadRequestException("Student department is invalid. Please contact placement cell support to update your department information."));
+
+        Set<String> mentorDepartmentSearchValues = departmentCatalogService.mentorDepartmentSearchValues(normalizedStudentDepartment);
+        java.util.List<FacultyMentor> activeMentors = facultyMentorRepository
+            .findAllActiveByDepartmentIn(mentorDepartmentSearchValues);
+        if (activeMentors.isEmpty()) {
+            throw new BadRequestException("No active faculty mentor is assigned to your department. Please contact the placement cell for assistance.");
+        }
+        if (activeMentors.size() > 1) {
+            throw new BadRequestException("Multiple active faculty mentors are configured for your department");
+        }
+
+        FacultyMentor departmentMentor = activeMentors.get(0);
+        application.setStatus(ApplicationStatus.PENDING_MENTOR_APPROVAL.getValue());
         application.setReadinessScoreAtApply(latestReadiness);
 
         Application saved = applicationRepository.save(application);
 
-        if (mentorApprovalRequired && departmentMentor != null) {
-            ApplicationMentorApproval approval = new ApplicationMentorApproval();
-            approval.setApplication(saved);
-            approval.setMentor(departmentMentor);
-            approval.setDecisionStatus(MentorApprovalDecisionStatus.PENDING.getValue());
-            applicationMentorApprovalRepository.save(approval);
-        }
+        ApplicationMentorApproval approval = new ApplicationMentorApproval();
+        approval.setApplication(saved);
+        approval.setMentor(departmentMentor);
+        approval.setDecisionStatus(MentorApprovalDecisionStatus.PENDING.getValue());
+        applicationMentorApprovalRepository.save(approval);
 
         return toResponse(saved);
     }
@@ -162,10 +169,10 @@ public class ApplicationService {
              throw new BadRequestException("Ineligible: intended for graduation year " + drive.getGraduationYear());
         }
 
-        if (drive.getAllowedDepartmentsCsv() != null && !drive.getAllowedDepartmentsCsv().isBlank() &&
-            student.getDepartment() != null) {
-            String depts = drive.getAllowedDepartmentsCsv().toUpperCase();
-            if (!depts.contains(student.getDepartment().toUpperCase())) {
+        Set<String> allowedDepartmentCodes = departmentCatalogService.normalizedCodeSetFromCsv(drive.getAllowedDepartmentsCsv());
+        if (!allowedDepartmentCodes.isEmpty() && student.getDepartment() != null && !student.getDepartment().isBlank()) {
+            String studentDepartmentCode = departmentCatalogService.normalizeToCodeOrSameUppercase(student.getDepartment());
+            if (!allowedDepartmentCodes.contains(studentDepartmentCode)) {
                 throw new BadRequestException("Ineligible: your department is not allowed for this drive");
             }
         }
@@ -222,8 +229,7 @@ public class ApplicationService {
                 .map(value -> value.trim().toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
 
-        return driveRepository.findAll().stream()
-                .filter(d -> d.getStatus() == DriveStatus.PUBLISHED && d.getIsPublished())
+        return driveRepository.findOpenStudentEligibleDriveCandidates().stream()
                 .filter(d -> {
                     try {
                         checkEligibility(student, d);
@@ -284,6 +290,7 @@ public class ApplicationService {
         response.setTitle(drive.getTitle());
         response.setJobRole(drive.getJobRole());
         response.setDescription(drive.getDescription());
+        response.setCompanyExpectations(drive.getCompanyExpectations());
         response.setLocation(drive.getLocation());
         response.setJobType(drive.getJobType());
         response.setStipendRange(drive.getStipendRange());

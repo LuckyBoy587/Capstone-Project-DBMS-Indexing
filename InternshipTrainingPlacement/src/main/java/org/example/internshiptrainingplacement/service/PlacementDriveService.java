@@ -3,6 +3,7 @@ package org.example.internshiptrainingplacement.service;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.example.internshiptrainingplacement.dto.PlacementDriveCreateRequest;
@@ -14,7 +15,10 @@ import org.example.internshiptrainingplacement.entity.DriveRound;
 import org.example.internshiptrainingplacement.entity.PlacementDrive;
 import org.example.internshiptrainingplacement.entity.PlacementCellUser;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
+import org.example.internshiptrainingplacement.exception.BadRequestException;
+import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
+import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.example.internshiptrainingplacement.repository.CompanyRepository;
 import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
 import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
@@ -30,17 +34,23 @@ public class PlacementDriveService {
 
     private final PlacementDriveRepository driveRepository;
     private final DriveRoundRepository roundRepository;
+    private final ApplicationRepository applicationRepository;
     private final CompanyRepository companyRepository;
     private final PlacementCellUserRepository userRepository;
+    private final DepartmentCatalogService departmentCatalogService;
 
     public PlacementDriveService(PlacementDriveRepository driveRepository,
                                 DriveRoundRepository roundRepository,
+                                ApplicationRepository applicationRepository,
                                 CompanyRepository companyRepository,
-                                PlacementCellUserRepository userRepository) {
+                                PlacementCellUserRepository userRepository,
+                                DepartmentCatalogService departmentCatalogService) {
         this.driveRepository = driveRepository;
         this.roundRepository = roundRepository;
+        this.applicationRepository = applicationRepository;
         this.companyRepository = companyRepository;
         this.userRepository = userRepository;
+        this.departmentCatalogService = departmentCatalogService;
     }
 
     public PlacementDriveResponse createDrive(PlacementDriveCreateRequest request, String userEmail) {
@@ -56,19 +66,20 @@ public class PlacementDriveService {
         drive.setTitle(request.getTitle());
         drive.setJobRole(request.getJobRole());
         drive.setDescription(request.getDescription());
+        drive.setCompanyExpectations(request.getCompanyExpectations());
         drive.setLocation(request.getLocation());
         drive.setJobType(request.getJobType());
         drive.setStipendRange(request.getStipendRange());
         drive.setMinCgpa(request.getMinCgpa());
         drive.setMinReadinessScore(request.getMinReadinessScore());
         drive.setGraduationYear(request.getGraduationYear());
-        drive.setAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv());
+        drive.setAllowedDepartmentsCsv(normalizeAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv()));
         String requiredSkillsValue = resolveRequiredSkills(request);
         drive.setRequiredSkills(requiredSkillsValue);
         drive.setRequiredSkillsCsv(requiredSkillsValue);
         drive.setApplicationDeadline(request.getApplicationDeadline());
         drive.setDriveDate(request.getDriveDate());
-        drive.setMentorApprovalRequired(request.getMentorApprovalRequired() == null || request.getMentorApprovalRequired());
+        drive.setMentorApprovalRequired(true);
         drive.setStatus(DriveStatus.DRAFT);
         drive.setIsPublished(false);
 
@@ -86,21 +97,20 @@ public class PlacementDriveService {
         drive.setTitle(request.getTitle());
         drive.setJobRole(request.getJobRole());
         drive.setDescription(request.getDescription());
+        drive.setCompanyExpectations(request.getCompanyExpectations());
         drive.setLocation(request.getLocation());
         drive.setJobType(request.getJobType());
         drive.setStipendRange(request.getStipendRange());
         drive.setMinCgpa(request.getMinCgpa());
         drive.setMinReadinessScore(request.getMinReadinessScore());
         drive.setGraduationYear(request.getGraduationYear());
-        drive.setAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv());
+        drive.setAllowedDepartmentsCsv(normalizeAllowedDepartmentsCsv(request.getAllowedDepartmentsCsv()));
         String requiredSkillsValue = resolveRequiredSkills(request);
         drive.setRequiredSkills(requiredSkillsValue);
         drive.setRequiredSkillsCsv(requiredSkillsValue);
         drive.setApplicationDeadline(request.getApplicationDeadline());
         drive.setDriveDate(request.getDriveDate());
-        if (request.getMentorApprovalRequired() != null) {
-            drive.setMentorApprovalRequired(request.getMentorApprovalRequired());
-        }
+        drive.setMentorApprovalRequired(true);
         drive.setUpdatedAt(LocalDateTime.now());
 
         return mapToResponse(driveRepository.save(drive));
@@ -151,11 +161,27 @@ public class PlacementDriveService {
         PlacementDrive drive = driveRepository.findById(driveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Drive not found"));
 
+        long existingRoundCount = roundRepository.countByDriveDriveId(driveId);
+        boolean isFirstRound = existingRoundCount == 0;
+
+        if (isFirstRound) {
+            if (drive.getStatus() != DriveStatus.PUBLISHED) {
+                throw new ConflictException("Drive must be published before starting rounds");
+            }
+            drive.setStatus(DriveStatus.IN_PROGRESS);
+            drive.setUpdatedAt(LocalDateTime.now());
+            applicationRepository.bulkRejectPendingForDrive(driveId);
+        }
+
         DriveRound round = new DriveRound();
         round.setDrive(drive);
         round.setRoundName(request.getRoundName());
         round.setRoundType(request.getRoundType());
-        round.setRoundOrder(request.getRoundOrder());
+        if (request.getRoundOrder() == null || request.getRoundOrder() < 1) {
+            round.setRoundOrder((int) existingRoundCount + 1);
+        } else {
+            round.setRoundOrder(request.getRoundOrder());
+        }
         round.setScheduledAt(request.getScheduledAt());
         round.setVenueOrLink(request.getVenueOrLink());
         round.setInstructions(request.getInstructions());
@@ -176,6 +202,7 @@ public class PlacementDriveService {
         response.setTitle(drive.getTitle());
         response.setJobRole(drive.getJobRole());
         response.setDescription(drive.getDescription());
+        response.setCompanyExpectations(drive.getCompanyExpectations());
         response.setLocation(drive.getLocation());
         response.setJobType(drive.getJobType());
         response.setStipendRange(drive.getStipendRange());
@@ -194,7 +221,7 @@ public class PlacementDriveService {
         response.setDriveDate(drive.getDriveDate());
         response.setStatus(drive.getStatus());
         response.setIsPublished(drive.getIsPublished());
-        response.setMentorApprovalRequired(drive.getMentorApprovalRequired());
+        response.setMentorApprovalRequired(true);
         response.setCreatedAt(drive.getCreatedAt());
         response.setUpdatedAt(drive.getUpdatedAt());
         return response;
@@ -231,5 +258,26 @@ public class PlacementDriveService {
                 .map(String::trim)
                 .filter(value -> !value.isBlank())
                 .collect(Collectors.toList());
+    }
+
+    private String normalizeAllowedDepartmentsCsv(String rawValue) {
+        if (rawValue == null || rawValue.isBlank()) {
+            return null;
+        }
+
+        LinkedHashSet<String> normalized = Arrays.stream(rawValue.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .map(value -> departmentCatalogService.normalizeToCode(value)
+                .orElseThrow(() -> new BadRequestException(
+                        "Invalid department in drive: " + value
+                                + ". Please use a valid department code from the department catalog, "
+                                + "or contact support if this department should be available.")))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        return String.join(", ", normalized);
     }
 }
