@@ -20,6 +20,7 @@ public class PlacementDriveCreateRequest {
 
     private String jobRole;
     private String description;
+    private String companyExpectations;
     private String location;
     private JobType jobType;
     private String stipendRange;

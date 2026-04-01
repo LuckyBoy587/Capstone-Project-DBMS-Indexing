@@ -54,6 +54,7 @@ public class AuthService {
     private final StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository;
     private final FacultyMentorRepository facultyMentorRepository;
     private final PlacementCellUserRepository placementCellUserRepository;
+    private final DepartmentCatalogService departmentCatalogService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
@@ -71,6 +72,7 @@ public class AuthService {
                        StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository,
                        FacultyMentorRepository facultyMentorRepository,
                        PlacementCellUserRepository placementCellUserRepository,
+                       DepartmentCatalogService departmentCatalogService,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService) {
         this.studentRepository = studentRepository;
@@ -78,6 +80,7 @@ public class AuthService {
         this.studentCollegeEmailAuthRepository = studentCollegeEmailAuthRepository;
         this.facultyMentorRepository = facultyMentorRepository;
         this.placementCellUserRepository = placementCellUserRepository;
+        this.departmentCatalogService = departmentCatalogService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
@@ -195,7 +198,9 @@ public class AuthService {
         student.setFullName(!isBlank(request.getFullName()) ? request.getFullName() : githubUser.getName());
         student.setPhone(request.getPhone());
         student.setCollegeRollNo(request.getCollegeRollNo());
-        student.setDepartment(request.getDepartment());
+        String normalizedDepartment = departmentCatalogService.normalizeToCode(request.getDepartment())
+            .orElseThrow(() -> new BadRequestException("Invalid department. Select a valid department from the catalog."));
+        student.setDepartment(normalizedDepartment);
         student.setYearOfStudy(request.getYearOfStudy());
         student.setGraduationYear(request.getGraduationYear());
         student.setCgpa(request.getCgpa());
@@ -235,7 +240,7 @@ public class AuthService {
                 student.getFullName(),
                 collegeEmail,
                 personalEmail,
-                student.getDepartment(),
+            departmentCatalogService.displayNameFor(student.getDepartment()),
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
                 student.getCgpa(),

@@ -17,15 +17,18 @@ public class StudentService {
     private final LeetCodeAccountRepository leetCodeAccountRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository;
+        private final DepartmentCatalogService departmentCatalogService;
 
     public StudentService(AuthenticatedStudentService authenticatedStudentService,
                           LeetCodeAccountRepository leetCodeAccountRepository,
                           StudentGithubAuthRepository studentGithubAuthRepository,
-                          StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository) {
+                          StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository,
+                          DepartmentCatalogService departmentCatalogService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.leetCodeAccountRepository = leetCodeAccountRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.studentCollegeEmailAuthRepository = studentCollegeEmailAuthRepository;
+        this.departmentCatalogService = departmentCatalogService;
     }
 
     public StudentProfileResponse getMyProfile() {
@@ -55,7 +58,7 @@ public class StudentService {
                 personalEmail,
                 student.getPhone(),
                 student.getCollegeRollNo(),
-                student.getDepartment(),
+                departmentCatalogService.displayNameFor(student.getDepartment()),
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
                 student.getCgpa(),

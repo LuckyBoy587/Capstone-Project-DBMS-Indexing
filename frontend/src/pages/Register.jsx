@@ -1,10 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { GraduationCap, ArrowRight, AlertCircle, Github } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
 import { registerStudent, verifyGoogleToken } from "../api/auth";
+import { getDepartmentOptions, loadDepartmentCatalog, normalizeDepartmentCode } from "../utils/departments";
 import "../pages/Login.css"; // Reuse Login styles
+
+const ROLL_DEPARTMENT_HINTS = {
+  euit: "IT",
+  eucs: "CSE",
+  euec: "ECE",
+  euee: "EEE",
+  eume: "ME",
+  eumt: "ME",
+  eucb: "CSE",
+  euai: "CSE",
+};
 
 export default function Register() {
   const navigate = useNavigate();
@@ -17,8 +29,18 @@ export default function Register() {
   const [step, setStep] = useState(1);
   const [githubCode, setGithubCode] = useState("");
   const [googleToken, setGoogleToken] = useState("");
+  const [departmentCatalog, setDepartmentCatalog] = useState({
+    departments: [],
+    byCode: new Map(),
+    byLookupKey: new Map(),
+  });
 
-  const parseRollNo = (rollNo) => {
+  const departmentOptions = useMemo(
+    () => getDepartmentOptions(departmentCatalog, "Select department"),
+    [departmentCatalog]
+  );
+
+  const parseRollNo = (rollNo, catalog) => {
     if (!rollNo) return {};
     const lower = rollNo.toLowerCase();
 
@@ -33,29 +55,25 @@ export default function Register() {
     if (yearMatch) batchYear = yearMatch[1];
     else if (yearMatchAlt) batchYear = yearMatchAlt[1];
 
+    let batchStartYear = null;
     if (batchYear) {
-      batchYear = 2000 + parseInt(batchYear);
-      gradYear = batchYear + 4;
+      batchStartYear = 2000 + parseInt(batchYear, 10);
+      gradYear = batchStartYear + 4;
     }
 
-    // Department mapping
-    const deptMap = {
-      euit: "Information Technology",
-      eucs: "Computer Science",
-      euec: "Electronics & Communication",
-      euee: "Electrical & Electronics",
-      eume: "Mechanical Engineering",
-      eumt: "Mechatronics",
-      eucb: "Computer Science & Business Systems",
-      euai: "Artificial Intelligence & Data Science",
-    };
-
     let dept = "";
-    for (const key in deptMap) {
-      if (lower.includes(key)) {
-        dept = deptMap[key];
+    for (const [hint, code] of Object.entries(ROLL_DEPARTMENT_HINTS)) {
+      if (lower.includes(hint)) {
+        dept = normalizeDepartmentCode(code, catalog) || code;
         break;
       }
+    }
+
+    if (!dept) {
+      const matched = catalog?.departments?.find((department) =>
+        lower.includes(String(department.code).toLowerCase())
+      );
+      dept = matched?.code || "";
     }
 
     function getYearDiff(d1, d2) {
@@ -71,8 +89,13 @@ export default function Register() {
       return years;
     }
 
+    const yearOfStudy =
+      batchStartYear !== null
+        ? getYearDiff(new Date(batchStartYear, 5, 1), new Date()) + 1
+        : "";
+
     return {
-      yearOfStudy: getYearDiff(new Date(batchYear, 5, 1), new Date()) + 1, 
+      yearOfStudy,
       graduationYear: gradYear,
       department: dept,
     };
@@ -101,6 +124,27 @@ export default function Register() {
       window.history.replaceState({}, document.title, "/register");
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchDepartmentCatalog() {
+      try {
+        const catalog = await loadDepartmentCatalog();
+        if (!isMounted) return;
+        setDepartmentCatalog(catalog);
+      } catch (err) {
+        console.error(err);
+        if (!isMounted) return;
+        setError("Failed to load departments. Please refresh and try again.");
+      }
+    }
+
+    fetchDepartmentCatalog();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleGithubLogin = () => {
     setError("");
@@ -226,7 +270,7 @@ export default function Register() {
                       console.log("Extracted Google Info:", res.data);
 
                       const { name, rollNo } = res.data;
-                      const parsed = parseRollNo(rollNo);
+                      const parsed = parseRollNo(rollNo, departmentCatalog);
 
                       // Auto-fill form data
                       setFormData((prev) => ({
@@ -312,13 +356,19 @@ export default function Register() {
                 >
                   <div>
                     <label>Department</label>
-                    <input
+                    <select
                       className="form-control"
                       name="department"
                       value={formData.department}
                       onChange={handleChange}
                       required
-                    />
+                    >
+                      {departmentOptions.map((option) => (
+                        <option key={option.value || "empty"} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <label>Year of Study</label>

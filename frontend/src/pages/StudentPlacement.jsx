@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import {
+  CalendarClock,
   Briefcase,
   ClipboardCheck,
   Eye,
+  Gauge,
+  GraduationCap,
+  MapPin,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
+  Timer,
   Users,
   X,
 } from 'lucide-react';
 import { getPlacementDashboard } from '../api/placement';
 import { createApplication, getApplications, getEligibleDrives, getApplicationRoundProgress } from '../api/student';
 import { useAuth } from '../context/AuthContext';
+import { formatDepartmentCsv, loadDepartmentCatalog } from '../utils/departments';
 import './PlacementOperations.css';
 
 export default function StudentPlacement() {
@@ -25,10 +32,34 @@ export default function StudentPlacement() {
   const [myRoundProgress, setMyRoundProgress] = useState({});
   const [applyingDriveId, setApplyingDriveId] = useState(null);
   const [selectedDrive, setSelectedDrive] = useState(null);
+  const [departmentCatalog, setDepartmentCatalog] = useState({
+    departments: [],
+    byCode: new Map(),
+    byLookupKey: new Map(),
+  });
 
   useEffect(() => {
     fetchAll(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchDepartmentCatalog() {
+      try {
+        const catalog = await loadDepartmentCatalog();
+        if (!isMounted) return;
+        setDepartmentCatalog(catalog);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchDepartmentCatalog();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   async function fetchAll(initialLoad = false) {
@@ -52,7 +83,8 @@ export default function StudentPlacement() {
           ? myAppsRes.value.data?.content || []
           : []
       );
-      setDrives(normalizeArray(eligibleDrivesRes));
+      const visibleDrives = normalizeArray(eligibleDrivesRes).filter((drive) => isDriveOpenForApplication(drive));
+      setDrives(visibleDrives);
 
       const applications = myAppsRes.status === 'fulfilled'
         ? myAppsRes.value.data?.content || []
@@ -85,8 +117,15 @@ export default function StudentPlacement() {
     fetchAll(false);
   };
 
-  const handleStudentApply = async (driveId) => {
-    if (!driveId) return;
+  const handleStudentApply = async (drive) => {
+    if (!drive?.driveId) return;
+
+    if (!isDriveOpenForApplication(drive)) {
+      setMessage({ type: 'danger', text: 'Drive is no longer accepting applications.' });
+      return;
+    }
+
+    const driveId = drive.driveId;
 
     setApplyingDriveId(driveId);
     setMessage(null);
@@ -262,57 +301,123 @@ export default function StudentPlacement() {
       {selectedDrive && (
         <div className="modal-overlay" onClick={() => setSelectedDrive(null)}>
           <div className="modal placement-offer-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>{selectedDrive.title || selectedDrive.jobRole || 'Placement Drive'}</h2>
-              <span className={`badge ${getMatchBadgeClass(Number.isFinite(selectedDrive.matchScore) ? selectedDrive.matchScore : 0)}`}>
-                {Number.isFinite(selectedDrive.matchScore) ? selectedDrive.matchScore : 0}% match
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setSelectedDrive(null)}
-                aria-label="Close drive details"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="modal-body">
-              <div className="offer-layout">
-                <aside className="offer-company-panel">
-                  <div className="offer-company-avatar">
+            <div className="modal-body placement-offer-body">
+              <header className="spd-header">
+                <div className="spd-company-block">
+                  <div className="spd-company-avatar">
                     {(selectedDrive.companyName || '?').slice(0, 1).toUpperCase()}
                   </div>
-                  <h3>{selectedDrive.companyName || 'N/A'}</h3>
-                  <span className="badge badge-neutral">{selectedDrive.location || 'N/A'}</span>
-                </aside>
+                  <div>
+                    <div className="spd-company-row">
+                      <h2>{selectedDrive.companyName || 'N/A'}</h2>
+                      <span className="spd-company-chip">Placement Drive</span>
+                    </div>
+                    <p>
+                      <MapPin size={14} /> {selectedDrive.location || 'Location not specified'}
+                    </p>
+                  </div>
+                </div>
+                <div className="spd-header-actions">
+                  <span className="spd-match-pill">
+                    <Sparkles size={14} /> {Number.isFinite(selectedDrive.matchScore) ? selectedDrive.matchScore : 0}% Match
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setSelectedDrive(null)}
+                    aria-label="Close drive details"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </header>
 
-                <section className="offer-details-panel">
-                  <div className="offer-details-grid">
-                    <div className="detail-row">
-                      <span className="detail-label">Stipend</span>
-                      <span className="detail-value">{selectedDrive.stipendRange || 'N/A'}</span>
+              <div className="spd-content-scroll">
+                <section className="spd-hero-grid">
+                  <div className="spd-hero-copy">
+                    <h1>{selectedDrive.title || selectedDrive.jobRole || 'Placement Drive'}</h1>
+                    <p>{selectedDrive.description || 'No detailed description provided yet.'}</p>
+                  </div>
+
+                  <aside className="spd-highlight-card">
+                    <div className="spd-highlight-top">
+                      <div>
+                        <span>Monthly Stipend</span>
+                        <strong>{selectedDrive.stipendRange || 'N/A'}</strong>
+                      </div>
+                      <div>
+                        <span>Deadline</span>
+                        <strong>{formatDate(selectedDrive.applicationDeadline)}</strong>
+                      </div>
                     </div>
-                    <div className="detail-row">
-                      <span className="detail-label">Deadline</span>
-                      <span className="detail-value">{formatDate(selectedDrive.applicationDeadline)}</span>
+                    <div className="spd-highlight-foot">
+                      <p><Timer size={14} /> Closes in: {formatTimeRemaining(selectedDrive.applicationDeadline)}</p>
                     </div>
-                    <div className="detail-row">
-                      <span className="detail-label">Readiness Required</span>
-                      <span className="detail-value">{selectedDrive.minReadinessScore ?? 'N/A'}</span>
+                  </aside>
+                </section>
+
+                <section className="spd-content-grid">
+                  {/* Col 1, Row 1 — Eligibility stats */}
+                  <article className="spd-eligibility-merged">
+                    <div className="spd-eligibility-item">
+                      <Gauge size={18} />
+                      <div>
+                        <span>Readiness</span>
+                        <strong>{selectedDrive.minReadinessScore ?? 'N/A'}</strong>
+                      </div>
                     </div>
-                    <div className="detail-row">
-                      <span className="detail-label">Minimum CGPA</span>
-                      <span className="detail-value">{selectedDrive.minCgpa ?? 'N/A'}</span>
+                    <div className="spd-eligibility-item">
+                      <ClipboardCheck size={18} />
+                      <div>
+                        <span>CGPA</span>
+                        <strong>{selectedDrive.minCgpa ?? 'N/A'}</strong>
+                      </div>
                     </div>
-                    <div className="detail-row">
-                      <span className="detail-label">Graduation Year</span>
-                      <span className="detail-value">{selectedDrive.graduationYear ?? 'N/A'}</span>
+                    <div className="spd-eligibility-item">
+                      <GraduationCap size={18} />
+                      <div>
+                        <span>Graduation</span>
+                        <strong>{selectedDrive.graduationYear ?? 'N/A'}</strong>
+                      </div>
+                    </div>
+                  </article>
+
+                  {/* Col 2, Row 1 — Additional Details */}
+                  <div className="spd-detail-section spd-col2">
+                    <h3>Additional Details</h3>
+                    <div className="spd-meta-grid-vertical">
+                      <span><CalendarClock size={14} /> Application deadline: {formatDate(selectedDrive.applicationDeadline)}</span>
+                      <span><Briefcase size={14} /> Role: {selectedDrive.jobRole || selectedDrive.title || 'N/A'}</span>
                     </div>
                   </div>
 
-                  <div className="offer-skills">
-                    <span className="detail-label">Skills Required</span>
+                  {/* Col 1, Row 2 — Eligible Departments */}
+                  <div className="spd-detail-section spd-col1">
+                    <h3>Eligible Departments</h3>
+                    <p>{formatDepartmentCsv(selectedDrive.allowedDepartmentsCsv, departmentCatalog)}</p>
+                  </div>
+
+                  {/* Col 2, Row 2 — Company Expectations (or placeholder) */}
+                  {selectedDrive.companyExpectations ? (
+                    <div className="spd-detail-section spd-col2 spd-span2">
+                      <h3>Company Expectations</h3>
+                      <ol className="spd-expectations-list">
+                        {selectedDrive.companyExpectations
+                          .split('\n')
+                          .map((line) => line.trim())
+                          .filter(Boolean)
+                          .map((line, idx) => (
+                            <li key={idx}>{line.replace(/^\d+[\.\)]\s*/, '')}</li>
+                          ))}
+                      </ol>
+                    </div>
+                  ) : (
+                    <div className="spd-col2" />
+                  )}
+
+                  {/* Col 1, Row 3 — Technical Stack */}
+                  <div className="spd-detail-section spd-col1">
+                    <h3>Technical Stack</h3>
                     <div className="skill-pill-list skill-pill-wrap">
                       {parseSkillList(selectedDrive.requiredSkills ?? selectedDrive.requiredSkillsCsv).length ? (
                         parseSkillList(selectedDrive.requiredSkills ?? selectedDrive.requiredSkillsCsv).map((skill) => (
@@ -323,72 +428,71 @@ export default function StudentPlacement() {
                       )}
                     </div>
                   </div>
-                </section>
 
-                <section className="offer-description-panel">
-                  <span className="detail-label">Job Description</span>
-                  <p className="detail-notes">
-                    {selectedDrive.description || 'No detailed description provided yet.'}
-                  </p>
+                  {/* Col 2, Row 4 — Application Progress (if applied, below span) */}
+                  {myApplications.find((application) => application.driveId === selectedDrive.driveId) ? (
+                    <section className="spd-progress-panel spd-col2">
+                      <h3>My Application Progress</h3>
+                      {(() => {
+                        const application = myApplications.find((entry) => entry.driveId === selectedDrive.driveId);
+                        const rounds = myRoundProgress[application?.applicationId] || [];
+                        return rounds.length > 0 ? (
+                          <div className="round-progress-list">
+                            {rounds.map((round) => (
+                              <div key={round.roundId} className="round-progress-item">
+                                <div className="round-progress-top">
+                                  <strong>{round.roundName}</strong>
+                                  <span className={`badge ${round.status === 'cleared' ? 'badge-success' : round.status === 'rejected' ? 'badge-danger' : 'badge-warning'}`}>
+                                    {round.status}
+                                  </span>
+                                </div>
+                                <div className="round-progress-meta">
+                                  <span>{round.roundType}</span>
+                                  <span>{round.scheduledAt ? new Date(round.scheduledAt).toLocaleString() : 'TBA'}</span>
+                                </div>
+                                {round.notes && <p className="detail-notes">{round.notes}</p>}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-muted">No round progress recorded for this application yet.</p>
+                        );
+                      })()}
+                    </section>
+                  ) : (
+                    <div className="spd-col2" />
+                  )}
                 </section>
               </div>
-
-              {myApplications.find((application) => application.driveId === selectedDrive.driveId) && (
-                <div className="detail-section" style={{ marginTop: '1.25rem' }}>
-                  <h3>My Application Progress</h3>
-                  {(() => {
-                    const application = myApplications.find((entry) => entry.driveId === selectedDrive.driveId);
-                    const rounds = myRoundProgress[application?.applicationId] || [];
-                    return rounds.length > 0 ? (
-                      <div className="round-progress-list">
-                        {rounds.map((round) => (
-                          <div key={round.roundId} className="round-progress-item">
-                            <div className="round-progress-top">
-                              <strong>{round.roundName}</strong>
-                              <span className={`badge ${round.status === 'cleared' ? 'badge-success' : round.status === 'rejected' ? 'badge-danger' : 'badge-warning'}`}>
-                                {round.status}
-                              </span>
-                            </div>
-                            <div className="round-progress-meta">
-                              <span>{round.roundType}</span>
-                              <span>{round.scheduledAt ? new Date(round.scheduledAt).toLocaleString() : 'TBA'}</span>
-                            </div>
-                            {round.notes && <p className="detail-notes">{round.notes}</p>}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-muted">No round progress recorded for this application yet.</p>
-                    );
-                  })()}
-                </div>
-              )}
             </div>
 
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setSelectedDrive(null)}
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => handleStudentApply(selectedDrive.driveId)}
-                disabled={
-                  !selectedDrive.driveId
-                  || appliedDriveIds.has(selectedDrive.driveId)
-                  || applyingDriveId === selectedDrive.driveId
-                }
-              >
-                {appliedDriveIds.has(selectedDrive.driveId)
-                  ? 'Applied'
-                  : applyingDriveId === selectedDrive.driveId
-                    ? 'Applying...'
-                    : 'Apply'}
-              </button>
+            <div className="modal-footer spd-footer">
+              <div className="spd-footer-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setSelectedDrive(null)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => handleStudentApply(selectedDrive)}
+                  disabled={
+                    !selectedDrive.driveId
+                    || !isDriveOpenForApplication(selectedDrive)
+                    || appliedDriveIds.has(selectedDrive.driveId)
+                    || applyingDriveId === selectedDrive.driveId
+                  }
+                >
+                  {appliedDriveIds.has(selectedDrive.driveId)
+                    ? 'Applied'
+                    : applyingDriveId === selectedDrive.driveId
+                      ? 'Applying...'
+                      : 'Apply Now'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -417,6 +521,24 @@ function normalizeArray(result) {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.content)) return data.content;
   return [];
+}
+
+function isDriveOpenForApplication(drive) {
+  if (!drive || !drive.driveId) return false;
+
+  const status = String(drive.status || '').toUpperCase();
+  if (status !== 'PUBLISHED') return false;
+
+  if (drive.isPublished === false) return false;
+
+  if (drive.applicationDeadline) {
+    const deadline = new Date(drive.applicationDeadline);
+    if (!Number.isNaN(deadline.getTime()) && deadline.getTime() <= Date.now()) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function readValue(obj, key) {
@@ -466,4 +588,20 @@ function formatBoolean(value) {
 
 function extractError(err, fallback) {
   return err?.response?.data?.message || err?.response?.data?.error || fallback;
+}
+
+function formatTimeRemaining(value) {
+  if (!value) return 'N/A';
+  const deadline = new Date(value);
+  if (Number.isNaN(deadline.getTime())) return 'N/A';
+
+  const remainingMs = deadline.getTime() - Date.now();
+  if (remainingMs <= 0) return 'Closed';
+
+  const totalHours = Math.floor(remainingMs / (1000 * 60 * 60));
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+
+  if (days > 0) return `${days}d ${hours}h`;
+  return `${hours}h`;
 }

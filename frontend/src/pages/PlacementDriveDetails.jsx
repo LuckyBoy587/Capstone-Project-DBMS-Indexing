@@ -26,6 +26,7 @@ import {
   closePlacementDrive,
 } from '../api/placement';
 import { useAuth } from '../context/AuthContext';
+import { formatDepartmentCsv, loadDepartmentCatalog } from '../utils/departments';
 import './PlacementDriveDetails.css';
 
 const ROUND_TYPES = [
@@ -65,6 +66,11 @@ export default function PlacementDriveDetails() {
   const [showAddRound, setShowAddRound] = useState(false);
   const [savingRound, setSavingRound] = useState(false);
   const [closingDrive, setClosingDrive] = useState(false);
+  const [departmentCatalog, setDepartmentCatalog] = useState({
+    departments: [],
+    byCode: new Map(),
+    byLookupKey: new Map(),
+  });
   const [form, setForm] = useState({
     roundName: '',
     roundType: 'APTITUDE',
@@ -126,6 +132,25 @@ export default function PlacementDriveDetails() {
       active = false;
     };
   }, [id, navigate, roles]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchDepartmentCatalog() {
+      try {
+        const catalog = await loadDepartmentCatalog();
+        if (!isMounted) return;
+        setDepartmentCatalog(catalog);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchDepartmentCatalog();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const roundMetaById = useMemo(() => {
     const map = new Map();
@@ -255,6 +280,9 @@ export default function PlacementDriveDetails() {
             <span><Users size={14} /> {appStats.total} Candidates</span>
             <span className={`badge ${String(drive.status || '').toLowerCase() === 'published' ? 'badge-success' : 'badge-neutral'}`}>{drive.status}</span>
           </div>
+          <p className="text-muted" style={{ marginTop: '0.5rem' }}>
+            Allowed Departments: {formatDepartmentCsv(drive.allowedDepartmentsCsv, departmentCatalog)}
+          </p>
         </div>
 
         <div className="drive-hero-actions">

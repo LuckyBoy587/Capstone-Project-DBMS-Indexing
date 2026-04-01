@@ -4,8 +4,11 @@ import org.example.internshiptrainingplacement.dto.AuthLoginResponse;
 import org.example.internshiptrainingplacement.dto.StudentRegisterRequest;
 import org.example.internshiptrainingplacement.dto.auth.EmailPasswordLoginRequest;
 import org.example.internshiptrainingplacement.dto.auth.RoleLoginResponse;
+import org.example.internshiptrainingplacement.dto.DepartmentCatalogResponse;
 import org.example.internshiptrainingplacement.service.AuthService;
+import org.example.internshiptrainingplacement.service.DepartmentCatalogService;
 import org.example.internshiptrainingplacement.dto.GoogleTokenVerifyResponse;
+import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,9 +27,12 @@ public class AuthController {
     private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthService authService;
+    private final DepartmentCatalogService departmentCatalogService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService,
+                          DepartmentCatalogService departmentCatalogService) {
         this.authService = authService;
+        this.departmentCatalogService = departmentCatalogService;
     }
 
     @PostMapping("/github/login")
@@ -66,5 +72,10 @@ public class AuthController {
     public RoleLoginResponse placementCellLogin(@Valid @RequestBody EmailPasswordLoginRequest request) {
         logger.debug("Processing placement cell email/password login request");
         return authService.loginPlacementCell(request);
+    }
+
+    @GetMapping("/departments")
+    public List<DepartmentCatalogResponse> getDepartments() {
+        return departmentCatalogService.getActiveDepartments();
     }
 }

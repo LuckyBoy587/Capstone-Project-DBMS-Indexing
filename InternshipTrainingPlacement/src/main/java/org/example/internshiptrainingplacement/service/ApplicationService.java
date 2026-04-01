@@ -64,6 +64,7 @@ public class ApplicationService {
     private final ApplicationMentorApprovalRepository applicationMentorApprovalRepository;
     private final StudentSkillRepository studentSkillRepository;
     private final ReadinessService readinessService;
+    private final DepartmentCatalogService departmentCatalogService;
 
     public ApplicationService(AuthenticatedStudentService authenticatedStudentService,
                               AuthenticatedRecruiterService authenticatedRecruiterService,
@@ -73,7 +74,8 @@ public class ApplicationService {
                               FacultyMentorRepository facultyMentorRepository,
                               ApplicationMentorApprovalRepository applicationMentorApprovalRepository,
                               StudentSkillRepository studentSkillRepository,
-                              ReadinessService readinessService) {
+                              ReadinessService readinessService,
+                              DepartmentCatalogService departmentCatalogService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.authenticatedRecruiterService = authenticatedRecruiterService;
         this.applicationRepository = applicationRepository;
@@ -83,6 +85,7 @@ public class ApplicationService {
         this.applicationMentorApprovalRepository = applicationMentorApprovalRepository;
         this.studentSkillRepository = studentSkillRepository;
         this.readinessService = readinessService;
+        this.departmentCatalogService = departmentCatalogService;
     }
 
     @Transactional
@@ -120,8 +123,12 @@ public class ApplicationService {
             throw new BadRequestException("Student department is required for mentor approval");
         }
 
+        String normalizedStudentDepartment = departmentCatalogService.normalizeToCode(student.getDepartment())
+            .orElseThrow(() -> new BadRequestException("Student department is invalid. Please update your profile through placement cell support."));
+
+        Set<String> mentorDepartmentSearchValues = departmentCatalogService.mentorDepartmentSearchValues(normalizedStudentDepartment);
         java.util.List<FacultyMentor> activeMentors = facultyMentorRepository
-                .findAllByDepartmentIgnoreCaseAndIsActiveTrue(student.getDepartment().trim());
+            .findAllActiveByDepartmentIn(mentorDepartmentSearchValues);
         if (activeMentors.isEmpty()) {
             throw new BadRequestException("No active faculty mentor is assigned to your department. Please contact the placement cell for assistance.");
         }
@@ -162,10 +169,10 @@ public class ApplicationService {
              throw new BadRequestException("Ineligible: intended for graduation year " + drive.getGraduationYear());
         }
 
-        if (drive.getAllowedDepartmentsCsv() != null && !drive.getAllowedDepartmentsCsv().isBlank() &&
-            student.getDepartment() != null) {
-            String depts = drive.getAllowedDepartmentsCsv().toUpperCase();
-            if (!depts.contains(student.getDepartment().toUpperCase())) {
+        Set<String> allowedDepartmentCodes = departmentCatalogService.normalizedCodeSetFromCsv(drive.getAllowedDepartmentsCsv());
+        if (!allowedDepartmentCodes.isEmpty() && student.getDepartment() != null && !student.getDepartment().isBlank()) {
+            String studentDepartmentCode = departmentCatalogService.normalizeToCodeOrSameUppercase(student.getDepartment());
+            if (!allowedDepartmentCodes.contains(studentDepartmentCode)) {
                 throw new BadRequestException("Ineligible: your department is not allowed for this drive");
             }
         }
@@ -222,8 +229,7 @@ public class ApplicationService {
                 .map(value -> value.trim().toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
 
-        return driveRepository.findAll().stream()
-                .filter(d -> d.getStatus() == DriveStatus.PUBLISHED && d.getIsPublished())
+        return driveRepository.findOpenStudentEligibleDriveCandidates().stream()
                 .filter(d -> {
                     try {
                         checkEligibility(student, d);
@@ -284,6 +290,7 @@ public class ApplicationService {
         response.setTitle(drive.getTitle());
         response.setJobRole(drive.getJobRole());
         response.setDescription(drive.getDescription());
+        response.setCompanyExpectations(drive.getCompanyExpectations());
         response.setLocation(drive.getLocation());
         response.setJobType(drive.getJobType());
         response.setStipendRange(drive.getStipendRange());

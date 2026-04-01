@@ -44,6 +44,9 @@ public class PlacementDrive {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "company_expectations", columnDefinition = "TEXT")
+    private String companyExpectations;
+
     @Column(name = "location", length = 100)
     private String location;
 
