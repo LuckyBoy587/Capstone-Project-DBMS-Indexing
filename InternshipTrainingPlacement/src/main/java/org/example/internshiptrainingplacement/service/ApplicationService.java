@@ -124,7 +124,7 @@ public class ApplicationService {
         }
 
         String normalizedStudentDepartment = departmentCatalogService.normalizeToCode(student.getDepartment())
-            .orElseThrow(() -> new BadRequestException("Student department is invalid. Please update your profile through placement cell support."));
+            .orElseThrow(() -> new BadRequestException("Student department is invalid. Please contact placement cell support to update your department information."));
 
         Set<String> mentorDepartmentSearchValues = departmentCatalogService.mentorDepartmentSearchValues(normalizedStudentDepartment);
         java.util.List<FacultyMentor> activeMentors = facultyMentorRepository

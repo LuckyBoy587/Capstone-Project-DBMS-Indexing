@@ -269,7 +269,10 @@ public class PlacementDriveService {
                 .map(String::trim)
                 .filter(value -> !value.isBlank())
                 .map(value -> departmentCatalogService.normalizeToCode(value)
-                .orElseThrow(() -> new BadRequestException("Invalid department in drive: " + value)))
+                .orElseThrow(() -> new BadRequestException(
+                        "Invalid department in drive: " + value
+                                + ". Please use a valid department code from the department catalog, "
+                                + "or contact support if this department should be available.")))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
         if (normalized.isEmpty()) {

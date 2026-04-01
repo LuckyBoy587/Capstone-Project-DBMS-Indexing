@@ -83,8 +83,7 @@ export default function StudentPlacement() {
           ? myAppsRes.value.data?.content || []
           : []
       );
-      const visibleDrives = normalizeArray(eligibleDrivesRes).filter((drive) => isDriveOpenForApplication(drive));
-      setDrives(visibleDrives);
+      setDrives(normalizeArray(eligibleDrivesRes));
 
       const applications = myAppsRes.status === 'fulfilled'
         ? myAppsRes.value.data?.content || []
