@@ -153,6 +153,7 @@ export default function MentorApplications() {
               </div>
 
               <div className="app-card-footer">
+                <div />
                 <button className="btn btn-ghost btn-sm" onClick={() => openApproval(app.applicationId)}>
                   <Eye size={14} />
                   Review

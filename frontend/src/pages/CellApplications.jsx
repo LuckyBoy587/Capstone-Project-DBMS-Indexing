@@ -9,11 +9,10 @@ import {
   XCircle,
   AlertCircle,
   Eye,
-  X,
   RefreshCw,
   Filter,
 } from 'lucide-react';
-import { listPlacementDrives, getApplicationsByDrive, updateApplicationStatus, getDriveApplicationRoundProgress, updateRoundProgress } from '../api/placement';
+import { listPlacementDrives, getApplicationsByDrive, getDriveApplicationRoundProgress } from '../api/placement';
 import './Applications.css';
 
 const STATUS_CONFIG = {
@@ -78,13 +77,6 @@ export default function CellApplications() {
   const [page, setPage] = useState(0);
   const [appsData, setAppsData] = useState(null);
   
-  const [showDetail, setShowDetail] = useState(null);
-  const [localStatus, setLocalStatus] = useState(null);
-  const [updating, setUpdating] = useState(false);
-  const [msg, setMsg] = useState(null);
-  const [editingNotes, setEditingNotes] = useState(false);
-  const [noteText, setNoteText] = useState('');
-
   // New State for Enhanced UI
   const [activeStatus, setActiveStatus] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
@@ -212,24 +204,6 @@ export default function CellApplications() {
     if (!selectedDriveId && !drivesLoaded) return;
     fetchCounts(selectedDriveId);
   }, [selectedDriveId, fetchCounts, drivesLoaded]);
-
-  const handleUpdateStatus = async (id, newStatus, notes = null) => {
-    setUpdating(true);
-    setMsg(null);
-    try {
-      await updateApplicationStatus(id, newStatus, notes || 'Status updated by Placement Cell');
-      setMsg({ type: 'success', text: `Application updated successfully.` });
-      // Refresh current page and counts
-      fetchApps(selectedDriveId, page, activeStatus);
-      fetchCounts(selectedDriveId);
-      setShowDetail(null);
-      setEditingNotes(false);
-    } catch (err) {
-      setMsg({ type: 'danger', text: 'Failed to update status.' });
-    } finally {
-      setUpdating(false);
-    }
-  };
 
   // Client-side filtering for search (since backend doesn't support it yet)
   const filteredRecords = (appsData?.content || []).filter(app => {
@@ -391,8 +365,6 @@ export default function CellApplications() {
         )}
       </div>
 
-      {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
-
       {loading ? (
         <div className="loading-state">
           <div className="spinner" />
@@ -410,17 +382,10 @@ export default function CellApplications() {
               {driveGroup.applications.length > 0 ? (
                 <div className="apps-grid">
                   {driveGroup.applications.map((app) => (
-                    <ApplicationCard 
-                      key={app.applicationId} 
-                      app={app} 
+                    <ApplicationCard
+                      key={app.applicationId}
+                      app={app}
                       roundProgress={progressByApplicationId.get(app.applicationId) || []}
-                      onViewDetails={(a) => {
-                        setShowDetail(a);
-                        setLocalStatus(a.status);
-                        setNoteText(a.notes || '');
-                      }}
-                      onUpdateStatus={handleUpdateStatus}
-                      updating={updating}
                     />
                   ))}
                 </div>
@@ -436,17 +401,10 @@ export default function CellApplications() {
         <>
           <div className="apps-grid">
             {filteredRecords.map((app) => (
-              <ApplicationCard 
-                key={app.applicationId} 
-                app={app} 
+              <ApplicationCard
+                key={app.applicationId}
+                app={app}
                 roundProgress={progressByApplicationId.get(app.applicationId) || []}
-                onViewDetails={(a) => {
-                  setShowDetail(a);
-                  setLocalStatus(a.status);
-                  setNoteText(a.notes || '');
-                }}
-                onUpdateStatus={handleUpdateStatus}
-                updating={updating}
               />
             ))}
           </div>
@@ -473,247 +431,98 @@ export default function CellApplications() {
         </div>
       )}
 
-      {showDetail && (
-        <div className="modal-overlay" onClick={() => setShowDetail(null)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div className="student-avatar lg">
-                  {showDetail.studentName?.charAt(0)}
-                </div>
-                <div>
-                  <h2>{showDetail.studentName}</h2>
-                  <p className="modal-subtitle">ID: {showDetail.studentId} • {showDetail.department || 'CSE'}</p>
-                </div>
-              </div>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowDetail(null)}><X size={18} /></button>
-            </div>
-            <div className="modal-body">
-              <div className="detail-section">
-                <div className="section-header">
-                  <h3>Application Details</h3>
-                  <span className={`badge ${STATUS_CONFIG[showDetail.status?.toLowerCase()]?.badge || 'badge-neutral'}`}>
-                    {showDetail.status}
-                  </span>
-                </div>
-                <div className="detail-grid-cols">
-                  <DetailRow label="Placement Drive" value={showDetail.driveTitle || 'N/A'} />
-                  <DetailRow label="Company" value={showDetail.companyName} />
-                  <DetailRow label="Applied On" value={new Date(showDetail.appliedAt).toLocaleString()} />
-                  <DetailRow label="Last Updated" value={new Date(showDetail.updatedAt || showDetail.appliedAt).toLocaleString()} />
-                  <DetailRow label="Readiness Score" value={parseFloat(showDetail.readinessScoreAtApplication || 0).toFixed(1)} />
-                  <DetailRow label="CGPA" value={showDetail.cgpa || '8.2'} />
-                </div>
-              </div>
-
-              <div className="detail-section">
-                <h3>Round Progress</h3>
-                {progressByApplicationId.get(showDetail.applicationId)?.length ? (
-                  <div className="round-progress-list">
-                    {progressByApplicationId.get(showDetail.applicationId).map((round) => (
-                      <div key={round.roundId} className="round-progress-item">
-                        <div className="round-progress-top">
-                          <strong>{round.roundName}</strong>
-                          <span className={`badge ${round.status === 'cleared' ? 'badge-success' : round.status === 'rejected' ? 'badge-danger' : 'badge-warning'}`}>
-                            {round.status}
-                          </span>
-                        </div>
-                        <div className="round-progress-meta">
-                          <span>{round.roundType}</span>
-                          <span>{round.scheduledAt ? new Date(round.scheduledAt).toLocaleString() : 'TBA'}</span>
-                        </div>
-                        {round.notes && <p className="detail-notes">{round.notes}</p>}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-muted">No round progress recorded yet.</p>
-                )}
-              </div>
-              
-              <div className="detail-section">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
-                  <h3>Notes / Remarks</h3>
-                  {!editingNotes && (
-                    <button className="btn btn-ghost btn-sm" onClick={() => { setEditingNotes(true); setNoteText(showDetail.notes || ''); }}>
-                      Edit Notes
-                    </button>
-                  )}
-                </div>
-                <div className="notes-box">
-                  {editingNotes ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                      <textarea 
-                        className="form-control" 
-                        rows="4" 
-                        value={noteText} 
-                        onChange={(e) => setNoteText(e.target.value)}
-                        placeholder="Add some notes about this student..."
-                        style={{ width: '100%', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
-                      />
-                      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                        <button className="btn btn-ghost btn-sm" onClick={() => {
-                          setEditingNotes(false);
-                          setNoteText(showDetail.notes || '');
-                        }}>Cancel</button>
-                        <button className="btn btn-primary btn-sm" onClick={() => setEditingNotes(false)}>Done Editing</button>
-                      </div>
-                    </div>
-                  ) : showDetail.notes ? (
-                    <p>{showDetail.notes}</p>
-                  ) : (
-                    <p className="empty-text">No notes added for this application.</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="detail-section">
-                <h3>Update Application Status</h3>
-                <div className="status-actions-grid">
-                  <button 
-                    className={`btn btn-outline ${localStatus === 'SHORTLISTED' ? 'active' : ''}`}
-                    onClick={() => setLocalStatus('SHORTLISTED')}
-                    disabled={updating}
-                  >
-                    <AlertCircle size={16} /> Shortlist
-                  </button>
-                  <button 
-                    className={`btn btn-outline ${localStatus === 'INTERVIEWED' ? 'active' : ''}`}
-                    onClick={() => setLocalStatus('INTERVIEWED')}
-                    disabled={updating}
-                  >
-                    <Eye size={16} /> Mark Interviewed
-                  </button>
-                  <button 
-                    className={`btn btn-success ${localStatus === 'SELECTED' ? 'active' : ''}`}
-                    onClick={() => setLocalStatus('SELECTED')}
-                    disabled={updating}
-                  >
-                    <CheckCircle2 size={16} /> Select Student
-                  </button>
-                  <button 
-                    className={`btn btn-danger ${localStatus === 'REJECTED' ? 'active' : ''}`}
-                    onClick={() => setLocalStatus('REJECTED')}
-                    disabled={updating}
-                  >
-                    <XCircle size={16} /> Reject
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => setShowDetail(null)}>Close</button>
-              <button 
-                className="btn btn-primary" 
-                onClick={() => handleUpdateStatus(showDetail.applicationId, localStatus, noteText)} 
-                disabled={updating}
-              >
-                Save Changes
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
-function ApplicationCard({ app, roundProgress, onViewDetails, onUpdateStatus, updating }) {
+const DEPT_ABBR = {
+  'computer science engineering': 'CSE',
+  'computer science': 'CS',
+  'information technology': 'IT',
+  'electronics and communication engineering': 'ECE',
+  'electronics and communication': 'ECE',
+  'electrical and electronics engineering': 'EEE',
+  'electrical engineering': 'EE',
+  'mechanical engineering': 'ME',
+  'civil engineering': 'CE',
+  'artificial intelligence': 'AI',
+  'artificial intelligence and machine learning': 'AIML',
+  'data science': 'DS',
+};
+
+function abbreviateDept(dept) {
+  if (!dept) return 'N/A';
+  return DEPT_ABBR[dept.toLowerCase()] ?? dept;
+}
+
+function ApplicationCard({ app, roundProgress }) {
   const cfg = STATUS_CONFIG[app.status?.toLowerCase()] || STATUS_CONFIG.applied;
   const StatusIcon = cfg.icon;
-  const normalizedStatus = String(app.status || '').toLowerCase();
-  const currentRound = roundProgress[roundProgress.length - 1];
+  const readiness = parseFloat(app.readinessScoreAtApplication || 0);
+  const readinessColor = readiness >= 75 ? '#10b981' : readiness >= 50 ? '#f59e0b' : '#ef4444';
+  const latestRounds = roundProgress.slice(-3);
 
   return (
-    <div className="app-card card">
-      <div className="app-card-header">
-        <div className="app-card-student">
-          <div className="student-avatar">
+    <div className="app-card card" style={{ '--status-color': cfg.color }}>
+      <div className="app-card-stripe" />
+      <div className="app-card-inner">
+
+        <div className="app-card-top">
+          <div
+            className="student-avatar"
+            style={{ background: `${cfg.color}22`, color: cfg.color, border: `1.5px solid ${cfg.color}44` }}
+          >
             {app.studentName?.charAt(0)}
           </div>
-          <div>
-            <h3>{app.studentName}</h3>
-            <span className="student-meta">ID: {app.studentId} • {app.department || 'CSE'}</span>
+          <div className="student-info">
+            <h3 className="student-name">{app.studentName}</h3>
+            <p className="student-dept">{abbreviateDept(app.department)}</p>
           </div>
+          <span className={`badge ${cfg.badge} student-status-badge`}>
+            <StatusIcon size={9} />
+            {cfg.label}
+          </span>
         </div>
-        <span className={`badge ${cfg.badge}`}>
-          <StatusIcon size={12} />
-          {cfg.label}
-        </span>
-      </div>
 
-      <div className="app-card-body">
-        <div className="metrics-row">
-          <div className="metric">
-            <span className="metric-label">Readiness</span>
-            <span className="metric-value">{parseFloat(app.readinessScoreAtApplication || 0).toFixed(1)}</span>
+        <div className="app-card-metrics">
+          <div className="app-metric">
+            <span className="app-metric-value" style={{ color: readinessColor }}>
+              {readiness.toFixed(1)}
+            </span>
+            <div className="app-metric-bar">
+              <div
+                className="app-metric-fill"
+                style={{ width: `${Math.min(readiness, 100)}%`, background: readinessColor }}
+              />
+            </div>
+            <span className="app-metric-label">Readiness</span>
           </div>
-          <div className="metric">
-            <span className="metric-label">CGPA</span>
-            <span className="metric-value">{app.cgpa || '8.2'}</span>
+          <div className="app-metric-sep" />
+          <div className="app-metric">
+            <span className="app-metric-value">{app.cgpa ?? '—'}</span>
+            <span className="app-metric-label">CGPA</span>
           </div>
-          <div className="metric">
-            <span className="metric-label">Applied</span>
-            <span className="metric-value">{new Date(app.appliedAt).toLocaleDateString()}</span>
+          <div className="app-metric-sep" />
+          <div className="app-metric">
+            <span className="app-metric-value">
+              {new Date(app.appliedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+            </span>
+            <span className="app-metric-label">Applied</span>
           </div>
         </div>
-        {app.notes && (
-          <div className="app-notes-preview">
-            <p>{app.notes}</p>
+
+        {latestRounds.length > 0 && (
+          <div className="app-rounds">
+            {latestRounds.map((round) => (
+              <span key={round.roundId} className="app-round-pill" data-status={round.status}>
+                <span className="app-round-dot" />
+                {round.roundName}
+              </span>
+            ))}
           </div>
         )}
-        {currentRound && (
-          <div className="app-notes-preview" style={{ marginTop: '0.75rem' }}>
-            <p>
-              Latest round: <strong>{currentRound.roundName}</strong> - {currentRound.status}
-            </p>
-          </div>
-        )}
-      </div>
 
-      <div className="app-card-footer">
-        <button className="btn btn-ghost btn-sm" onClick={() => onViewDetails(app)}>
-          View Details
-        </button>
-        <div className="quick-actions">
-          {(normalizedStatus === 'applied' || normalizedStatus === 'approved_by_mentor') && (
-            <button 
-              className="btn btn-primary btn-sm" 
-              onClick={() => onUpdateStatus(app.applicationId, 'SHORTLISTED')}
-              disabled={updating}
-            >
-              Shortlist
-            </button>
-          )}
-          {normalizedStatus === 'shortlisted' && (
-            <button 
-              className="btn btn-primary btn-sm" 
-              onClick={() => onUpdateStatus(app.applicationId, 'INTERVIEWED')}
-              disabled={updating}
-            >
-              Mark Interviewed
-            </button>
-          )}
-          {(normalizedStatus === 'interviewed' || normalizedStatus === 'shortlisted') && (
-            <button 
-              className="btn btn-success btn-sm" 
-              onClick={() => onUpdateStatus(app.applicationId, 'SELECTED')}
-              disabled={updating}
-            >
-              Select
-            </button>
-          )}
-        </div>
       </div>
-    </div>
-  );
-}
-
-function DetailRow({ label, value }) {
-  return (
-    <div className="detail-row">
-      <span className="detail-label">{label}</span>
-      <span className="detail-value">{value}</span>
     </div>
   );
 }

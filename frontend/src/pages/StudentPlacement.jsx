@@ -175,126 +175,102 @@ export default function StudentPlacement() {
 
       <section className="card">
         <div className="placement-card-header">
-          <h3>Available Placement Drives</h3>
+          <div>
+            <h3>Available Placement Drives</h3>
+            {drives.length > 0 && (
+              <p className="drives-subtitle">{drives.length} drive{drives.length !== 1 ? 's' : ''} matching your profile</p>
+            )}
+          </div>
           <span className="badge badge-info">Student View</span>
         </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Company</th>
-                <th>Role</th>
-                <th>Skills</th>
-                <th>Stipend</th>
-                <th>Location</th>
-                <th>Deadline</th>
-                <th>Match</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {drives.length ? (
-                drives.map((item) => {
-                  const skills = parseSkillList(item.requiredSkills ?? item.requiredSkillsCsv);
-                  const score = Number.isFinite(item.matchScore) ? item.matchScore : 0;
-                  return (
-                    <tr key={item.driveId}>
-                      <td>{item.companyName || 'N/A'}</td>
-                      <td>{item.title || item.jobRole || 'N/A'}</td>
-                      <td>
-                        <div className="skill-pill-list">
-                          {skills.length ? (
-                            skills.slice(0, 3).map((skill) => (
-                              <span key={`${item.driveId}-${skill}`} className="skill-pill">{skill}</span>
-                            ))
-                          ) : (
-                            <span className="skill-pill skill-pill-muted">None</span>
-                          )}
-                          {skills.length > 3 && <span className="skill-pill skill-pill-muted">+{skills.length - 3}</span>}
-                        </div>
-                      </td>
-                      <td>{item.stipendRange || 'N/A'}</td>
-                      <td>{item.location || 'N/A'}</td>
-                      <td>{formatDate(item.applicationDeadline)}</td>
-                      <td>
-                        <span className={`badge ${getMatchBadgeClass(score)}`}>{score}% match</span>
-                      </td>
-                      <td>
-                        <span className="badge badge-neutral">{item.status || 'OPEN'}</span>
-                      </td>
-                      <td>
-                        <button
-                          className="btn btn-sm btn-outline"
-                          onClick={() => setSelectedDrive(item)}
-                        >
-                          <Eye size={14} />
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={9} className="text-muted">No placement drives available right now.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
 
-      <section className="card" style={{ marginTop: '1.25rem' }}>
-        <div className="placement-card-header">
-          <h3>My Applications</h3>
-          <span className="badge badge-neutral">Round timeline</span>
-        </div>
-        <div className="apps-grid">
-          {myApplications.length ? myApplications.map((application) => {
-            const rounds = myRoundProgress[application.applicationId] || [];
-            const latestRound = rounds[rounds.length - 1];
-            return (
-              <div key={application.applicationId} className="app-card card">
-                <div className="app-card-header">
-                  <div className="app-card-company">
-                    <div className="app-card-icon">
-                      <ClipboardCheck size={20} />
+        {drives.length ? (
+          <div className="drives-card-grid">
+            {drives.map((item) => {
+              const skills = parseSkillList(item.requiredSkills ?? item.requiredSkillsCsv);
+              const score = Number.isFinite(item.matchScore) ? item.matchScore : 0;
+              const isApplied = appliedDriveIds.has(item.driveId);
+              const isOpen = isDriveOpenForApplication(item);
+              return (
+                <article key={item.driveId} className={`drive-card${isApplied ? ' drive-card--applied' : ''}`}>
+                  <div className="drive-card-header">
+                    <div className="drive-card-company">
+                      <div className="drive-card-avatar">
+                        {(item.companyName || '?').slice(0, 1).toUpperCase()}
+                      </div>
+                      <div className="drive-card-company-info">
+                        <h4>{item.companyName || 'N/A'}</h4>
+                        <span>{item.title || item.jobRole || 'N/A'}</span>
+                      </div>
                     </div>
-                    <div>
-                      <h3>{application.companyName}</h3>
-                      <span className="app-card-id">{application.driveTitle || 'Placement Drive'}</span>
+                    <div className="drive-card-badges">
+                      <span className={`badge ${getMatchBadgeClass(score)}`}>
+                        <Sparkles size={11} />
+                        {score}%
+                      </span>
+                      {isApplied
+                        ? <span className="badge badge-success">Applied</span>
+                        : isOpen
+                          ? <span className="badge badge-neutral">Not Applied</span>
+                          : <span className="badge badge-danger">Closed</span>
+                      }
                     </div>
                   </div>
-                  <span className="badge badge-info">{application.status}</span>
-                </div>
-                <div className="app-card-body">
-                  <div className="app-card-row">
-                    <span className="app-card-label">Applied</span>
-                    <span className="app-card-value">{formatDate(application.appliedAt)}</span>
-                  </div>
-                  <div className="app-card-row">
-                    <span className="app-card-label">Last Updated</span>
-                    <span className="app-card-value">{formatDate(application.updatedAt)}</span>
-                  </div>
-                  {latestRound ? (
-                    <div className="app-notes-preview">
-                      <p>Latest round: <strong>{latestRound.roundName}</strong> - {latestRound.status}</p>
+
+                  <div className="drive-card-meta">
+                    <div className="drive-meta-item">
+                      <Briefcase size={13} />
+                      <span>{item.stipendRange || 'N/A'}</span>
                     </div>
-                  ) : (
-                    <div className="app-notes-preview">
-                      <p>No round progress yet.</p>
+                    <div className="drive-meta-item">
+                      <MapPin size={13} />
+                      <span>{item.location || 'N/A'}</span>
                     </div>
-                  )}
-                </div>
-              </div>
-            );
-          }) : (
-            <div className="empty-state-small card" style={{ gridColumn: '1 / -1' }}>
-              <p className="text-muted">You have no submitted applications yet.</p>
-            </div>
-          )}
-        </div>
+                    <div className="drive-meta-item">
+                      <CalendarClock size={13} />
+                      <span>{formatDate(item.applicationDeadline)}</span>
+                    </div>
+                  </div>
+
+                  <div className="drive-card-skills">
+                    {skills.length ? (
+                      <>
+                        {skills.slice(0, 3).map((skill) => (
+                          <span key={`${item.driveId}-${skill}`} className="skill-pill">{skill}</span>
+                        ))}
+                        {skills.length > 3 && (
+                          <span className="skill-pill skill-pill-muted">+{skills.length - 3}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="skill-pill skill-pill-muted">No skills listed</span>
+                    )}
+                  </div>
+
+                  <div className="drive-card-footer">
+                    <span className={`drive-deadline-hint${!isOpen ? ' drive-deadline-hint--closed' : ''}`}>
+                      <Timer size={12} />
+                      {isOpen ? formatTimeRemaining(item.applicationDeadline) : 'Closed'}
+                    </span>
+                    <button
+                      className="btn btn-sm btn-outline drive-view-btn"
+                      onClick={() => setSelectedDrive(item)}
+                    >
+                      <Eye size={13} />
+                      View Details
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="drives-empty-state">
+            <Briefcase size={40} />
+            <p>No placement drives available right now.</p>
+            <span>Check back later or refresh to see new opportunities.</span>
+          </div>
+        )}
       </section>
 
       {selectedDrive && (

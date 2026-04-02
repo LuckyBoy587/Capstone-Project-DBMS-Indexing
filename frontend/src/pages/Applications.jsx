@@ -144,57 +144,53 @@ function StudentApplications() {
       {/* Applications Grid */}
       {records.length > 0 ? (
         <>
-          <div className="apps-grid">
+          <div className="staps-grid">
             {records.map((app) => {
               const cfg = STATUS_CONFIG[app.status?.toLowerCase()] || STATUS_CONFIG.applied;
               const StatusIcon = cfg.icon;
               return (
-                <div key={app.applicationId} className="app-card card">
-                  <div className="app-card-header">
-                    <div className="app-card-company">
-                      <div className="app-card-icon">
+                <div key={app.applicationId} className="stapp-card card">
+                  <div className="stapp-card-header">
+                    <div className="stapp-card-company">
+                      <div className="stapp-card-icon">
                         <Building2 size={20} />
                       </div>
                       <div>
                         <h3>{app.companyName}</h3>
-                        <span className="app-card-id">{app.driveTitle || 'Placement Drive'}</span>
+                        <span className="stapp-card-id">{app.driveTitle || 'Placement Drive'}</span>
                       </div>
                     </div>
-                    <span className={`badge ${cfg.badge}`}>
-                      <StatusIcon size={12} />
-                      {cfg.label}
-                    </span>
                   </div>
 
-                  <div className="app-card-body">
-                    <div className="app-card-row">
-                      <span className="app-card-label">Readiness at Apply</span>
-                      <span className="app-card-value">
+                  <div className="stapp-card-body">
+                    <div className="stapp-card-row">
+                      <span className="stapp-card-label">Readiness at Apply</span>
+                      <span className="stapp-card-value">
                         {parseFloat(app.readinessScoreAtApplication).toFixed(1)}
                       </span>
                     </div>
-                    <div className="app-card-row">
-                      <span className="app-card-label">Applied</span>
-                      <span className="app-card-value">
+                    <div className="stapp-card-row">
+                      <span className="stapp-card-label">Applied</span>
+                      <span className="stapp-card-value">
                         {new Date(app.appliedAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <div className="app-card-row">
-                      <span className="app-card-label">Last Updated</span>
-                      <span className="app-card-value">
+                    <div className="stapp-card-row">
+                      <span className="stapp-card-label">Last Updated</span>
+                      <span className="stapp-card-value">
                         {new Date(app.updatedAt).toLocaleDateString()}
                       </span>
                     </div>
                     {app.notes && (
-                      <div className="app-card-notes">
-                        <span className="app-card-label">Notes</span>
+                      <div className="stapp-card-notes">
+                        <span className="stapp-card-label">Notes</span>
                         <p>{app.notes}</p>
                       </div>
                     )}
 
                     {roundProgressByApp[app.applicationId]?.length > 0 && (
-                      <div className="app-card-notes">
-                        <span className="app-card-label">Round Progress</span>
+                      <div className="stapp-card-notes">
+                        <span className="stapp-card-label">Round Progress</span>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                           {roundProgressByApp[app.applicationId].slice(0, 3).map((round) => (
                             <div key={round.roundId} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center' }}>
@@ -211,7 +207,11 @@ function StudentApplications() {
                     )}
                   </div>
 
-                  <div className="app-card-footer">
+                  <div className="stapp-card-footer">
+                    <span className={`badge ${cfg.badge}`}>
+                      <StatusIcon size={12} />
+                      {cfg.label}
+                    </span>
                     <button
                       className="btn btn-ghost btn-sm"
                       onClick={() => handleViewDetail(app.applicationId)}
