@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarDays,
   Clock3,
   ChevronDown,
@@ -19,12 +20,14 @@ import {
 } from 'lucide-react';
 import {
   addDriveRound,
+  bulkShortlistRound,
   getDriveApplicationRoundProgress,
   getPlacementDrive,
   getApplicationsByDrive,
   listDriveRounds,
   closePlacementDrive,
 } from '../api/placement';
+import ShortlistWorkspaceModal from '../components/ShortlistWorkspaceModal';
 import { useAuth } from '../context/AuthContext';
 import { formatDepartmentCsv, loadDepartmentCatalog } from '../utils/departments';
 import './PlacementDriveDetails.css';
@@ -38,6 +41,8 @@ const ROUND_TYPES = [
   'OTHER',
 ];
 
+const ROUND_PENDING_STATUSES = new Set(['pending', 'in_review', 'shortlisted']);
+
 function roundDisplay(type) {
   return String(type || '')
     .toLowerCase()
@@ -50,6 +55,14 @@ function formatStageLabel(status) {
   return String(status || '')
     .replace('_', ' ')
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function normalizeStatus(status) {
+  return String(status || '').trim().toLowerCase();
+}
+
+function isRoundPending(status) {
+  return ROUND_PENDING_STATUSES.has(normalizeStatus(status));
 }
 
 export default function PlacementDriveDetails() {
@@ -66,6 +79,13 @@ export default function PlacementDriveDetails() {
   const [showAddRound, setShowAddRound] = useState(false);
   const [savingRound, setSavingRound] = useState(false);
   const [closingDrive, setClosingDrive] = useState(false);
+  const [showShortlistWorkspace, setShowShortlistWorkspace] = useState(false);
+  const [shortlistRoundId, setShortlistRoundId] = useState(null);
+  const [shortlistSearch, setShortlistSearch] = useState('');
+  const [shortlistNotes, setShortlistNotes] = useState('');
+  const [shortlistedIds, setShortlistedIds] = useState([]);
+  const [savingShortlist, setSavingShortlist] = useState(false);
+  const [shortlistNudge, setShortlistNudge] = useState(null);
   const [departmentCatalog, setDepartmentCatalog] = useState({
     departments: [],
     byCode: new Map(),
@@ -77,10 +97,45 @@ export default function PlacementDriveDetails() {
     venueOrLink: '',
     scheduledDate: '',
     scheduledTime: '',
-    roundOrder: '',
     instructions: '',
     notifyStudents: true,
   });
+
+  async function fetchDriveSnapshot() {
+    const [driveRes, roundsRes, progressRes, totalRes, appliedRes, shortlistedRes, interviewedRes, selectedRes] = await Promise.all([
+      getPlacementDrive(id),
+      listDriveRounds(id),
+      getDriveApplicationRoundProgress(id),
+      getApplicationsByDrive(id, undefined, 0, 1),
+      getApplicationsByDrive(id, 'applied', 0, 1),
+      getApplicationsByDrive(id, 'shortlisted', 0, 1),
+      getApplicationsByDrive(id, 'interviewed', 0, 1),
+      getApplicationsByDrive(id, 'selected', 0, 1),
+    ]);
+
+    const sortedRounds = (roundsRes.data || []).slice().sort((a, b) => (a.roundOrder ?? 0) - (b.roundOrder ?? 0));
+    const total = Number(totalRes.data?.totalElements || 0);
+
+    return {
+      drive: driveRes.data,
+      rounds: sortedRounds,
+      roundProgressRows: progressRes.data || [],
+      appStats: {
+        total,
+        applied: Number(appliedRes.data?.totalElements || 0),
+        shortlisted: Number(shortlistedRes.data?.totalElements || 0),
+        interviewed: Number(interviewedRes.data?.totalElements || 0),
+        selected: Number(selectedRes.data?.totalElements || 0),
+      },
+    };
+  }
+
+  function applyDriveSnapshot(snapshot) {
+    setDrive(snapshot.drive);
+    setRounds(snapshot.rounds);
+    setRoundProgressRows(snapshot.roundProgressRows);
+    setAppStats(snapshot.appStats);
+  }
 
   useEffect(() => {
     if (!roles.includes('PLACEMENT_CELL')) {
@@ -94,31 +149,11 @@ export default function PlacementDriveDetails() {
       setLoading(true);
       setError('');
       try {
-        const [driveRes, roundsRes, progressRes, totalRes, appliedRes, shortlistedRes, interviewedRes, selectedRes] = await Promise.all([
-          getPlacementDrive(id),
-          listDriveRounds(id),
-          getDriveApplicationRoundProgress(id),
-          getApplicationsByDrive(id, undefined, 0, 1),
-          getApplicationsByDrive(id, 'applied', 0, 1),
-          getApplicationsByDrive(id, 'shortlisted', 0, 1),
-          getApplicationsByDrive(id, 'interviewed', 0, 1),
-          getApplicationsByDrive(id, 'selected', 0, 1),
-        ]);
+        const snapshot = await fetchDriveSnapshot();
 
         if (!active) return;
 
-        setDrive(driveRes.data);
-        setRounds((roundsRes.data || []).slice().sort((a, b) => (a.roundOrder ?? 0) - (b.roundOrder ?? 0)));
-        setRoundProgressRows(progressRes.data || []);
-
-        const total = Number(totalRes.data?.totalElements || 0);
-        setAppStats({
-          total,
-          applied: Number(appliedRes.data?.totalElements || 0),
-          shortlisted: Number(shortlistedRes.data?.totalElements || 0),
-          interviewed: Number(interviewedRes.data?.totalElements || 0),
-          selected: Number(selectedRes.data?.totalElements || 0),
-        });
+        applyDriveSnapshot(snapshot);
       } catch (err) {
         if (!active) return;
         setError(err?.response?.data?.message || 'Failed to load drive details.');
@@ -176,6 +211,83 @@ export default function PlacementDriveDetails() {
     return map;
   }, [roundProgressRows]);
 
+  const roundById = useMemo(() => {
+    const map = new Map();
+    rounds.forEach((round, idx) => {
+      map.set(round.roundId, { ...round, idx });
+    });
+    return map;
+  }, [rounds]);
+
+  const unresolvedByRoundId = useMemo(() => {
+    const map = new Map();
+    roundProgressRows.forEach((row) => {
+      (row.rounds || []).forEach((entry) => {
+        if (!isRoundPending(entry.status)) {
+          return;
+        }
+        if (!map.has(entry.roundId)) {
+          map.set(entry.roundId, []);
+        }
+        map.get(entry.roundId).push({
+          application: row.application,
+          roundEntry: entry,
+        });
+      });
+    });
+    return map;
+  }, [roundProgressRows]);
+
+  const suggestedShortlistRoundId = useMemo(() => {
+    for (let idx = rounds.length - 2; idx >= 0; idx -= 1) {
+      const round = rounds[idx];
+      const unresolved = unresolvedByRoundId.get(round.roundId) || [];
+      if (unresolved.length > 0) {
+        return round.roundId;
+      }
+    }
+    return null;
+  }, [rounds, unresolvedByRoundId]);
+
+  const shortlistContext = useMemo(() => {
+    if (!shortlistRoundId) {
+      return null;
+    }
+
+    const sourceRound = roundById.get(shortlistRoundId);
+    if (!sourceRound) {
+      return null;
+    }
+
+    const targetRound = rounds[sourceRound.idx + 1] || null;
+    const allCandidates = unresolvedByRoundId.get(shortlistRoundId) || [];
+    const normalizedQuery = shortlistSearch.trim().toLowerCase();
+    const filteredCandidates = normalizedQuery
+      ? allCandidates.filter(({ application }) => {
+          const fullName = String(application?.studentName || '').toLowerCase();
+          const rollNo = String(application?.studentRollNo || '').toLowerCase();
+          const department = String(application?.department || '').toLowerCase();
+          return fullName.includes(normalizedQuery) || rollNo.includes(normalizedQuery) || department.includes(normalizedQuery);
+        })
+      : allCandidates;
+
+    const candidateIds = allCandidates.map(({ application }) => application?.applicationId).filter(Boolean);
+    const validShortlistedIds = shortlistedIds.filter((candidateId) => candidateIds.includes(candidateId));
+    const selectedSet = new Set(validShortlistedIds);
+    const rejectedIds = candidateIds.filter((candidateId) => !selectedSet.has(candidateId));
+
+    return {
+      sourceRound,
+      targetRound,
+      allCandidates,
+      filteredCandidates,
+      candidateIds,
+      shortlistedIds: validShortlistedIds,
+      selectedSet,
+      rejectedIds,
+    };
+  }, [shortlistRoundId, roundById, rounds, unresolvedByRoundId, shortlistSearch, shortlistedIds]);
+
   const avgReadiness = useMemo(() => {
     const values = (roundProgressRows || [])
       .map((row) => Number(row.application?.readinessScoreAtApplication || 0))
@@ -199,25 +311,35 @@ export default function PlacementDriveDetails() {
           ? `${form.scheduledDate}T${form.scheduledTime}:00`
           : null;
 
-      await addDriveRound(id, {
+      const addRoundResponse = await addDriveRound(id, {
         roundName: form.roundName,
         roundType: form.roundType,
-        roundOrder: form.roundOrder ? Number(form.roundOrder) : null,
         scheduledAt,
         venueOrLink: form.venueOrLink || null,
         instructions: form.instructions || null,
       });
 
-      const roundsRes = await listDriveRounds(id);
-      setRounds((roundsRes.data || []).slice().sort((a, b) => (a.roundOrder ?? 0) - (b.roundOrder ?? 0)));
+      const snapshot = await fetchDriveSnapshot();
+      applyDriveSnapshot(snapshot);
+
+      const createdRoundId = addRoundResponse?.data?.roundId;
+      const createdRoundIndex = snapshot.rounds.findIndex((round) => round.roundId === createdRoundId);
+      const previousRound = createdRoundIndex > 0 ? snapshot.rounds[createdRoundIndex - 1] : null;
+      if (previousRound) {
+        setShortlistNudge({
+          sourceRoundId: previousRound.roundId,
+          targetRoundId: createdRoundId,
+        });
+      }
+
       setShowAddRound(false);
+      setError('');
       setForm({
         roundName: '',
         roundType: 'APTITUDE',
         venueOrLink: '',
         scheduledDate: '',
         scheduledTime: '',
-        roundOrder: '',
         instructions: '',
         notifyStudents: true,
       });
@@ -227,6 +349,116 @@ export default function PlacementDriveDetails() {
       setSavingRound(false);
     }
   }
+
+  function openShortlistWorkspace(roundId) {
+    if (!roundId) {
+      setError('No active round is ready for shortlisting.');
+      return;
+    }
+
+    const sourceRound = roundById.get(roundId);
+    const targetRound = sourceRound ? rounds[sourceRound.idx + 1] : null;
+    if (!targetRound) {
+      setError('Add the next round before finalizing shortlists for this round.');
+      return;
+    }
+
+    const candidates = unresolvedByRoundId.get(roundId) || [];
+    if (!candidates.length) {
+      setError('No pending candidates found for this round.');
+      return;
+    }
+
+    const defaultShortlisted = candidates
+      .filter(({ roundEntry }) => normalizeStatus(roundEntry.status) === 'shortlisted')
+      .map(({ application }) => application?.applicationId)
+      .filter(Boolean);
+
+    setShortlistRoundId(roundId);
+    setShortlistedIds(defaultShortlisted);
+    setShortlistSearch('');
+    setShortlistNotes('');
+    setShowShortlistWorkspace(true);
+    setError('');
+  }
+
+  function closeShortlistWorkspace() {
+    setShowShortlistWorkspace(false);
+    setShortlistRoundId(null);
+    setShortlistedIds([]);
+    setShortlistSearch('');
+    setShortlistNotes('');
+  }
+
+  function toggleShortlistCandidate(applicationId) {
+    setShortlistedIds((prev) => {
+      if (prev.includes(applicationId)) {
+        return prev.filter((idValue) => idValue !== applicationId);
+      }
+      return [...prev, applicationId];
+    });
+  }
+
+  function toggleSelectAllVisible() {
+    if (!shortlistContext) {
+      return;
+    }
+
+    const visibleIds = shortlistContext.filteredCandidates
+      .map(({ application }) => application?.applicationId)
+      .filter(Boolean);
+    if (!visibleIds.length) {
+      return;
+    }
+
+    const allVisibleSelected = visibleIds.every((idValue) => shortlistContext.selectedSet.has(idValue));
+    if (allVisibleSelected) {
+      setShortlistedIds((prev) => prev.filter((idValue) => !visibleIds.includes(idValue)));
+      return;
+    }
+
+    setShortlistedIds((prev) => {
+      const merged = new Set(prev);
+      visibleIds.forEach((idValue) => merged.add(idValue));
+      return Array.from(merged);
+    });
+  }
+
+  async function handleSubmitShortlist(e) {
+    e.preventDefault();
+
+    if (!shortlistContext?.sourceRound?.roundId || !shortlistContext?.targetRound?.roundId) {
+      setError('Unable to resolve round transition. Refresh and try again.');
+      return;
+    }
+
+    if (!shortlistContext.shortlistedIds.length) {
+      setError('Select at least one candidate to move to the next round.');
+      return;
+    }
+
+    setSavingShortlist(true);
+    setError('');
+    try {
+      await bulkShortlistRound(id, shortlistContext.sourceRound.roundId, {
+        shortlistedApplicationIds: shortlistContext.shortlistedIds,
+        rejectedApplicationIds: shortlistContext.rejectedIds,
+        notes: shortlistNotes.trim() || null,
+      });
+
+      const snapshot = await fetchDriveSnapshot();
+      applyDriveSnapshot(snapshot);
+      setShortlistNudge(null);
+      closeShortlistWorkspace();
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Failed to finalize shortlist decisions.');
+    } finally {
+      setSavingShortlist(false);
+    }
+  }
+
+  const nudgeSourceRound = shortlistNudge ? roundById.get(shortlistNudge.sourceRoundId) : null;
+  const nudgeTargetRound = shortlistNudge ? roundById.get(shortlistNudge.targetRoundId) : null;
 
   async function handleCloseDrive() {
     setClosingDrive(true);
@@ -295,6 +527,28 @@ export default function PlacementDriveDetails() {
         </div>
       </section>
 
+      {shortlistNudge && nudgeSourceRound && nudgeTargetRound && (
+        <section className="shortlist-nudge card-flat">
+          <div className="shortlist-nudge-content">
+            <span className="shortlist-nudge-kicker">Round Created</span>
+            <h3>
+              Finalize {nudgeSourceRound.roundName} <ArrowRight size={15} /> Move candidates to {nudgeTargetRound.roundName}
+            </h3>
+            <p>
+              Select shortlisted candidates for {nudgeTargetRound.roundName}. Remaining pending candidates in {nudgeSourceRound.roundName} will be marked rejected.
+            </p>
+          </div>
+          <div className="shortlist-nudge-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => openShortlistWorkspace(nudgeSourceRound.roundId)}>
+              <Users size={14} /> Open Shortlist Workspace
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShortlistNudge(null)}>
+              Dismiss
+            </button>
+          </div>
+        </section>
+      )}
+
       <section className="drive-layout">
         <div className="drive-main card-flat">
           <div className="drive-section-head">
@@ -309,6 +563,8 @@ export default function PlacementDriveDetails() {
               {rounds.map((round, idx) => {
                 const meta = roundMetaById.get(round.roundId) || { total: 0, cleared: 0, rejected: 0, in_review: 0 };
                 const status = meta.in_review > 0 ? 'ongoing' : meta.total > 0 ? 'completed' : 'upcoming';
+                const hasNextRound = idx < rounds.length - 1;
+                const unresolvedCount = (unresolvedByRoundId.get(round.roundId) || []).length;
                 return (
                   <article key={round.roundId} className="round-item">
                     <div className="round-track">
@@ -339,12 +595,17 @@ export default function PlacementDriveDetails() {
 
                       {status === 'ongoing' && (
                         <div className="round-actions-row">
-                          <label className="round-action-check">
-                            <input type="checkbox" checked readOnly />
-                            <span>Notify Students</span>
-                          </label>
-                          <button type="button" className="btn btn-primary btn-sm" disabled>
-                            <Check size={13} /> Mark as Completed
+                          <div className="round-action-copy">
+                            <strong>{unresolvedCount} candidates pending decision</strong>
+                            <span>Shortlisted candidates move forward. Remaining candidates are rejected for this round.</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => openShortlistWorkspace(round.roundId)}
+                            disabled={!hasNextRound || unresolvedCount === 0}
+                          >
+                            <Check size={13} /> {hasNextRound ? `Finalize for Round ${rounds[idx + 1].roundOrder ?? idx + 2}` : 'Round Finalized'}
                           </button>
                         </div>
                       )}
@@ -386,7 +647,13 @@ export default function PlacementDriveDetails() {
 
           <div className="card-flat side-block">
             <h4>Quick Actions</h4>
-            <button className="btn btn-ghost btn-sm side-action"><Users size={14} /> Shortlist Students</button>
+            <button
+              className="btn btn-ghost btn-sm side-action"
+              onClick={() => openShortlistWorkspace(suggestedShortlistRoundId)}
+              disabled={!suggestedShortlistRoundId}
+            >
+              <Users size={14} /> Shortlist Students
+            </button>
             <button className="btn btn-ghost btn-sm side-action"><Download size={14} /> Export Applications</button>
             <button className="btn btn-ghost btn-sm side-action"><Megaphone size={14} /> Send Bulk Notification</button>
           </div>
@@ -464,18 +731,6 @@ export default function PlacementDriveDetails() {
                       onChange={(e) => setForm((prev) => ({ ...prev, scheduledTime: e.target.value }))}
                     />
                   </div>
-
-                  <div className="form-group">
-                    <label className="form-label">Round Order</label>
-                    <input
-                      type="number"
-                      min="1"
-                      className="form-input"
-                      value={form.roundOrder}
-                      onChange={(e) => setForm((prev) => ({ ...prev, roundOrder: e.target.value }))}
-                      placeholder="e.g. 4"
-                    />
-                  </div>
                 </div>
 
                 <div className="form-group">
@@ -511,6 +766,20 @@ export default function PlacementDriveDetails() {
           </div>
         </div>
       )}
+
+      <ShortlistWorkspaceModal
+        isOpen={showShortlistWorkspace}
+        shortlistContext={shortlistContext}
+        shortlistSearch={shortlistSearch}
+        shortlistNotes={shortlistNotes}
+        savingShortlist={savingShortlist}
+        onClose={closeShortlistWorkspace}
+        onSubmit={handleSubmitShortlist}
+        onSearchChange={setShortlistSearch}
+        onNotesChange={setShortlistNotes}
+        onToggleSelectAllVisible={toggleSelectAllVisible}
+        onToggleShortlistCandidate={toggleShortlistCandidate}
+      />
     </div>
   );
 }

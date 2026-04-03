@@ -1,9 +1,13 @@
 package org.example.internshiptrainingplacement.entity;
 
 public enum RoundProgressStatus {
+    PENDING("pending"),
     IN_REVIEW("in_review"),
+    SHORTLISTED("shortlisted"),
     CLEARED("cleared"),
-    REJECTED("rejected");
+    FAILED("failed"),
+    REJECTED("rejected"),
+    SKIPPED("skipped");
 
     private final String value;
 

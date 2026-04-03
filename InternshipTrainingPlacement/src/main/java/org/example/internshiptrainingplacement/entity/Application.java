@@ -51,4 +51,8 @@ public class Application {
 
     @Column(name = "notes")
     private String notes;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_round_id")
+    private DriveRound currentRound;
 }

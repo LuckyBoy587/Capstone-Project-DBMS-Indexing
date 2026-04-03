@@ -46,13 +46,16 @@ public class ApplicationService {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
 
-    private static final Map<ApplicationStatus, Set<ApplicationStatus>> VALID_TRANSITIONS = Map.of(
-            ApplicationStatus.APPLIED, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.REJECTED),
-            ApplicationStatus.APPROVED_BY_MENTOR, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.REJECTED),
-            ApplicationStatus.SHORTLISTED, Set.of(ApplicationStatus.INTERVIEWED, ApplicationStatus.REJECTED),
-            ApplicationStatus.INTERVIEWED, Set.of(ApplicationStatus.SELECTED, ApplicationStatus.REJECTED),
-            ApplicationStatus.SELECTED, Set.of(),
-            ApplicationStatus.REJECTED, Set.of()
+    private static final Map<ApplicationStatus, Set<ApplicationStatus>> VALID_TRANSITIONS = Map.ofEntries(
+            Map.entry(ApplicationStatus.APPLIED, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.IN_PROGRESS, ApplicationStatus.REJECTED)),
+            Map.entry(ApplicationStatus.APPROVED_BY_MENTOR, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.IN_PROGRESS, ApplicationStatus.REJECTED)),
+            Map.entry(ApplicationStatus.IN_PROGRESS, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.INTERVIEWED, ApplicationStatus.SELECTED, ApplicationStatus.REJECTED)),
+            Map.entry(ApplicationStatus.SHORTLISTED, Set.of(ApplicationStatus.IN_PROGRESS, ApplicationStatus.INTERVIEWED, ApplicationStatus.REJECTED)),
+            Map.entry(ApplicationStatus.INTERVIEWED, Set.of(ApplicationStatus.SELECTED, ApplicationStatus.OFFERED, ApplicationStatus.REJECTED)),
+            Map.entry(ApplicationStatus.SELECTED, Set.of(ApplicationStatus.OFFERED, ApplicationStatus.WITHDRAWN)),
+            Map.entry(ApplicationStatus.OFFERED, Set.of(ApplicationStatus.WITHDRAWN)),
+            Map.entry(ApplicationStatus.REJECTED, Set.of()),
+            Map.entry(ApplicationStatus.WITHDRAWN, Set.of())
     );
 
     private final AuthenticatedStudentService authenticatedStudentService;
