@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Briefcase,
+  CalendarClock,
   ChevronDown,
+  MapPin,
   Plus,
   Eye,
   RefreshCw,
+  Timer,
   TrendingUp,
   Users,
   CheckCircle,
@@ -294,61 +297,100 @@ export default function CellPlacement() {
 
       <section className="card">
         <div className="placement-card-header">
-          <h3>Active Placement Drives</h3>
+          <div>
+            <h3>Active Placement Drives</h3>
+            {drives.length > 0 && (
+              <p className="drives-subtitle">{drives.length} drive{drives.length !== 1 ? 's' : ''} total</p>
+            )}
+          </div>
           <span className="badge badge-primary">Cell View</span>
         </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Company</th>
-                <th>Role</th>
-                <th>Stipend</th>
-                <th>Deadline</th>
-                <th>Status</th>
-                <th>Mentor Gate</th>
-                <th>Apps</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {drives.length ? (
-                drives.map((item) => (
-                  <tr key={item.driveId}>
-                    <td style={{ fontWeight: 600 }}>{item.companyName}</td>
-                    <td>{item.title || item.jobRole}</td>
-                    <td>{item.stipendRange}</td>
-                    <td>{new Date(item.applicationDeadline).toLocaleDateString()}</td>
-                    <td>
-                      <span className={`badge ${item.isPublished ? 'badge-success' : 'badge-neutral'}`}>
-                        {item.status}
+
+        {drives.length ? (
+          <div className="drives-card-grid">
+            {drives.map((item) => {
+              const skills = parseSkillList(item.requiredSkills ?? item.requiredSkillsCsv);
+              const isPublished = item.isPublished || String(item.status || '').toUpperCase() === 'PUBLISHED';
+              return (
+                <article key={item.driveId} className="drive-card">
+                  <div className="drive-card-header">
+                    <div className="drive-card-company">
+                      <div className="drive-card-avatar">
+                        {(item.companyName || '?').slice(0, 1).toUpperCase()}
+                      </div>
+                      <div className="drive-card-company-info">
+                        <h4>{item.companyName || 'N/A'}</h4>
+                        <span>{item.title || item.jobRole || 'N/A'}</span>
+                      </div>
+                    </div>
+                    <div className="drive-card-badges">
+                      <span className={`badge ${isPublished ? 'badge-success' : 'badge-neutral'}`}>
+                        {item.status || 'DRAFT'}
                       </span>
-                    </td>
-                    <td>
                       <span className={`badge ${item.mentorApprovalRequired ? 'badge-warning' : 'badge-neutral'}`}>
-                        {item.mentorApprovalRequired ? 'Required' : 'Optional'}
+                        {item.mentorApprovalRequired ? 'Mentor Gate' : 'No Gate'}
                       </span>
-                    </td>
-                    <td>{item.applicationCount || 0}</td>
-                    <td>
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => navigate(`/placement/${item.driveId}`)}
-                      >
-                        <Eye size={14} />
-                        Details
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={8} className="text-muted">No placement drives found.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  </div>
+
+                  <div className="drive-card-meta">
+                    <div className="drive-meta-item">
+                      <Briefcase size={13} />
+                      <span>{item.stipendRange || 'N/A'}</span>
+                    </div>
+                    <div className="drive-meta-item">
+                      <MapPin size={13} />
+                      <span>{item.location || 'N/A'}</span>
+                    </div>
+                    <div className="drive-meta-item">
+                      <CalendarClock size={13} />
+                      <span>{formatDate(item.applicationDeadline)}</span>
+                    </div>
+                    <div className="drive-meta-item">
+                      <Users size={13} />
+                      <span>{item.applicationCount || 0} applicant{item.applicationCount !== 1 ? 's' : ''}</span>
+                    </div>
+                  </div>
+
+                  <div className="drive-card-skills">
+                    {skills.length ? (
+                      <>
+                        {skills.slice(0, 3).map((skill) => (
+                          <span key={`${item.driveId}-${skill}`} className="skill-pill">{skill}</span>
+                        ))}
+                        {skills.length > 3 && (
+                          <span className="skill-pill skill-pill-muted">+{skills.length - 3}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="skill-pill skill-pill-muted">No skills listed</span>
+                    )}
+                  </div>
+
+                  <div className="drive-card-footer">
+                    <span className="drive-deadline-hint">
+                      <Timer size={12} />
+                      {formatTimeRemaining(item.applicationDeadline)}
+                    </span>
+                    <button
+                      className="btn btn-sm btn-outline drive-view-btn"
+                      onClick={() => navigate(`/placement/${item.driveId}`)}
+                    >
+                      <Eye size={13} />
+                      Details
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="drives-empty-state">
+            <Briefcase size={40} />
+            <p>No placement drives found.</p>
+            <span>Create a new drive to get started.</span>
+          </div>
+        )}
       </section>
 
       {/* Create Modal */}
@@ -646,6 +688,32 @@ function nullableDateTime(value) {
 
 function extractError(err, fallback) {
   return err?.response?.data?.message || err?.response?.data?.error || fallback;
+}
+
+function parseSkillList(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.map((s) => String(s).trim()).filter(Boolean);
+  return String(value).split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+function formatDate(value) {
+  if (!value) return 'N/A';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return parsed.toLocaleString();
+}
+
+function formatTimeRemaining(value) {
+  if (!value) return 'N/A';
+  const deadline = new Date(value);
+  if (Number.isNaN(deadline.getTime())) return 'N/A';
+  const remainingMs = deadline.getTime() - Date.now();
+  if (remainingMs <= 0) return 'Closed';
+  const totalHours = Math.floor(remainingMs / (1000 * 60 * 60));
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  if (days > 0) return `${days}d ${hours}h`;
+  return `${hours}h`;
 }
 
 function ModernSelect({ value, onChange, options }) {
