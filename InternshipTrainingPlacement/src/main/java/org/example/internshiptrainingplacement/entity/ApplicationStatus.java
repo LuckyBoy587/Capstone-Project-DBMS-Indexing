@@ -8,6 +8,7 @@ public enum ApplicationStatus {
     SHORTLISTED("shortlisted"),
     INTERVIEWED("interviewed"),
     SELECTED("selected"),
+    PLACED("placed"),
     OFFERED("offered"),
     REJECTED("rejected"),
     WITHDRAWN("withdrawn");
@@ -23,7 +24,7 @@ public enum ApplicationStatus {
     }
 
     public boolean isTerminal() {
-        return this == REJECTED || this == SELECTED || this == OFFERED || this == WITHDRAWN;
+        return this == REJECTED || this == SELECTED || this == PLACED || this == OFFERED || this == WITHDRAWN;
     }
 
     public static ApplicationStatus fromValue(String value) {

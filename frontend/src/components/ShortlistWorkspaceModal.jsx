@@ -1,4 +1,4 @@
-import { ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronRight, Star, Search, Users, X, XCircle } from 'lucide-react';
 
 function formatStageLabel(status) {
   return String(status || '')
@@ -6,10 +6,23 @@ function formatStageLabel(status) {
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-function formatReadiness(value) {
+function getInitials(name) {
+  return String(name || 'S')
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+}
+
+function ReadinessScore({ value }) {
   const numeric = Number(value);
-  if (!Number.isFinite(numeric) || numeric <= 0) return 'N/A';
-  return numeric.toFixed(1);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    return <span className="sw-readiness sw-readiness--na">N/A</span>;
+  }
+  const score = numeric.toFixed(1);
+  const cls = numeric >= 7 ? 'high' : numeric >= 4 ? 'mid' : 'low';
+  return <span className={`sw-readiness sw-readiness--${cls}`}>{score}</span>;
 }
 
 export default function ShortlistWorkspaceModal({
@@ -25,113 +38,219 @@ export default function ShortlistWorkspaceModal({
   onToggleSelectAllVisible,
   onToggleShortlistCandidate,
 }) {
-  if (!isOpen || !shortlistContext) {
-    return null;
-  }
+  if (!isOpen || !shortlistContext) return null;
+
+  const {
+    filteredCandidates,
+    candidateIds,
+    shortlistedIds,
+    rejectedIds,
+    selectedSet,
+    sourceRound,
+    targetRound,
+  } = shortlistContext;
+
+  const isFinalRound = !targetRound;
 
   const allVisibleSelected =
-    shortlistContext.filteredCandidates.length > 0
-      && shortlistContext.filteredCandidates.every(({ application }) => shortlistContext.selectedSet.has(application.applicationId));
+    filteredCandidates.length > 0 &&
+    filteredCandidates.every(({ application }) => selectedSet.has(application.applicationId));
+
+  const total = candidateIds.length;
+  const shortlistedCount = shortlistedIds.length;
+  const progressPct = total > 0 ? Math.round((shortlistedCount / total) * 100) : 0;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal shortlist-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header shortlist-header">
-          <div>
-            <span className="shortlist-kicker">Round Finalization Workspace</span>
-            <h2>
-              {shortlistContext.sourceRound.roundName}
-              <ArrowRight size={16} />
-              {shortlistContext.targetRound?.roundName || 'Next Round'}
-            </h2>
-            <p>
-              Choose candidates to advance. Everyone not shortlisted here will be rejected for this source round.
+      <div className="modal sw-modal" onClick={(e) => e.stopPropagation()}>
+
+        {/* ── Header ── */}
+        <div className="sw-header">
+          <div className="sw-header-left">
+            <span className="sw-kicker">
+              {isFinalRound ? 'Final Selection Workspace' : 'Round Finalization Workspace'}
+            </span>
+            <div className="sw-round-path">
+              <span className="sw-round-badge sw-round-badge--source">{sourceRound.roundName}</span>
+              <ChevronRight size={13} className="sw-round-arrow" />
+              {isFinalRound ? (
+                <span className="sw-round-badge sw-round-badge--final">
+                  <Star size={11} /> Final Selection
+                </span>
+              ) : (
+                <span className="sw-round-badge sw-round-badge--target">
+                  {targetRound.roundName}
+                </span>
+              )}
+            </div>
+            <p className="sw-subtitle">
+              {isFinalRound
+                ? 'Select candidates to place. Unselected candidates will be rejected. The drive will be marked as completed.'
+                : 'Select candidates to advance. Unselected candidates will be rejected from this round.'}
             </p>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={onSubmit}>
-          <div className="modal-body shortlist-body">
-            <div className="shortlist-toolbar">
-              <label className="shortlist-search">
-                <Search size={15} />
-                <input
-                  value={shortlistSearch}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Search by name, roll number or department"
+        <form onSubmit={onSubmit} className="sw-form">
+          <div className="sw-body">
+
+            {/* ── Left Panel: Candidate List ── */}
+            <div className="sw-panel-list">
+              <div className="sw-toolbar">
+                <label className="sw-search">
+                  <Search size={14} />
+                  <input
+                    value={shortlistSearch}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    placeholder="Search name, roll no. or department…"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={onToggleSelectAllVisible}
+                >
+                  {allVisibleSelected ? 'Clear visible' : 'Select visible'}
+                </button>
+              </div>
+
+              <div className="sw-list" role="list">
+                {filteredCandidates.length ? (
+                  filteredCandidates.map(({ application, roundEntry }) => {
+                    const applicationId = application?.applicationId;
+                    const isSelected = selectedSet.has(applicationId);
+                    return (
+                      <label
+                        key={applicationId}
+                        className={`sw-item${isSelected ? ' sw-item--selected' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sw-item-checkbox"
+                          checked={isSelected}
+                          onChange={() => onToggleShortlistCandidate(applicationId)}
+                        />
+                        <div className="sw-item-avatar" aria-hidden="true">
+                          {getInitials(application?.studentName)}
+                        </div>
+                        <div className="sw-item-info">
+                          <span className="sw-item-name">
+                            {application?.studentName || 'Student'}
+                          </span>
+                          <span className="sw-item-meta">
+                            {application?.studentRollNo || '—'}&nbsp;&middot;&nbsp;{application?.department || '—'}
+                          </span>
+                        </div>
+                        <div className="sw-item-right">
+                          <ReadinessScore value={application?.readinessScoreAtApplication} />
+                          <span className="sw-item-status">
+                            {formatStageLabel(roundEntry?.status)}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })
+                ) : (
+                  <div className="sw-empty">
+                    <Search size={28} />
+                    <span>No candidates match this search</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* ── Right Panel: Summary + Notes ── */}
+            <aside className="sw-panel-side">
+              <div className="sw-stats-card">
+                <h3 className="sw-stats-title">Selection Summary</h3>
+
+                <div className="sw-progress-wrap">
+                  <div className="sw-progress-bar">
+                    <div className="sw-progress-fill" style={{ width: `${progressPct}%` }} />
+                  </div>
+                  <span className="sw-progress-label">{progressPct}% of pool advancing</span>
+                </div>
+
+                <div className="sw-stat-list">
+                  <div className="sw-stat">
+                    <div className="sw-stat-icon">
+                      <Users size={14} />
+                    </div>
+                    <div className="sw-stat-body">
+                      <span className="sw-stat-val">{total}</span>
+                      <span className="sw-stat-lbl">Total Pool</span>
+                    </div>
+                  </div>
+                  <div className="sw-stat sw-stat--success">
+                    <div className="sw-stat-icon">
+                      <CheckCircle2 size={14} />
+                    </div>
+                    <div className="sw-stat-body">
+                      <span className="sw-stat-val">{shortlistedCount}</span>
+                      <span className="sw-stat-lbl">{isFinalRound ? 'Selected' : 'Advancing'}</span>
+                    </div>
+                  </div>
+                  <div className="sw-stat sw-stat--danger">
+                    <div className="sw-stat-icon">
+                      <XCircle size={14} />
+                    </div>
+                    <div className="sw-stat-body">
+                      <span className="sw-stat-val">{rejectedIds.length}</span>
+                      <span className="sw-stat-lbl">Rejected</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="sw-notes-group">
+                <span className="form-label">Decision Notes</span>
+                <span className="sw-notes-hint">Optional — visible to your team</span>
+                <textarea
+                  className="form-input sw-notes-input"
+                  rows="6"
+                  value={shortlistNotes}
+                  onChange={(e) => onNotesChange(e.target.value)}
+                  placeholder="Rationale, criteria used, or any notes for this round decision…"
                 />
-              </label>
-              <button type="button" className="btn btn-outline btn-sm" onClick={onToggleSelectAllVisible}>
-                {allVisibleSelected ? 'Clear Visible' : 'Select Visible'}
-              </button>
-            </div>
-
-            <div className="shortlist-stats">
-              <span className="shortlist-chip">Pool: {shortlistContext.candidateIds.length}</span>
-              <span className="shortlist-chip success">Shortlisted: {shortlistContext.shortlistedIds.length}</span>
-              <span className="shortlist-chip danger">Auto Rejected: {shortlistContext.rejectedIds.length}</span>
-            </div>
-
-            <div className="shortlist-list" role="list">
-              {shortlistContext.filteredCandidates.length ? (
-                shortlistContext.filteredCandidates.map(({ application, roundEntry }) => {
-                  const applicationId = application?.applicationId;
-                  const isSelected = shortlistContext.selectedSet.has(applicationId);
-                  return (
-                    <label key={applicationId} className={`shortlist-item ${isSelected ? 'selected' : ''}`}>
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => onToggleShortlistCandidate(applicationId)}
-                      />
-                      <div className="shortlist-item-main">
-                        <strong>{application?.studentName || 'Student'}</strong>
-                        <span>
-                          {application?.studentRollNo || 'N/A'} • {application?.department || 'N/A'}
-                        </span>
-                      </div>
-                      <div className="shortlist-item-meta">
-                        <span>Readiness {formatReadiness(application?.readinessScoreAtApplication)}</span>
-                        <span className="shortlist-item-status">{formatStageLabel(roundEntry?.status)}</span>
-                      </div>
-                    </label>
-                  );
-                })
-              ) : (
-                <div className="shortlist-empty">No candidates match this search.</div>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Decision Notes (Optional)</label>
-              <textarea
-                className="form-input"
-                rows="3"
-                value={shortlistNotes}
-                onChange={(e) => onNotesChange(e.target.value)}
-                placeholder="Shared notes for this shortlist decision"
-              />
-            </div>
+              </div>
+            </aside>
           </div>
 
-          <div className="modal-footer shortlist-footer">
-            <div className="shortlist-summary">
-              <span>{shortlistContext.shortlistedIds.length} moving to next round</span>
-              <span>{shortlistContext.rejectedIds.length} rejected in source round</span>
-            </div>
-            <div className="shortlist-footer-actions">
+          {/* ── Footer ── */}
+          <div className="sw-footer">
+            <p className="sw-footer-note">
+              {isFinalRound ? (
+                <>
+                  <strong>{shortlistedCount}</strong> will be placed&ensp;&middot;&ensp;
+                  <strong>{rejectedIds.length}</strong> will be rejected&ensp;&middot;&ensp;drive will be completed
+                </>
+              ) : (
+                <>
+                  <strong>{shortlistedCount}</strong> advancing to{' '}
+                  <em>{targetRound.roundName}</em>
+                  &ensp;&middot;&ensp;
+                  <strong>{rejectedIds.length}</strong> will be rejected
+                </>
+              )}
+            </p>
+            <div className="sw-footer-actions">
               <button type="button" className="btn btn-outline" onClick={onClose}>
                 Cancel
               </button>
               <button
                 type="submit"
                 className="btn btn-primary"
-                disabled={savingShortlist || shortlistContext.shortlistedIds.length === 0}
+                disabled={savingShortlist || shortlistedCount === 0}
               >
-                {savingShortlist ? 'Finalizing...' : 'Finalize Shortlist'}
+                {savingShortlist
+                  ? 'Finalizing…'
+                  : isFinalRound
+                    ? 'Confirm Selection & Complete Drive'
+                    : 'Finalize Shortlist'}
+                {!savingShortlist && <ArrowRight size={15} />}
               </button>
             </div>
           </div>

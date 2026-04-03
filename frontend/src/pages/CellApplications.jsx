@@ -159,22 +159,31 @@ export default function CellApplications() {
         // Use drives state directly (assumed loaded via drivesLoaded check in effect)
         const results = await Promise.all(
           drives.map(async (d) => {
-            const response = await getApplicationsByDrive(
-              d.driveId,
-              status === 'ALL' ? undefined : status.toLowerCase(),
-              0,
-              10
-            );
-            const payload = extractPayload(response);
+            const [appsResponse, progressResponse] = await Promise.all([
+              getApplicationsByDrive(
+                d.driveId,
+                status === 'ALL' ? undefined : status.toLowerCase(),
+                0,
+                10
+              ),
+              getDriveApplicationRoundProgress(d.driveId),
+            ]);
+            const payload = extractPayload(appsResponse);
+            const progressPayload = extractPayload(progressResponse);
             return {
               driveId: d.driveId,
               driveName: `${d.companyName} - ${d.title || d.jobRole}`,
               applications: payload.content || [],
-              totalElements: extractTotalElements(payload)
+              totalElements: extractTotalElements(payload),
+              roundProgress: Array.isArray(progressPayload) ? progressPayload : [],
             };
           })
         );
-        setAppsData({ grouped: true, drives: results });
+        setAppsData({
+          grouped: true,
+          drives: results.map(({ roundProgress, ...driveData }) => driveData),
+        });
+        setDriveRoundProgress(results.flatMap((driveData) => driveData.roundProgress));
       } else {
         const [appsResponse, progressResponse] = await Promise.all([
           getApplicationsByDrive(
@@ -186,7 +195,8 @@ export default function CellApplications() {
           getDriveApplicationRoundProgress(driveId),
         ]);
         setAppsData(extractPayload(appsResponse));
-        setDriveRoundProgress(progressResponse.data || []);
+        const progressPayload = extractPayload(progressResponse);
+        setDriveRoundProgress(Array.isArray(progressPayload) ? progressPayload : []);
       }
     } catch (err) {
       console.error(err);

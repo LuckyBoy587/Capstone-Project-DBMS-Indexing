@@ -19,6 +19,8 @@ import org.example.internshiptrainingplacement.entity.Application;
 import org.example.internshiptrainingplacement.entity.ApplicationRoundProgress;
 import org.example.internshiptrainingplacement.entity.ApplicationStatus;
 import org.example.internshiptrainingplacement.entity.DriveRound;
+import org.example.internshiptrainingplacement.entity.DriveStatus;
+import org.example.internshiptrainingplacement.entity.PlacementDrive;
 import org.example.internshiptrainingplacement.entity.RoundProgressStatus;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ConflictException;
@@ -26,6 +28,7 @@ import org.example.internshiptrainingplacement.exception.ResourceNotFoundExcepti
 import org.example.internshiptrainingplacement.repository.ApplicationRoundProgressRepository;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
+import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,15 +40,18 @@ public class ApplicationRoundProgressService {
     private final DriveRoundRepository driveRoundRepository;
     private final ApplicationRoundProgressRepository progressRepository;
     private final AuthenticatedStudentService authenticatedStudentService;
+    private final PlacementDriveRepository driveRepository;
 
     public ApplicationRoundProgressService(ApplicationRepository applicationRepository,
                                            DriveRoundRepository driveRoundRepository,
                                            ApplicationRoundProgressRepository progressRepository,
-                                           AuthenticatedStudentService authenticatedStudentService) {
+                                           AuthenticatedStudentService authenticatedStudentService,
+                                           PlacementDriveRepository driveRepository) {
         this.applicationRepository = applicationRepository;
         this.driveRoundRepository = driveRoundRepository;
         this.progressRepository = progressRepository;
         this.authenticatedStudentService = authenticatedStudentService;
+        this.driveRepository = driveRepository;
     }
 
     @Transactional(readOnly = true)
@@ -209,7 +215,7 @@ public class ApplicationRoundProgressService {
             progressRepository.save(progress);
 
             if (isFinalRound) {
-                app.setStatus(ApplicationStatus.SELECTED.getValue());
+                app.setStatus(ApplicationStatus.PLACED.getValue());
                 app.setCurrentRound(currentRound);
             } else {
                 DriveRound nextRound = nextRoundOpt.get();
@@ -248,6 +254,13 @@ public class ApplicationRoundProgressService {
             app.setUpdatedAt(now);
             applicationRepository.save(app);
             finalRejectedIds.add(appId);
+        }
+
+        if (isFinalRound) {
+            PlacementDrive drive = currentRound.getDrive();
+            drive.setStatus(DriveStatus.COMPLETED);
+            drive.setUpdatedAt(now);
+            driveRepository.save(drive);
         }
 
         return new BulkShortlistResponse(

@@ -817,7 +817,7 @@ function StatCard({ icon: Icon, label, value, tone }) {
   return (
     <div className="stat-card">
       <div className={`stat-icon ${tone}`}>
-        <Icon size={22} />
+        <Icon size={18} />
       </div>
       <div className="stat-content">
         <div className="stat-label">{label}</div>

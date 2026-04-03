@@ -4,6 +4,26 @@
   gap: var(--space-6);
 }
 
+.placement-page .stat-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+}
+
+.placement-page .stat-card {
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+}
+
+.placement-page .stat-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.placement-page .stat-value {
+  font-size: var(--font-size-lg);
+  margin-top: 2px;
+}
+
 .placement-header {
   display: flex;
   justify-content: space-between;
