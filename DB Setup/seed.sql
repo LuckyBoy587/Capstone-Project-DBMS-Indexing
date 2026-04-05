@@ -5,6 +5,8 @@ SET NAMES utf8mb4;
 
 -- Make the seed script re-runnable.
 SET FOREIGN_KEY_CHECKS = 0;
+
+TRUNCATE TABLE application_round_progress;
 TRUNCATE TABLE DRIVE_ROUND;
 TRUNCATE TABLE PLACEMENT_DRIVE;
 TRUNCATE TABLE PLACEMENT_CELL_USER;
@@ -63,9 +65,9 @@ INSERT INTO PLACEMENT_DRIVE (
   job_type, stipend_range, min_cgpa, min_readiness_score, graduation_year,
   allowed_departments_csv, required_skills_csv, application_deadline, status, is_published, mentor_approval_required, created_at
 ) VALUES
-  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'IT, CSE', 'Java, Spring Boot, SQL', '2026-03-31 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-01 10:00:00'),
-  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'CSE, IT', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-02 10:15:00'),
-  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'IT, ECE', 'System Design, Docker, Linux', '2026-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
+  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'IT, CSE', 'Java, Spring Boot, SQL', '2027-03-31 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-01 10:00:00'),
+  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'CSE, IT', 'React, JavaScript, CSS', '2027-03-28 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-02 10:15:00'),
+  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'IT, ECE', 'System Design, Docker, Linux', '2027-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
 
 INSERT INTO DRIVE_ROUND (
   round_id, drive_id, round_name, round_type, round_order, scheduled_at, venue_or_link
@@ -167,7 +169,7 @@ INSERT INTO APPLICATION (
   (1, 1, 1, 1, 'SHORTLISTED', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
   (2, 1, 2, 2, 'INTERVIEWED', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
   (3, 2, 3, 3, 'pending_mentor_approval', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Awaiting mentor review.'),
-  (4, 3, 3, 3, 'SELECTED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
+  (4, 3, 3, 3, 'PLACED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
 
 INSERT INTO FACULTY_MENTOR (
   mentor_id, full_name, department, email, password_hash, is_active, created_at

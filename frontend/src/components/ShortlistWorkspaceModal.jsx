@@ -75,7 +75,7 @@ export default function ShortlistWorkspaceModal({
               <ChevronRight size={13} className="sw-round-arrow" />
               {isFinalRound ? (
                 <span className="sw-round-badge sw-round-badge--final">
-                  <Star size={11} /> Final Selection
+                  <Star size={11} /> Final Placement
                 </span>
               ) : (
                 <span className="sw-round-badge sw-round-badge--target">
@@ -190,7 +190,7 @@ export default function ShortlistWorkspaceModal({
                     </div>
                     <div className="sw-stat-body">
                       <span className="sw-stat-val">{shortlistedCount}</span>
-                      <span className="sw-stat-lbl">{isFinalRound ? 'Selected' : 'Advancing'}</span>
+                      <span className="sw-stat-lbl">{isFinalRound ? 'Placed' : 'Advancing'}</span>
                     </div>
                   </div>
                   <div className="sw-stat sw-stat--danger">

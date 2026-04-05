@@ -98,7 +98,7 @@ src/main/java/org/example/internshiptrainingplacement/
 │   ├── ReadinessScore.java           # Computed readiness scores
 │   ├── Company.java                  # Internship companies
 │   ├── Application.java              # Student applications
-│   └── ApplicationStatus.java        # Enum: APPLIED, SHORTLISTED, INTERVIEWED, SELECTED, REJECTED
+│   └── ApplicationStatus.java        # Enum: APPLIED, SHORTLISTED, INTERVIEWED, PLACED, REJECTED
 ├── dto/                  # Data Transfer Objects (API request/response)
 │   ├── Auth*             # Login request/response
 │   ├── auth/GithubUserInfo.java      # GitHub profile DTO
@@ -959,7 +959,7 @@ src/main/java/org/example/internshiptrainingplacement/
 
 | Field | Type | Required | Constraints |
 |-------|------|----------|-------------|
-| status | string | Yes | One of: applied, shortlisted, interviewed, selected, rejected |
+| status | string | Yes | One of: applied, shortlisted, interviewed, placed, rejected |
 | notes | string | No | Max 2000 chars |
 
 **Response** (200 OK):
@@ -1002,7 +1002,7 @@ src/main/java/org/example/internshiptrainingplacement/
 {
   "totalDrives": 15,
   "totalApplications": 450,
-  "totalSelected": 85,
+  "totalPlaced": 85,
   "recentDrives": [...]
 }
 ```
@@ -1211,7 +1211,7 @@ src/main/java/org/example/internshiptrainingplacement/
 | `updated_at` | DATETIME | DEFAULT NOW() | Last status update |
 | `notes` | TEXT | - | Recruiter notes |
 
-**Status Values**: `applied`, `shortlisted`, `interviewed`, `selected`, `rejected`
+**Status Values**: `applied`, `shortlisted`, `interviewed`, `placed`, `rejected`
 
 ---
 
@@ -1492,7 +1492,7 @@ spring.application.name=skill-progress-platform
 #### 5. **Internship Applications**
 
 - Students can apply for internship positions
-- Application status tracking (applied → shortlisted → interviewed → selected/rejected)
+- Application status tracking (applied → shortlisted → interviewed → placed/rejected)
 - Snapshot of readiness score at time of application
 - Recruiter notes on applications
 

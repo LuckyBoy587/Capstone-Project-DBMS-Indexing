@@ -25,7 +25,7 @@ const STATUS_CONFIG = {
   applied:      { label: 'Applied',      badge: 'badge-info',    icon: Send },
   shortlisted:  { label: 'Shortlisted',  badge: 'badge-warning', icon: AlertCircle },
   interviewed:  { label: 'Interviewed',  badge: 'badge-primary', icon: Eye },
-  selected:     { label: 'Selected',     badge: 'badge-success', icon: CheckCircle2 },
+  placed:       { label: 'Placed',       badge: 'badge-success', icon: CheckCircle2 },
   rejected:     { label: 'Rejected',     badge: 'badge-danger',  icon: XCircle },
 };
 

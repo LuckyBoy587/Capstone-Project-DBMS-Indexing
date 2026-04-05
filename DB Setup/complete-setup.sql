@@ -1,6 +1,5 @@
 -- MySQL 8.x Complete Database Setup
--- Combines schema and seed data for Internship Training & Placement Platform
--- Includes all migrations up to 2026-03-25
+-- Combines schema and all migrations up to 2026-04-05
 -- This file can be used to create and initialize the entire database in one go
 
 DROP DATABASE IF EXISTS ITP_DB;
@@ -9,7 +8,7 @@ USE ITP_DB;
 SET NAMES utf8mb4;
 
 -- ============================================================
--- SCHEMA DEFINITIONS
+-- TABLE DEFINITIONS (Schema + Migrations)
 -- ============================================================
 
 CREATE TABLE STUDENT (
@@ -143,10 +142,10 @@ CREATE TABLE ASSESSMENT_SCHEME (
   scheme_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   scheme_name VARCHAR(80) NOT NULL,
   subject_type VARCHAR(30) NOT NULL,
-  cia1_max DECIMAL(5,2) NOT NULL DEFAULT 0,
-  cia2_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  cia1_max DECIMAL(5,2) NOT NULL DEFAULT 50.00,
+  cia2_max DECIMAL(5,2) NOT NULL DEFAULT 50.00,
   practical_max DECIMAL(5,2) NOT NULL DEFAULT 0,
-  final_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  final_max DECIMAL(5,2) NOT NULL DEFAULT 100.00,
   cia1_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
   cia2_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
   practical_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
@@ -276,6 +275,7 @@ CREATE TABLE PLACEMENT_DRIVE (
   title VARCHAR(150) NOT NULL,
   job_role VARCHAR(100) NULL,
   description TEXT NULL,
+  company_expectations TEXT NULL,
   location VARCHAR(100) NULL,
   job_type ENUM('INTERNSHIP', 'FULL_TIME', 'BOTH') DEFAULT 'INTERNSHIP',
   stipend_range VARCHAR(50) NULL,
@@ -310,7 +310,8 @@ CREATE TABLE DRIVE_ROUND (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_round_drive FOREIGN KEY (drive_id) REFERENCES PLACEMENT_DRIVE(drive_id) ON DELETE CASCADE,
-  INDEX idx_round_drive (drive_id)
+  INDEX idx_round_drive (drive_id),
+  INDEX idx_round_drive_order (drive_id, round_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE APPLICATION (
@@ -323,6 +324,7 @@ CREATE TABLE APPLICATION (
   applied_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   notes TEXT NULL,
+  current_round_id INT UNSIGNED NULL,
   CONSTRAINT uq_application_student_drive UNIQUE (student_id, drive_id),
   CONSTRAINT fk_application_student
     FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
@@ -330,15 +332,18 @@ CREATE TABLE APPLICATION (
     FOREIGN KEY (company_id) REFERENCES COMPANY(company_id) ON DELETE CASCADE,
   CONSTRAINT fk_application_drive
     FOREIGN KEY (drive_id) REFERENCES PLACEMENT_DRIVE(drive_id) ON DELETE SET NULL,
+  CONSTRAINT fk_application_current_round
+    FOREIGN KEY (current_round_id) REFERENCES DRIVE_ROUND(round_id) ON DELETE SET NULL,
   INDEX idx_application_drive_status (drive_id, status),
-  INDEX idx_application_drive (drive_id)
+  INDEX idx_application_drive (drive_id),
+  INDEX idx_application_student (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE APPLICATION_ROUND_PROGRESS (
   progress_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   application_id INT UNSIGNED NOT NULL,
   round_id INT UNSIGNED NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'in_review',
+  status VARCHAR(30) NOT NULL DEFAULT 'in_review',
   notes TEXT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -354,7 +359,7 @@ CREATE TABLE APPLICATION_ROUND_PROGRESS (
 CREATE TABLE FACULTY_MENTOR (
   mentor_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
-  department VARCHAR(60) NULL,
+  department VARCHAR(60) NOT NULL DEFAULT 'GEN',
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
@@ -379,29 +384,78 @@ CREATE TABLE APPLICATION_MENTOR_APPROVAL (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- DATA NORMALIZATION & CLEANUP
+-- ============================================================
+
+-- Normalize student departments to short codes
+UPDATE STUDENT
+SET department = CASE UPPER(TRIM(COALESCE(department, '')))
+  WHEN 'INFORMATION TECHNOLOGY' THEN 'IT'
+  WHEN 'INFORMATION TECH' THEN 'IT'
+  WHEN 'COMPUTER SCIENCE' THEN 'CSE'
+  WHEN 'COMPUTER SCIENCE ENGINEERING' THEN 'CSE'
+  WHEN 'COMPUTER SCIENCE AND ENGINEERING' THEN 'CSE'
+  WHEN 'ELECTRONICS AND COMMUNICATION' THEN 'ECE'
+  WHEN 'ELECTRONICS AND COMMUNICATION ENGINEERING' THEN 'ECE'
+  ELSE UPPER(TRIM(department))
+END
+WHERE department IS NOT NULL AND TRIM(department) <> '';
+
+-- Normalize mentor departments to short codes
+UPDATE FACULTY_MENTOR
+SET department = CASE UPPER(TRIM(COALESCE(department, '')))
+  WHEN 'INFORMATION TECHNOLOGY' THEN 'IT'
+  WHEN 'INFORMATION TECH' THEN 'IT'
+  WHEN 'COMPUTER SCIENCE' THEN 'CSE'
+  WHEN 'COMPUTER SCIENCE ENGINEERING' THEN 'CSE'
+  WHEN 'COMPUTER SCIENCE AND ENGINEERING' THEN 'CSE'
+  WHEN 'ELECTRONICS AND COMMUNICATION' THEN 'ECE'
+  WHEN 'ELECTRONICS AND COMMUNICATION ENGINEERING' THEN 'ECE'
+  ELSE UPPER(TRIM(department))
+END
+WHERE department IS NOT NULL AND TRIM(department) <> '';
+
+-- Normalize placement-drive allowed department CSV values to short codes
+UPDATE PLACEMENT_DRIVE
+SET allowed_departments_csv = UPPER(
+  TRIM(
+    REPLACE(
+      REPLACE(
+        REPLACE(
+          REPLACE(
+            REPLACE(
+              REPLACE(COALESCE(allowed_departments_csv, ''), 'Computer Science and Engineering', 'CSE'),
+              'Computer Science Engineering', 'CSE'),
+            'Computer Science', 'CSE'),
+          'Information Technology', 'IT'),
+        'Electronics and Communication Engineering', 'ECE'),
+      'Electronics and Communication', 'ECE')
+  )
+)
+WHERE allowed_departments_csv IS NOT NULL AND TRIM(allowed_departments_csv) <> '';
+
+-- ============================================================
 -- SEED DATA
 -- ============================================================
 
--- Make the seed script re-runnable by truncating all tables
 SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE DRIVE_ROUND;
 TRUNCATE TABLE APPLICATION_ROUND_PROGRESS;
+TRUNCATE TABLE DRIVE_ROUND;
+TRUNCATE TABLE PLACEMENT_DRIVE;
+TRUNCATE TABLE PLACEMENT_CELL_USER;
+TRUNCATE TABLE FACULTY_MENTOR;
+TRUNCATE TABLE APPLICATION;
 TRUNCATE TABLE APPLICATION_MENTOR_APPROVAL;
 TRUNCATE TABLE ACADEMIC_MARK_AUDIT_LOG;
 TRUNCATE TABLE ACADEMIC_MARK_ENTRY;
 TRUNCATE TABLE ACADEMIC_SUBJECT_RECORD;
 TRUNCATE TABLE ACADEMIC_SEMESTER_RECORD;
 TRUNCATE TABLE ASSESSMENT_SCHEME;
-TRUNCATE TABLE PLACEMENT_DRIVE;
-TRUNCATE TABLE PLACEMENT_CELL_USER;
-TRUNCATE TABLE FACULTY_MENTOR;
-TRUNCATE TABLE APPLICATION;
 TRUNCATE TABLE READINESS_SCORE;
 TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
 TRUNCATE TABLE LEETCODE_ACCOUNT;
 TRUNCATE TABLE COMPANY;
-TRUNCATE TABLE STUDENT_RESUME;
 TRUNCATE TABLE STUDENT_COLLEGE_EMAIL_AUTH;
 TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
@@ -440,20 +494,13 @@ INSERT INTO PLACEMENT_CELL_USER (
   (1, 'Placement Cell Admin', 'placement@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:10:00');
 
 INSERT INTO PLACEMENT_DRIVE (
-  drive_id, company_id, created_by_user_id, title, job_role, description, location,
+  drive_id, company_id, created_by_user_id, title, job_role, description, company_expectations, location,
   job_type, stipend_range, min_cgpa, min_readiness_score, graduation_year,
   allowed_departments_csv, required_skills_csv, application_deadline, status, is_published, mentor_approval_required, created_at
 ) VALUES
-  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'IT, CSE', 'Java, Spring Boot, SQL', '2026-03-31 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-01 10:00:00'),
-  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'CSE, IT', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-02 10:15:00'),
-  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'IT, ECE', 'System Design, Docker, Linux', '2026-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
-
-INSERT INTO DRIVE_ROUND (
-  round_id, drive_id, round_name, round_type, round_order, scheduled_at, venue_or_link
-) VALUES
-  (1, 1, 'Aptitude Test', 'APTITUDE', 1, '2026-04-05 10:00:00', 'Online Portal'),
-  (2, 1, 'Technical Interview 1', 'TECHNICAL_INTERVIEW', 2, '2026-04-10 11:00:00', 'Google Meet'),
-  (3, 2, 'Coding Challenge', 'CODING', 1, '2026-04-02 14:00:00', 'HackerRank Link');
+  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Strong fundamentals in OOP and design patterns', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'IT, CSE', 'Java, Spring Boot, SQL', '2027-03-31 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-01 10:00:00'),
+  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Experience with modern CSS frameworks preferred', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'CSE, IT', 'React, JavaScript, CSS', '2027-03-28 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-02 10:15:00'),
+  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Understanding of microservices architecture required', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'IT, ECE', 'System Design, Docker, Linux', '2027-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
 
 INSERT INTO LEETCODE_ACCOUNT (
   account_id, student_id, leetcode_username, is_verified,
@@ -548,7 +595,7 @@ INSERT INTO APPLICATION (
   (1, 1, 1, 1, 'SHORTLISTED', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
   (2, 1, 2, 2, 'INTERVIEWED', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
   (3, 2, 3, 3, 'pending_mentor_approval', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Awaiting mentor review.'),
-  (4, 3, 3, 3, 'SELECTED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
+  (4, 3, 3, 3, 'PLACED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
 
 INSERT INTO FACULTY_MENTOR (
   mentor_id, full_name, department, email, password_hash, is_active, created_at

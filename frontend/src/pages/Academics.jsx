@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
-  Calculator,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   Pencil,
   RefreshCw,
   Search,
+  TrendingUp,
+  Award,
+  GraduationCap,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -76,9 +78,16 @@ function StudentAcademics() {
   const [overview, setOverview] = useState(null);
   const [selectedKey, setSelectedKey] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [msg, setMsg] = useState(null);
 
   const semesters = overview?.semesters || [];
+  const overallScore = Number(overview?.overallAcademicScore || 0);
+  const bestScore = semesters.length
+    ? Math.max(...semesters.map((s) => Number(s.academicScore || 0)))
+    : 0;
+  // clamp ring fill to 0–100 assuming score is already out of 100
+  const ringPct = Math.min(100, Math.max(0, overallScore));
 
   useEffect(() => {
     fetchOverview();
@@ -104,12 +113,15 @@ function StudentAcademics() {
 
   async function fetchSemester(semesterNo, academicYear) {
     setSelectedKey(`${semesterNo}-${academicYear}`);
+    setDetailLoading(true);
     try {
       const { data } = await getMyAcademicSemester(semesterNo, academicYear);
       setDetail(data);
     } catch (err) {
       setDetail(null);
       setMsg({ type: 'danger', text: err.response?.data?.message || 'Failed to load semester details.' });
+    } finally {
+      setDetailLoading(false);
     }
   }
 
@@ -123,132 +135,220 @@ function StudentAcademics() {
   }
 
   return (
-    <div className="academics-page">
-      <div className="page-header academics-header">
-        <div>
-          <h1>Academic Records</h1>
-          <p>View semester marks entered by your mentor after they are published.</p>
+    <div className="sa-page">
+      {/* ── Header ──────────────────────────────────────── */}
+      <div className="sa-topbar">
+        <div className="sa-topbar-text">
+          <h1 className="sa-title">Academic Records</h1>
+          <p className="sa-subtitle">Semester marks published by your mentor</p>
         </div>
-        <button className="btn btn-outline" onClick={fetchOverview}>
-          <RefreshCw size={16} /> Refresh
+        <button className="btn btn-outline sa-refresh-btn" onClick={fetchOverview}>
+          <RefreshCw size={14} /> Refresh
         </button>
       </div>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
-      <div className="stat-grid">
-        <div className="stat-card">
-          <div className="stat-icon teal"><Calculator size={20} /></div>
-          <div className="stat-content">
-            <div className="stat-label">Overall Academic Score</div>
-            <div className="stat-value">{formatScore(overview?.overallAcademicScore)}</div>
+      {/* ── Score Hero ──────────────────────────────────── */}
+      <div className="sa-hero">
+        <div className="sa-hero-score-wrap">
+          <div
+            className="sa-score-ring"
+            style={{ '--ring-pct': `${ringPct}%` }}
+          >
+            <div className="sa-score-ring-inner">
+              <span className="sa-score-ring-value">{formatScore(overallScore)}</span>
+              <span className="sa-score-ring-label">Overall Score</span>
+            </div>
           </div>
         </div>
-        <div className="stat-card">
-          <div className="stat-icon blue"><BookOpen size={20} /></div>
-          <div className="stat-content">
-            <div className="stat-label">Published Semesters</div>
-            <div className="stat-value">{semesters.length}</div>
+
+        <div className="sa-hero-divider" />
+
+        <div className="sa-hero-stats">
+          <div className="sa-hero-stat">
+            <div className="sa-hero-stat-icon sa-icon-blue">
+              <BookOpen size={16} />
+            </div>
+            <div>
+              <div className="sa-hero-stat-value">{semesters.length}</div>
+              <div className="sa-hero-stat-label">Published Semesters</div>
+            </div>
+          </div>
+          {semesters.length > 0 && (
+            <div className="sa-hero-stat">
+              <div className="sa-hero-stat-icon sa-icon-green">
+                <TrendingUp size={16} />
+              </div>
+              <div>
+                <div className="sa-hero-stat-value">{formatScore(bestScore)}</div>
+                <div className="sa-hero-stat-label">Best Semester</div>
+              </div>
+            </div>
+          )}
+          <div className="sa-hero-stat">
+            <div className="sa-hero-stat-icon sa-icon-purple">
+              <Award size={16} />
+            </div>
+            <div>
+              <div className="sa-hero-stat-value">
+                {semesters.filter((s) => String(s.status).toLowerCase() === 'published').length}
+              </div>
+              <div className="sa-hero-stat-label">Completed</div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="academics-grid">
-        <section className="card">
-          <h3>Semester Summary</h3>
+      {/* ── Body: Semester list + Detail ────────────────── */}
+      <div className="sa-body">
+        {/* Left: semester selector */}
+        <aside className="sa-sem-panel">
+          <div className="sa-sem-panel-header">
+            <span>Semesters</span>
+            <span className="sa-sem-panel-count">{semesters.length}</span>
+          </div>
+
           {semesters.length ? (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Semester</th>
-                    <th>Academic Year</th>
-                    <th>Score</th>
-                    <th>Status</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {semesters.map((sem) => {
-                    const key = `${sem.semesterNo}-${sem.academicYear}`;
-                    return (
-                      <tr key={key} className={selectedKey === key ? 'row-selected' : ''}>
-                        <td>{sem.semesterNo}</td>
-                        <td>{sem.academicYear}</td>
-                        <td>{formatScore(sem.academicScore)}</td>
-                        <td><span className={`badge ${statusBadgeClass(sem.status)}`}>{sem.status}</span></td>
-                        <td>
-                          <button
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => fetchSemester(sem.semesterNo, sem.academicYear)}
-                          >
-                            View
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="sa-sem-list">
+              {semesters.map((sem) => {
+                const key = `${sem.semesterNo}-${sem.academicYear}`;
+                const score = Number(sem.academicScore || 0);
+                const pct = Math.min(100, Math.max(0, score));
+                const isActive = selectedKey === key;
+                return (
+                  <button
+                    key={key}
+                    className={`sa-sem-btn${isActive ? ' sa-sem-btn--active' : ''}`}
+                    onClick={() => fetchSemester(sem.semesterNo, sem.academicYear)}
+                  >
+                    <div className="sa-sem-btn-row">
+                      <div className="sa-sem-btn-num">
+                        <GraduationCap size={13} />
+                        Semester {sem.semesterNo}
+                      </div>
+                      <span className={`badge ${statusBadgeClass(sem.status)}`}>
+                        {sem.status}
+                      </span>
+                    </div>
+                    <div className="sa-sem-btn-meta">
+                      <span className="sa-sem-btn-year">{sem.academicYear}</span>
+                      <span className="sa-sem-btn-score">{formatScore(score)}</span>
+                    </div>
+                    <div className="sa-sem-bar">
+                      <div className="sa-sem-bar-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           ) : (
-            <p className="text-muted">No published records available yet. Ask your mentor to publish this semester's marks.</p>
+            <div className="sa-sem-empty">
+              <BookOpen size={28} strokeWidth={1.5} />
+              <p>No published semesters yet. Ask your mentor to publish marks.</p>
+            </div>
           )}
-        </section>
+        </aside>
 
-        <section className="card">
-          <h3>Mentor Entered Semester Detail</h3>
-          {detail ? (
+        {/* Right: detail panel */}
+        <main className="sa-detail-panel">
+          {detailLoading && (
+            <div className="sa-detail-loading">
+              <div className="spinner" />
+              <span>Loading semester details…</span>
+            </div>
+          )}
+
+          {!detailLoading && detail && (
             <>
-              <div className="detail-grid-cols">
-                <DetailRow label="Semester" value={detail.semester?.semesterNo} />
-                <DetailRow label="Academic Year" value={detail.semester?.academicYear} />
-                <DetailRow label="Regulation" value={detail.semester?.regulation || 'N/A'} />
-                <DetailRow label="Scheme" value={detail.semester?.schemeName} />
-                <DetailRow label="Status" value={detail.semester?.status || 'N/A'} />
-                <DetailRow label="Published By" value={detail.semester?.publishedBy || 'N/A'} />
-                <DetailRow label="Published At" value={formatDateTime(detail.semester?.publishedAt)} />
-                <DetailRow label="Academic Score" value={formatScore(detail.semester?.academicScore)} />
-                <DetailRow label="Total Marks" value={formatScore(detail.semester?.totalMarks)} />
+              {/* Meta chips row */}
+              <div className="sa-meta-chips">
+                <div className="sa-meta-chip sa-meta-chip--highlight">
+                  <span className="sa-meta-chip-label">Academic Score</span>
+                  <span className="sa-meta-chip-value">{formatScore(detail.semester?.academicScore)}</span>
+                </div>
+                <div className="sa-meta-chip">
+                  <span className="sa-meta-chip-label">Semester</span>
+                  <span className="sa-meta-chip-value">{detail.semester?.semesterNo}</span>
+                </div>
+                <div className="sa-meta-chip">
+                  <span className="sa-meta-chip-label">Academic Year</span>
+                  <span className="sa-meta-chip-value">{detail.semester?.academicYear}</span>
+                </div>
+                <div className="sa-meta-chip">
+                  <span className="sa-meta-chip-label">Regulation</span>
+                  <span className="sa-meta-chip-value">{detail.semester?.regulation || 'N/A'}</span>
+                </div>
+                <div className="sa-meta-chip">
+                  <span className="sa-meta-chip-label">Scheme</span>
+                  <span className="sa-meta-chip-value">{detail.semester?.schemeName || 'N/A'}</span>
+                </div>
+                <div className="sa-meta-chip">
+                  <span className="sa-meta-chip-label">Total Marks</span>
+                  <span className="sa-meta-chip-value">{formatScore(detail.semester?.totalMarks)}</span>
+                </div>
+                <div className="sa-meta-chip">
+                  <span className="sa-meta-chip-label">Published By</span>
+                  <span className="sa-meta-chip-value">{detail.semester?.publishedBy || 'N/A'}</span>
+                </div>
+                <div className="sa-meta-chip">
+                  <span className="sa-meta-chip-label">Published At</span>
+                  <span className="sa-meta-chip-value">{formatDateTime(detail.semester?.publishedAt)}</span>
+                </div>
               </div>
 
-              <p className="student-mentor-note">
-                Marks below are the latest published details entered by your mentor.
-              </p>
+              {/* Subjects section label */}
+              <div className="sa-section-label">
+                Subject Performance
+                <span className="sa-section-label-count">{(detail.subjects || []).length} subjects</span>
+              </div>
 
-              <div className="table-wrap">
-                <table className="student-marks-table">
+              {/* Subjects table */}
+              <div className="sa-table-wrap">
+                <table className="sa-subjects-table">
                   <thead>
                     <tr>
-                      <th>Code</th>
-                      <th>Name</th>
-                      <th>Type</th>
-                      <th>CIA1</th>
-                      <th>CIA2</th>
+                      <th className="sa-th-subject">Subject</th>
+                      <th>CIA 1</th>
+                      <th>CIA 2</th>
                       <th>Practical</th>
-                      <th>Final</th>
+                      <th>Final Exam</th>
                       <th>Total</th>
-                      <th>Mentor Remarks</th>
+                      <th>Remarks</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(detail.subjects || []).map((sub) => (
                       <tr key={sub.subjectRecordId}>
-                        <td>{sub.subjectCode}</td>
-                        <td>{sub.subjectName}</td>
-                        <td>{sub.subjectType}</td>
-                        <td>{formatMentorMark(sub.cia1, sub.absentCia1, sub.cia1Max)}</td>
-                        <td>{formatMentorMark(sub.cia2, sub.absentCia2, sub.cia2Max)}</td>
-                        <td>{formatMentorMark(sub.practicalExam, sub.absentPractical, sub.practicalMax)}</td>
-                        <td>{formatMentorMark(sub.finalExam, sub.absentFinal, sub.finalMax)}</td>
-                        <td>{formatScore(sub.subjectTotal)}</td>
-                        <td className="student-mentor-remarks">{sub.remarks || '-'}</td>
+                        <td className="sa-td-subject">
+                          <span className="sa-sub-code">{sub.subjectCode}</span>
+                          <span className="sa-sub-name">{sub.subjectName}</span>
+                          <span className={`sa-sub-type sa-sub-type--${String(sub.subjectType || '').toLowerCase()}`}>
+                            {sub.subjectType}
+                          </span>
+                        </td>
+                        <td className="sa-td-mark">
+                          <MarkCell value={formatMentorMark(sub.cia1, sub.absentCia1, sub.cia1Max)} />
+                        </td>
+                        <td className="sa-td-mark">
+                          <MarkCell value={formatMentorMark(sub.cia2, sub.absentCia2, sub.cia2Max)} />
+                        </td>
+                        <td className="sa-td-mark">
+                          <MarkCell value={formatMentorMark(sub.practicalExam, sub.absentPractical, sub.practicalMax)} />
+                        </td>
+                        <td className="sa-td-mark">
+                          <MarkCell value={formatMentorMark(sub.finalExam, sub.absentFinal, sub.finalMax)} />
+                        </td>
+                        <td className="sa-td-total">
+                          {formatScore(sub.subjectTotal)}
+                        </td>
+                        <td className="sa-td-remarks">{sub.remarks || '—'}</td>
                       </tr>
                     ))}
                     {!(detail.subjects || []).length && (
                       <tr>
-                        <td colSpan={10} className="text-muted" style={{ textAlign: 'center' }}>
-                          No subject details are available for this semester.
+                        <td colSpan={7} className="sa-table-empty">
+                          No subject details available for this semester.
                         </td>
                       </tr>
                     )}
@@ -256,12 +356,32 @@ function StudentAcademics() {
                 </table>
               </div>
             </>
-          ) : (
-            <p className="text-muted">Select a semester to view detailed subject marks.</p>
           )}
-        </section>
+
+          {!detailLoading && !detail && (
+            <div className="sa-detail-placeholder">
+              <div className="sa-detail-placeholder-icon">
+                <BookOpen size={36} strokeWidth={1.5} />
+              </div>
+              <p className="sa-detail-placeholder-title">No semester selected</p>
+              <p className="sa-detail-placeholder-sub">
+                Pick a semester from the left panel to view detailed subject marks.
+              </p>
+            </div>
+          )}
+        </main>
       </div>
     </div>
+  );
+}
+
+function MarkCell({ value }) {
+  const isAbsent = value === 'AB';
+  const isEmpty = value === '-';
+  return (
+    <span className={`sa-mark${isAbsent ? ' sa-mark--absent' : ''}${isEmpty ? ' sa-mark--empty' : ''}`}>
+      {value}
+    </span>
   );
 }
 

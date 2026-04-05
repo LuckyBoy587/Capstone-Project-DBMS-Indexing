@@ -238,7 +238,7 @@
         { "name": "student_id",               "type": "INT UNSIGNED",                "constraint": "NOT NULL REFERENCES STUDENT(student_id) ON DELETE CASCADE" },
         { "name": "company_id",               "type": "INT UNSIGNED",                "constraint": "NOT NULL REFERENCES COMPANY(company_id) ON DELETE CASCADE" },
         { "name": "opportunity_id",           "type": "INT UNSIGNED",                "constraint": "NULL REFERENCES OPPORTUNITY(opportunity_id) ON DELETE SET NULL" },
-        { "name": "status",                   "type": "VARCHAR(20)",                 "constraint": "DEFAULT 'applied'", "note": "FSM: applied → shortlisted → interviewed → selected | rejected" },
+        { "name": "status",                   "type": "VARCHAR(20)",                 "constraint": "DEFAULT 'applied'", "note": "FSM: applied → shortlisted → interviewed → placed | rejected" },
         { "name": "readiness_score_at_apply", "type": "DECIMAL(5,2)",                "constraint": "NULL", "note": "Immutable snapshot of student's score at time of application" },
         { "name": "applied_at",               "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP" },
         { "name": "updated_at",               "type": "DATETIME",                    "constraint": "DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" },

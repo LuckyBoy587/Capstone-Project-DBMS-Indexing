@@ -167,10 +167,10 @@ export default function StudentPlacement() {
       {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
       <div className="stat-grid">
-        <StatCard icon={Briefcase} label="Active Drives" value={drives.length} tone="blue" />
+        <StatCard icon={Briefcase} label="Eligible Drives" value={drives.filter(d => d.eligible !== false).length} tone="blue" />
         <StatCard icon={ClipboardCheck} label="My Applications" value={myApplications.length} tone="green" />
-        <StatCard icon={ShieldCheck} label="Placement Rate" value={stats?.totalDrives ? `${((stats.totalSelected / stats.totalApplications) * 100 || 0).toFixed(1)}%` : 'N/A'} tone="teal" />
-        <StatCard icon={Users} label="Total Offers" value={stats?.totalSelected ?? 'N/A'} tone="orange" />
+        <StatCard icon={ShieldCheck} label="Placement Rate" value={stats?.totalDrives ? `${((stats.totalPlaced / stats.totalApplications) * 100 || 0).toFixed(1)}%` : 'N/A'} tone="teal" />
+        <StatCard icon={Users} label="Total Offers" value={stats?.totalPlaced ?? 'N/A'} tone="orange" />
       </div>
 
       <section className="card">
@@ -178,7 +178,9 @@ export default function StudentPlacement() {
           <div>
             <h3>Available Placement Drives</h3>
             {drives.length > 0 && (
-              <p className="drives-subtitle">{drives.length} drive{drives.length !== 1 ? 's' : ''} matching your profile</p>
+              <p className="drives-subtitle">
+                {drives.filter(d => d.eligible !== false).length} eligible · {drives.length} total
+              </p>
             )}
           </div>
           <span className="badge badge-info">Student View</span>
@@ -191,8 +193,10 @@ export default function StudentPlacement() {
               const score = Number.isFinite(item.matchScore) ? item.matchScore : 0;
               const isApplied = appliedDriveIds.has(item.driveId);
               const isOpen = isDriveOpenForApplication(item);
+              const isEligible = item.eligible !== false;
+              const reasons = item.ineligibilityReasons ?? [];
               return (
-                <article key={item.driveId} className={`drive-card${isApplied ? ' drive-card--applied' : ''}`}>
+                <article key={item.driveId} className={`drive-card${isApplied ? ' drive-card--applied' : ''}${!isEligible ? ' drive-card--ineligible' : ''}`}>
                   <div className="drive-card-header">
                     <div className="drive-card-company">
                       <div className="drive-card-avatar">
@@ -204,15 +208,19 @@ export default function StudentPlacement() {
                       </div>
                     </div>
                     <div className="drive-card-badges">
-                      <span className={`badge ${getMatchBadgeClass(score)}`}>
-                        <Sparkles size={11} />
-                        {score}%
-                      </span>
+                      {isEligible && (
+                        <span className={`badge ${getMatchBadgeClass(score)}`}>
+                          <Sparkles size={11} />
+                          {score}%
+                        </span>
+                      )}
                       {isApplied
                         ? <span className="badge badge-success">Applied</span>
-                        : isOpen
-                          ? <span className="badge badge-neutral">Not Applied</span>
-                          : <span className="badge badge-danger">Closed</span>
+                        : !isEligible
+                          ? <span className="badge badge-danger">Ineligible</span>
+                          : isOpen
+                            ? <span className="badge badge-neutral">Not Applied</span>
+                            : <span className="badge badge-danger">Closed</span>
                       }
                     </div>
                   </div>
@@ -232,20 +240,33 @@ export default function StudentPlacement() {
                     </div>
                   </div>
 
-                  <div className="drive-card-skills">
-                    {skills.length ? (
-                      <>
-                        {skills.slice(0, 3).map((skill) => (
-                          <span key={`${item.driveId}-${skill}`} className="skill-pill">{skill}</span>
-                        ))}
-                        {skills.length > 3 && (
-                          <span className="skill-pill skill-pill-muted">+{skills.length - 3}</span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="skill-pill skill-pill-muted">No skills listed</span>
-                    )}
-                  </div>
+                  {!isEligible && reasons.length > 0 && (
+                    <div className="drive-card-ineligible-reasons">
+                      {reasons.map((reason, idx) => (
+                        <span key={idx} className="ineligible-reason-pill">
+                          <X size={11} />
+                          {reason}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {isEligible && (
+                    <div className="drive-card-skills">
+                      {skills.length ? (
+                        <>
+                          {skills.slice(0, 3).map((skill) => (
+                            <span key={`${item.driveId}-${skill}`} className="skill-pill">{skill}</span>
+                          ))}
+                          {skills.length > 3 && (
+                            <span className="skill-pill skill-pill-muted">+{skills.length - 3}</span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="skill-pill skill-pill-muted">No skills listed</span>
+                      )}
+                    </div>
+                  )}
 
                   <div className="drive-card-footer">
                     <span className={`drive-deadline-hint${!isOpen ? ' drive-deadline-hint--closed' : ''}`}>
@@ -442,6 +463,16 @@ export default function StudentPlacement() {
             </div>
 
             <div className="modal-footer spd-footer">
+              {selectedDrive.eligible === false && (selectedDrive.ineligibilityReasons ?? []).length > 0 && (
+                <div className="spd-ineligibility-notice">
+                  <strong>Not eligible:</strong>
+                  <ul>
+                    {(selectedDrive.ineligibilityReasons ?? []).map((reason, idx) => (
+                      <li key={idx}>{reason}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="spd-footer-actions">
                 <button
                   type="button"
@@ -456,6 +487,7 @@ export default function StudentPlacement() {
                   onClick={() => handleStudentApply(selectedDrive)}
                   disabled={
                     !selectedDrive.driveId
+                    || selectedDrive.eligible === false
                     || !isDriveOpenForApplication(selectedDrive)
                     || appliedDriveIds.has(selectedDrive.driveId)
                     || applyingDriveId === selectedDrive.driveId
@@ -465,7 +497,9 @@ export default function StudentPlacement() {
                     ? 'Applied'
                     : applyingDriveId === selectedDrive.driveId
                       ? 'Applying...'
-                      : 'Apply Now'}
+                      : selectedDrive.eligible === false
+                        ? 'Not Eligible'
+                        : 'Apply Now'}
                 </button>
               </div>
             </div>

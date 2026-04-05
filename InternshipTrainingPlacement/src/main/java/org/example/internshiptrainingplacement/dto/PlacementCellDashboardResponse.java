@@ -10,7 +10,7 @@ public class PlacementCellDashboardResponse {
     private long publishedDrives;
     private long activeDrives;
     private long totalApplications;
-    private long selectedStudents;
+    private long totalPlaced;
     private long rejectedStudents;
     private long totalCompanies;
 }
