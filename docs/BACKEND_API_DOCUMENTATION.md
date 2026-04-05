@@ -150,6 +150,37 @@ src/main/java/org/example/internshiptrainingplacement/
 
 ---
 
+### 4.0 Academic Performance Endpoints
+
+#### Student (Read-Only)
+
+- **GET** `/api/student/academics` (or `/api/v1/students/me/academics`)
+  - Returns semester summaries (published/locked only) and overall academic score.
+- **GET** `/api/student/academics/{semester}` (or `/api/v1/students/me/academics/{semester}`)
+  - Returns subject-wise mark components and computed totals for a semester.
+  - Optional query: `academicYear`.
+
+#### Faculty Mentor (Write + Publish Workflow)
+
+- **GET** `/api/v1/faculty-mentor/students/{studentId}/academics`
+  - Returns all semester records for assigned students.
+- **POST** `/api/v1/faculty-mentor/students/{studentId}/academics/{semester}`
+  - Upserts a draft semester record with subject/component marks.
+- **PUT** `/api/v1/faculty-mentor/academic-subject-records/{id}`
+  - Updates a single subject record and recomputes semester metrics.
+- **PATCH** `/api/v1/faculty-mentor/academics/{semesterRecordId}/publish`
+  - Validates and publishes draft record (student-visible).
+- **PATCH** `/api/v1/faculty-mentor/academics/{semesterRecordId}/lock`
+  - Locks a published record.
+
+#### Placement Cell (Aggregate Read)
+
+- **GET** `/api/v1/placement-cell/students/{studentId}/academics/aggregate`
+  - Returns aggregate academic analytics only (latest and overall score, semester score list).
+  - Does not expose raw component marks.
+
+---
+
 ### 4.1 Authentication Endpoints
 
 #### POST `/api/auth/github/login`

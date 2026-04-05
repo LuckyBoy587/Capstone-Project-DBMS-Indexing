@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.List;
 import org.example.internshiptrainingplacement.dto.ApplicationCreateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
+import org.example.internshiptrainingplacement.dto.AcademicOverviewResponse;
+import org.example.internshiptrainingplacement.dto.AcademicSemesterDetailResponse;
 import org.example.internshiptrainingplacement.dto.LeetCodeAccountRequest;
 import org.example.internshiptrainingplacement.dto.LeetCodeStatusResponse;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
@@ -25,6 +27,7 @@ import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
 import org.example.internshiptrainingplacement.service.AuthenticatedStudentService;
 import org.example.internshiptrainingplacement.service.ApplicationService;
 import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
+import org.example.internshiptrainingplacement.service.AcademicPerformanceService;
 import org.example.internshiptrainingplacement.service.ProgressService;
 import org.example.internshiptrainingplacement.service.ReadinessService;
 import org.example.internshiptrainingplacement.service.ResumeService;
@@ -61,6 +64,7 @@ public class StudentController {
     private final StudentSkillService studentSkillService;
     private final ResumeService resumeService;
     private final AuthenticatedStudentService authenticatedStudentService;
+    private final AcademicPerformanceService academicPerformanceService;
 
     public StudentController(StudentService studentService,
                              ProgressService progressService,
@@ -69,7 +73,8 @@ public class StudentController {
                              ApplicationRoundProgressService roundProgressService,
                              StudentSkillService studentSkillService,
                              ResumeService resumeService,
-                             AuthenticatedStudentService authenticatedStudentService) {
+                             AuthenticatedStudentService authenticatedStudentService,
+                             AcademicPerformanceService academicPerformanceService) {
         this.studentService = studentService;
         this.progressService = progressService;
         this.readinessService = readinessService;
@@ -78,6 +83,7 @@ public class StudentController {
         this.studentSkillService = studentSkillService;
         this.resumeService = resumeService;
         this.authenticatedStudentService = authenticatedStudentService;
+        this.academicPerformanceService = academicPerformanceService;
     }
 
     @GetMapping({"", "/profile"})
@@ -115,6 +121,18 @@ public class StudentController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return readinessService.getMyReadinessHistory(from, to);
+    }
+
+    @GetMapping("/academics")
+    public AcademicOverviewResponse getMyAcademics() {
+        return academicPerformanceService.getMyAcademicOverview();
+    }
+
+    @GetMapping("/academics/{semester}")
+    public AcademicSemesterDetailResponse getMySemesterAcademics(
+            @PathVariable("semester") Integer semesterNo,
+            @RequestParam(required = false) Integer academicYear) {
+        return academicPerformanceService.getMySemesterDetail(semesterNo, academicYear);
     }
 
     @GetMapping("/leetcode/status")

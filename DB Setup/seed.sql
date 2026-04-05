@@ -12,6 +12,11 @@ TRUNCATE TABLE FACULTY_MENTOR;
 TRUNCATE TABLE STUDENT_MENTOR_ASSIGNMENT;
 TRUNCATE TABLE APPLICATION;
 TRUNCATE TABLE APPLICATION_MENTOR_APPROVAL;
+TRUNCATE TABLE ACADEMIC_MARK_AUDIT_LOG;
+TRUNCATE TABLE ACADEMIC_MARK_ENTRY;
+TRUNCATE TABLE ACADEMIC_SUBJECT_RECORD;
+TRUNCATE TABLE ACADEMIC_SEMESTER_RECORD;
+TRUNCATE TABLE ASSESSMENT_SCHEME;
 TRUNCATE TABLE READINESS_SCORE;
 TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
@@ -112,6 +117,49 @@ INSERT INTO READINESS_SCORE (
   (2, 1, 84.20, 90.00, 76.67, 87.00, 70.00, 'v1.3 (PRI)', '2026-02-20 23:30:00'),
   (3, 2, 68.60, 69.00, 56.67, 79.50, 60.00, 'v1.3 (PRI)', '2026-02-20 23:35:00'),
   (4, 3, 90.10, 96.00, 86.67, 91.00, 80.00, 'v1.3 (PRI)', '2026-02-20 23:40:00');
+
+INSERT INTO ASSESSMENT_SCHEME (
+  scheme_id, scheme_name, subject_type,
+  cia1_max, cia2_max, practical_max, final_max,
+  cia1_weight, cia2_weight, practical_weight, final_weight,
+  pass_rules, is_active
+) VALUES
+  (1, 'SKCET_DEFAULT_2026', 'THEORY', 20.00, 20.00, 0.00, 100.00, 15.00, 15.00, 0.00, 70.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE),
+  (2, 'SKCET_DEFAULT_2026', 'PRACTICAL', 20.00, 20.00, 50.00, 50.00, 15.00, 15.00, 35.00, 35.00, 'Pass if practical_exam + final_exam >= 50', TRUE),
+  (3, 'SKCET_DEFAULT_2026', 'THEORY_PRACTICAL', 20.00, 20.00, 40.00, 100.00, 10.00, 10.00, 20.00, 60.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE);
+
+INSERT INTO ACADEMIC_SEMESTER_RECORD (
+  semester_record_id, student_id, semester_no, academic_year, regulation, scheme_name,
+  status, total_marks, total_credits, academic_score, published_by, published_at, created_at, updated_at
+) VALUES
+  (1, 1, 5, 2025, 'R2021', 'SKCET_DEFAULT_2026', 'published', 252.25, 11, 76.81, 'mentor1@skcet.ac.in', '2026-02-20 18:30:00', '2026-02-19 17:30:00', '2026-02-20 18:30:00'),
+  (2, 2, 4, 2025, 'R2021', 'SKCET_DEFAULT_2026', 'draft', 154.75, 7, 77.32, NULL, NULL, '2026-02-20 17:00:00', '2026-02-20 17:45:00');
+
+INSERT INTO ACADEMIC_SUBJECT_RECORD (
+  subject_record_id, semester_record_id, subject_code, subject_name, subject_type, credits, scheme_name, created_at, updated_at
+) VALUES
+  (1, 1, 'CS501', 'Compiler Design', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-19 17:40:00', '2026-02-20 18:30:00'),
+  (2, 1, 'CS502', 'Database Internals', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-19 17:45:00', '2026-02-20 18:30:00'),
+  (3, 1, 'CS503', 'Cloud Lab', 'PRACTICAL', 3, 'SKCET_DEFAULT_2026', '2026-02-19 17:50:00', '2026-02-20 18:30:00'),
+  (4, 2, 'CS401', 'Operating Systems', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-20 17:05:00', '2026-02-20 17:45:00'),
+  (5, 2, 'CS402', 'Microprocessors Lab', 'PRACTICAL', 3, 'SKCET_DEFAULT_2026', '2026-02-20 17:10:00', '2026-02-20 17:45:00');
+
+INSERT INTO ACADEMIC_MARK_ENTRY (
+  mark_entry_id, subject_record_id,
+  cia1, cia2, practical_exam, final_exam,
+  absent_cia1, absent_cia2, absent_practical, absent_final,
+  remarks, subject_total, entered_by, created_at, updated_at
+) VALUES
+  (1, 1, 17.00, 16.00, NULL, 78.00, FALSE, FALSE, FALSE, FALSE, 'Strong analytical performance', 76.10, 'mentor1@skcet.ac.in', '2026-02-19 18:00:00', '2026-02-20 18:20:00'),
+  (2, 2, 15.00, 17.00, NULL, 74.00, FALSE, FALSE, FALSE, FALSE, NULL, 72.80, 'mentor1@skcet.ac.in', '2026-02-19 18:05:00', '2026-02-20 18:20:00'),
+  (3, 3, 18.00, 18.00, 44.00, 40.00, FALSE, FALSE, FALSE, FALSE, 'Excellent lab execution', 84.50, 'mentor1@skcet.ac.in', '2026-02-19 18:10:00', '2026-02-20 18:20:00'),
+  (4, 4, 14.00, 15.00, NULL, 72.00, FALSE, FALSE, FALSE, FALSE, NULL, 70.95, 'mentor2@skcet.ac.in', '2026-02-20 17:15:00', '2026-02-20 17:40:00'),
+  (5, 5, 16.00, 15.00, 38.00, 36.00, FALSE, FALSE, FALSE, FALSE, 'Draft pending verification', 84.10, 'mentor2@skcet.ac.in', '2026-02-20 17:20:00', '2026-02-20 17:40:00');
+
+INSERT INTO ACADEMIC_MARK_AUDIT_LOG (
+  audit_id, semester_record_id, subject_record_id, action, actor_email, old_payload, new_payload, created_at
+) VALUES
+  (1, 1, NULL, 'PUBLISH', 'mentor1@skcet.ac.in', '{"status":"draft"}', '{"status":"published"}', '2026-02-20 18:30:00');
 
 INSERT INTO APPLICATION (
   application_id, student_id, company_id, drive_id, status, readiness_score_at_apply,

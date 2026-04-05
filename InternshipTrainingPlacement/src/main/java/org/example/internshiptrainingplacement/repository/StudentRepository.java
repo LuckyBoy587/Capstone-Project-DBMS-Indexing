@@ -2,6 +2,8 @@ package org.example.internshiptrainingplacement.repository;
 
 import java.util.Optional;
 import org.example.internshiptrainingplacement.entity.Student;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -37,4 +39,13 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
            "LEFT JOIN StudentCollegeEmailAuth ca ON s.studentId = ca.studentId " +
            "WHERE (ga.email = :email OR ca.collegeEmail = :email) AND s.isActive = true")
     Optional<Student> findByAnyEmailAndIsActiveTrue(@Param("email") String email);
+
+    @Query("SELECT sma.student FROM StudentMentorAssignment sma " +
+           "WHERE sma.mentor.mentorId = :mentorId " +
+           "AND sma.isActive = true " +
+           "AND sma.student.isActive = true " +
+           "AND (:academicYear IS NULL OR sma.student.graduationYear = :academicYear)")
+    Page<Student> findAssignedStudentsByMentorAndAcademicYear(@Param("mentorId") Long mentorId,
+                                                              @Param("academicYear") Integer academicYear,
+                                                              Pageable pageable);
 }

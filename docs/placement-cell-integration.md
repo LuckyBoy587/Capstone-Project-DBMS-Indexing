@@ -107,6 +107,7 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 | **GET** | `/applications` | Monitor all applications across the campus |
 | **GET** | `/analytics/stats` | Get placement rate, average stipend, top skills |
 | **PATCH**| `/applications/{id}/verify` | Final verification of an application for certificate generation |
+| **GET** | `/students/{studentId}/academics/aggregate` | Read aggregate academic score summary for analytics/filtering |
 
 ### 4.2 Faculty Mentor Workspace (`/api/v1/faculty-mentor`)
 

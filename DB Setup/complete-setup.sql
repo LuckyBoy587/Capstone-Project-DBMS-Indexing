@@ -139,6 +139,118 @@ CREATE TABLE READINESS_SCORE (
   INDEX idx_readiness_total_score (total_score)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE ASSESSMENT_SCHEME (
+  scheme_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  scheme_name VARCHAR(80) NOT NULL,
+  subject_type VARCHAR(30) NOT NULL,
+  cia1_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  cia2_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  practical_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  final_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  cia1_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  cia2_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  practical_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  final_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  pass_rules VARCHAR(500) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT uq_assessment_scheme_name_subject UNIQUE (scheme_name, subject_type),
+  CONSTRAINT chk_assessment_scheme_max_non_negative CHECK (
+    cia1_max >= 0 AND cia2_max >= 0 AND practical_max >= 0 AND final_max >= 0
+  ),
+  CONSTRAINT chk_assessment_scheme_weights_non_negative CHECK (
+    cia1_weight >= 0 AND cia2_weight >= 0 AND practical_weight >= 0 AND final_weight >= 0
+  ),
+  INDEX idx_assessment_scheme_active (scheme_name, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_SEMESTER_RECORD (
+  semester_record_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  student_id INT UNSIGNED NOT NULL,
+  semester_no TINYINT UNSIGNED NOT NULL,
+  academic_year YEAR NOT NULL,
+  regulation VARCHAR(30) NULL,
+  scheme_name VARCHAR(80) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'draft',
+  total_marks DECIMAL(8,2) NOT NULL DEFAULT 0.00,
+  total_credits INT UNSIGNED NOT NULL DEFAULT 0,
+  academic_score DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+  published_by VARCHAR(150) NULL,
+  published_at DATETIME NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_semester_student
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+  CONSTRAINT uq_academic_semester_student_term UNIQUE (student_id, semester_no, academic_year),
+  CONSTRAINT chk_academic_semester_no CHECK (semester_no BETWEEN 1 AND 12),
+  CONSTRAINT chk_academic_semester_status CHECK (status IN ('draft', 'published', 'locked')),
+  INDEX idx_academic_semester_student_status (student_id, status, academic_year, semester_no),
+  INDEX idx_academic_semester_status_publish (status, published_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_SUBJECT_RECORD (
+  subject_record_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  semester_record_id BIGINT UNSIGNED NOT NULL,
+  subject_code VARCHAR(30) NOT NULL,
+  subject_name VARCHAR(150) NOT NULL,
+  subject_type VARCHAR(30) NOT NULL,
+  credits TINYINT UNSIGNED NOT NULL,
+  scheme_name VARCHAR(80) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_subject_semester
+    FOREIGN KEY (semester_record_id) REFERENCES ACADEMIC_SEMESTER_RECORD(semester_record_id) ON DELETE CASCADE,
+  CONSTRAINT uq_academic_subject_semester_code UNIQUE (semester_record_id, subject_code),
+  CONSTRAINT chk_academic_subject_type CHECK (subject_type IN ('THEORY', 'PRACTICAL', 'THEORY_PRACTICAL')),
+  CONSTRAINT chk_academic_subject_credits CHECK (credits > 0),
+  INDEX idx_academic_subject_semester_type (semester_record_id, subject_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_MARK_ENTRY (
+  mark_entry_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  subject_record_id BIGINT UNSIGNED NOT NULL,
+  cia1 DECIMAL(5,2) NULL,
+  cia2 DECIMAL(5,2) NULL,
+  practical_exam DECIMAL(5,2) NULL,
+  final_exam DECIMAL(5,2) NULL,
+  absent_cia1 BOOLEAN NOT NULL DEFAULT FALSE,
+  absent_cia2 BOOLEAN NOT NULL DEFAULT FALSE,
+  absent_practical BOOLEAN NOT NULL DEFAULT FALSE,
+  absent_final BOOLEAN NOT NULL DEFAULT FALSE,
+  remarks VARCHAR(500) NULL,
+  subject_total DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+  entered_by VARCHAR(150) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_mark_subject
+    FOREIGN KEY (subject_record_id) REFERENCES ACADEMIC_SUBJECT_RECORD(subject_record_id) ON DELETE CASCADE,
+  CONSTRAINT uq_academic_mark_subject UNIQUE (subject_record_id),
+  CONSTRAINT chk_academic_mark_non_negative CHECK (
+    (cia1 IS NULL OR cia1 >= 0) AND
+    (cia2 IS NULL OR cia2 >= 0) AND
+    (practical_exam IS NULL OR practical_exam >= 0) AND
+    (final_exam IS NULL OR final_exam >= 0)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_MARK_AUDIT_LOG (
+  audit_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  semester_record_id BIGINT UNSIGNED NOT NULL,
+  subject_record_id BIGINT UNSIGNED NULL,
+  action VARCHAR(50) NOT NULL,
+  actor_email VARCHAR(150) NOT NULL,
+  old_payload JSON NULL,
+  new_payload JSON NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_audit_semester
+    FOREIGN KEY (semester_record_id) REFERENCES ACADEMIC_SEMESTER_RECORD(semester_record_id) ON DELETE CASCADE,
+  CONSTRAINT fk_academic_audit_subject
+    FOREIGN KEY (subject_record_id) REFERENCES ACADEMIC_SUBJECT_RECORD(subject_record_id) ON DELETE SET NULL,
+  INDEX idx_academic_audit_semester_created (semester_record_id, created_at),
+  INDEX idx_academic_audit_subject_created (subject_record_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE COMPANY (
   company_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   company_name VARCHAR(100) NOT NULL UNIQUE,
@@ -294,6 +406,11 @@ TRUNCATE TABLE DRIVE_ROUND;
 TRUNCATE TABLE APPLICATION_ROUND_PROGRESS;
 TRUNCATE TABLE APPLICATION_MENTOR_APPROVAL;
 TRUNCATE TABLE STUDENT_MENTOR_ASSIGNMENT;
+TRUNCATE TABLE ACADEMIC_MARK_AUDIT_LOG;
+TRUNCATE TABLE ACADEMIC_MARK_ENTRY;
+TRUNCATE TABLE ACADEMIC_SUBJECT_RECORD;
+TRUNCATE TABLE ACADEMIC_SEMESTER_RECORD;
+TRUNCATE TABLE ASSESSMENT_SCHEME;
 TRUNCATE TABLE PLACEMENT_DRIVE;
 TRUNCATE TABLE PLACEMENT_CELL_USER;
 TRUNCATE TABLE FACULTY_MENTOR;
@@ -399,6 +516,49 @@ INSERT INTO READINESS_SCORE (
   (2, 1, 84.20, 90.00, 76.67, 87.00, 70.00, 'v1.3 (PRI)', '2026-02-20 23:30:00'),
   (3, 2, 68.60, 69.00, 56.67, 79.50, 60.00, 'v1.3 (PRI)', '2026-02-20 23:35:00'),
   (4, 3, 90.10, 96.00, 86.67, 91.00, 80.00, 'v1.3 (PRI)', '2026-02-20 23:40:00');
+
+INSERT INTO ASSESSMENT_SCHEME (
+  scheme_id, scheme_name, subject_type,
+  cia1_max, cia2_max, practical_max, final_max,
+  cia1_weight, cia2_weight, practical_weight, final_weight,
+  pass_rules, is_active
+) VALUES
+  (1, 'SKCET_DEFAULT_2026', 'THEORY', 20.00, 20.00, 0.00, 100.00, 15.00, 15.00, 0.00, 70.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE),
+  (2, 'SKCET_DEFAULT_2026', 'PRACTICAL', 20.00, 20.00, 50.00, 50.00, 15.00, 15.00, 35.00, 35.00, 'Pass if practical_exam + final_exam >= 50', TRUE),
+  (3, 'SKCET_DEFAULT_2026', 'THEORY_PRACTICAL', 20.00, 20.00, 40.00, 100.00, 10.00, 10.00, 20.00, 60.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE);
+
+INSERT INTO ACADEMIC_SEMESTER_RECORD (
+  semester_record_id, student_id, semester_no, academic_year, regulation, scheme_name,
+  status, total_marks, total_credits, academic_score, published_by, published_at, created_at, updated_at
+) VALUES
+  (1, 1, 5, 2025, 'R2021', 'SKCET_DEFAULT_2026', 'published', 252.25, 11, 76.81, 'mentor1@skcet.ac.in', '2026-02-20 18:30:00', '2026-02-19 17:30:00', '2026-02-20 18:30:00'),
+  (2, 2, 4, 2025, 'R2021', 'SKCET_DEFAULT_2026', 'draft', 154.75, 7, 77.32, NULL, NULL, '2026-02-20 17:00:00', '2026-02-20 17:45:00');
+
+INSERT INTO ACADEMIC_SUBJECT_RECORD (
+  subject_record_id, semester_record_id, subject_code, subject_name, subject_type, credits, scheme_name, created_at, updated_at
+) VALUES
+  (1, 1, 'CS501', 'Compiler Design', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-19 17:40:00', '2026-02-20 18:30:00'),
+  (2, 1, 'CS502', 'Database Internals', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-19 17:45:00', '2026-02-20 18:30:00'),
+  (3, 1, 'CS503', 'Cloud Lab', 'PRACTICAL', 3, 'SKCET_DEFAULT_2026', '2026-02-19 17:50:00', '2026-02-20 18:30:00'),
+  (4, 2, 'CS401', 'Operating Systems', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-20 17:05:00', '2026-02-20 17:45:00'),
+  (5, 2, 'CS402', 'Microprocessors Lab', 'PRACTICAL', 3, 'SKCET_DEFAULT_2026', '2026-02-20 17:10:00', '2026-02-20 17:45:00');
+
+INSERT INTO ACADEMIC_MARK_ENTRY (
+  mark_entry_id, subject_record_id,
+  cia1, cia2, practical_exam, final_exam,
+  absent_cia1, absent_cia2, absent_practical, absent_final,
+  remarks, subject_total, entered_by, created_at, updated_at
+) VALUES
+  (1, 1, 17.00, 16.00, NULL, 78.00, FALSE, FALSE, FALSE, FALSE, 'Strong analytical performance', 76.10, 'mentor1@skcet.ac.in', '2026-02-19 18:00:00', '2026-02-20 18:20:00'),
+  (2, 2, 15.00, 17.00, NULL, 74.00, FALSE, FALSE, FALSE, FALSE, NULL, 72.80, 'mentor1@skcet.ac.in', '2026-02-19 18:05:00', '2026-02-20 18:20:00'),
+  (3, 3, 18.00, 18.00, 44.00, 40.00, FALSE, FALSE, FALSE, FALSE, 'Excellent lab execution', 84.50, 'mentor1@skcet.ac.in', '2026-02-19 18:10:00', '2026-02-20 18:20:00'),
+  (4, 4, 14.00, 15.00, NULL, 72.00, FALSE, FALSE, FALSE, FALSE, NULL, 70.95, 'mentor2@skcet.ac.in', '2026-02-20 17:15:00', '2026-02-20 17:40:00'),
+  (5, 5, 16.00, 15.00, 38.00, 36.00, FALSE, FALSE, FALSE, FALSE, 'Draft pending verification', 84.10, 'mentor2@skcet.ac.in', '2026-02-20 17:20:00', '2026-02-20 17:40:00');
+
+INSERT INTO ACADEMIC_MARK_AUDIT_LOG (
+  audit_id, semester_record_id, subject_record_id, action, actor_email, old_payload, new_payload, created_at
+) VALUES
+  (1, 1, NULL, 'PUBLISH', 'mentor1@skcet.ac.in', '{"status":"draft"}', '{"status":"published"}', '2026-02-20 18:30:00');
 
 INSERT INTO APPLICATION (
   application_id, student_id, company_id, drive_id, status, readiness_score_at_apply,

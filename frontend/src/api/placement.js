@@ -44,8 +44,44 @@ export const getApprovalDetail = (applicationId) =>
 export const updateApproval = (applicationId, payload) =>
   api.patch(`/v1/faculty-mentor/approvals/${applicationId}`, payload);
 
+export const getMentorStudentAcademics = (studentId) =>
+  api.get(`/v1/faculty-mentor/students/${studentId}/academics`);
+
+export const upsertMentorSemesterAcademics = (studentId, semesterNo, payload) =>
+  api.post(`/v1/faculty-mentor/students/${studentId}/academics/${semesterNo}`, payload);
+
+export const updateMentorAcademicSubjectRecord = (subjectRecordId, payload) =>
+  api.put(`/v1/faculty-mentor/academic-subject-records/${subjectRecordId}`, payload);
+
+export const publishMentorSemesterAcademics = (semesterRecordId) =>
+  api.patch(`/v1/faculty-mentor/academics/${semesterRecordId}/publish`);
+
+export const lockMentorSemesterAcademics = (semesterRecordId) =>
+  api.patch(`/v1/faculty-mentor/academics/${semesterRecordId}/lock`);
+
+export const getMentorAcademicMatrix = ({
+  academicYear,
+  semesterNo,
+  page = 0,
+  size = 20,
+} = {}) =>
+  api.get('/v1/faculty-mentor/academics/matrix', {
+    params: {
+      academicYear,
+      semesterNo,
+      page,
+      size,
+    },
+  });
+
+export const updateMentorAcademicMatrixRow = (studentId, payload) =>
+  api.put(`/v1/faculty-mentor/academics/matrix/students/${studentId}`, payload);
+
 export const assignStudentMentor = (studentId, mentorId) =>
   api.put(`/v1/placement-cell/students/${studentId}/mentor-assignment`, { mentorId });
+
+export const getPlacementCellStudentAcademicAggregate = (studentId) =>
+  api.get(`/v1/placement-cell/students/${studentId}/academics/aggregate`);
 
 // Interviews
 export const scheduleInterview = () => api.post('/v1/interviews/schedule');

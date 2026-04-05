@@ -23,3 +23,5 @@ SELECT * from application;
 select * from drive_round;
 
 SELECT * from placement_drive;
+
+SELECT * FROM student;
