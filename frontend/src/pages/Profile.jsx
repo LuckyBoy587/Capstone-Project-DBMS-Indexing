@@ -15,7 +15,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { getProfile, linkLeetCode } from "../api/student";
+import { getProfile, getMyAcademicCgpa, linkLeetCode } from "../api/student";
 import ResumeUpload from "../components/ResumeUpload";
 import "./Profile.css";
 
@@ -27,6 +27,7 @@ export default function Profile() {
   const [username, setUsername] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [calculatedCgpa, setCalculatedCgpa] = useState(null);
 
   useEffect(() => {
     fetchProfile();
@@ -34,8 +35,16 @@ export default function Profile() {
 
   const fetchProfile = () => {
     setLoading(true);
-    getProfile()
-      .then((res) => setProfile(res.data))
+    Promise.allSettled([getProfile(), getMyAcademicCgpa()])
+      .then(([profileRes, cgpaRes]) => {
+        if (profileRes.status === "fulfilled") {
+          setProfile(profileRes.value.data);
+        }
+
+        if (cgpaRes.status === "fulfilled") {
+          setCalculatedCgpa(cgpaRes.value.data?.cgpa ?? null);
+        }
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   };
@@ -85,6 +94,11 @@ export default function Profile() {
     );
   }
 
+  const formattedCgpa =
+    calculatedCgpa != null && !Number.isNaN(Number(calculatedCgpa))
+      ? Number(calculatedCgpa).toFixed(2)
+      : "--";
+
   return (
     <div className="profile-page">
       <div className={`profile-layout ${isPreviewOpen ? "preview-open" : ""}`}>
@@ -110,7 +124,7 @@ export default function Profile() {
                   Grad {profile.graduationYear}
                 </span>
                 <span className="badge badge-success">
-                  CGPA {parseFloat(profile.cgpa).toFixed(2)}
+                  CGPA {formattedCgpa}
                 </span>
               </div>
             </div>
@@ -162,7 +176,7 @@ export default function Profile() {
                 <ProfileField
                   icon={Award}
                   label="CGPA"
-                  value={parseFloat(profile.cgpa).toFixed(2)}
+                  value={formattedCgpa}
                 />
               </div>
             </div>

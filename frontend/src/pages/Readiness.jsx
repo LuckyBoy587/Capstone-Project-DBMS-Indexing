@@ -67,6 +67,8 @@ function buildRecommendations(breakdown) {
   const dsa = parseFloat(breakdown.dsaScore ?? 0);
   const cons = parseFloat(breakdown.consistencyScore ?? 0);
   const skill = parseFloat(breakdown.skillScore ?? 0);
+  const academic = parseFloat(breakdown.academicScore ?? 0);
+  const cgpa = parseFloat(breakdown.academicInputs?.cgpa ?? 0);
 
   if (total < 5)
     tips.push({ icon: Wrench, text: 'Add at least 5 skills to your profile to improve your Skill score.' });
@@ -82,6 +84,9 @@ function buildRecommendations(breakdown) {
     tips.push({ icon: Brain, text: 'Solve more LeetCode problems, focusing on Medium difficulty to push your DSA score above 20.' });
   else if (dsa >= 20 && skill < 7)
     tips.push({ icon: Lightbulb, text: 'Your DSA is strong — focus on filling skill gaps to balance your overall score.' });
+
+  if (academic < 12)
+    tips.push({ icon: GraduationCap, text: `Academic signal is currently low (CGPA ${cgpa.toFixed(2)}). Improve semester performance to unlock up to 20 readiness points.` });
 
   return tips.slice(0, 4);
 }
@@ -440,19 +445,24 @@ function SkillsCard({ data }) {
 }
 
 function AcademicCard({ data }) {
+  const inp = data?.academicInputs || {};
+  const cgpa = inp.cgpa != null ? parseFloat(inp.cgpa) : null;
+  const totalSubjects = Number(inp.total_subjects_considered ?? 0);
+  const passedSubjects = Number(inp.total_subjects_passed ?? 0);
+  const failedSubjects = Number(inp.total_subjects_failed ?? 0);
+  const absentSubjects = Number(inp.total_subjects_absent ?? 0);
+  const incompleteSubjects = Number(inp.total_subjects_incomplete ?? 0);
+
   return (
-    <div className="readiness-bd-card card-flat readiness-bd-inactive">
-      <div className="readiness-bd-header">
-        <div className="readiness-bd-icon" style={{ background: 'var(--color-surface-alt)', color: 'var(--color-text-muted)' }}>
-          <GraduationCap size={18} />
-        </div>
-        <span className="readiness-bd-label">Academic Performance</span>
-        <span className="badge badge-info readiness-bd-badge">Coming Soon</span>
-      </div>
-      <p className="readiness-bd-inactive-msg">
-        CGPA integration is not yet available. This component will score up to 20 points once connected.
-      </p>
-    </div>
+    <BdCard icon={GraduationCap} label="Academic Performance" value={data?.academicScore} max={20}
+      color="var(--color-success)" colorBg="var(--color-success-bg)" rawInputs={inp}>
+      <Metric label="CGPA" value={cgpa != null ? cgpa.toFixed(2) : null} unit=" / 10" />
+      <Metric label="Subjects considered" value={totalSubjects} />
+      <Metric label="Passed subjects" value={passedSubjects} />
+      <Metric label="Failed subjects" value={failedSubjects} />
+      <Metric label="Absent subjects" value={absentSubjects} />
+      <Metric label="Incomplete subjects" value={incompleteSubjects} />
+    </BdCard>
   );
 }
 

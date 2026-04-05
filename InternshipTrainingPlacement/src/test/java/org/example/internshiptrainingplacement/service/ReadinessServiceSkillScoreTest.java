@@ -19,7 +19,7 @@ class ReadinessServiceSkillScoreTest {
     void setUp() {
         // computeSkillScore uses no injected dependencies; pass nulls for all to keep the test lightweight
         ReadinessFormulaConfig config = new ReadinessFormulaConfig();
-        service = new ReadinessService(null, null, null, null, null, null, config);
+        service = new ReadinessService(null, null, null, null, null, null, config, null);
     }
 
     // --- helpers ---
