@@ -504,9 +504,9 @@ INSERT INTO ASSESSMENT_SCHEME (
   cia1_weight, cia2_weight, practical_weight, final_weight,
   pass_rules, is_active
 ) VALUES
-  (1, 'SKCET_DEFAULT_2026', 'THEORY', 20.00, 20.00, 0.00, 100.00, 15.00, 15.00, 0.00, 70.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE),
-  (2, 'SKCET_DEFAULT_2026', 'PRACTICAL', 20.00, 20.00, 50.00, 50.00, 15.00, 15.00, 35.00, 35.00, 'Pass if practical_exam + final_exam >= 50', TRUE),
-  (3, 'SKCET_DEFAULT_2026', 'THEORY_PRACTICAL', 20.00, 20.00, 40.00, 100.00, 10.00, 10.00, 20.00, 60.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE);
+  (1, 'SKCET_DEFAULT_2026', 'THEORY', 50.00, 50.00, 0.00, 100.00, 15.00, 15.00, 0.00, 70.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE),
+  (2, 'SKCET_DEFAULT_2026', 'PRACTICAL', 50.00, 50.00, 100.00, 100.00, 15.00, 15.00, 35.00, 35.00, 'Pass if practical_exam + final_exam >= 50', TRUE),
+  (3, 'SKCET_DEFAULT_2026', 'THEORY_PRACTICAL', 50.00, 50.00, 100.00, 100.00, 10.00, 10.00, 20.00, 60.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE);
 
 INSERT INTO ACADEMIC_SEMESTER_RECORD (
   semester_record_id, student_id, semester_no, academic_year, regulation, scheme_name,

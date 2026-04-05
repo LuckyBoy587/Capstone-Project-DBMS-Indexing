@@ -204,14 +204,19 @@
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-5) var(--space-6);
-  background: linear-gradient(135deg, var(--color-primary-ghost) 0%, var(--color-surface) 60%);
+  background: linear-gradient(135deg,
+    var(--color-primary-ghost) 0%,
+    color-mix(in srgb, var(--color-accent-light) 40%, transparent) 55%,
+    var(--color-surface) 100%
+  );
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .mentor-edit-avatar {
   width: 52px;
   height: 52px;
   border-radius: var(--radius-full);
-  background: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
   color: var(--color-on-primary);
   font-size: var(--font-size-md);
   font-weight: 700;
@@ -220,7 +225,7 @@
   justify-content: center;
   flex-shrink: 0;
   letter-spacing: 0.02em;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-primary) 35%, transparent);
 }
 
 .mentor-edit-profile-info {
@@ -273,171 +278,231 @@
   padding: var(--space-1) var(--space-3);
 }
 
-/* ── Section Divider ──────────────────────────── */
-.mentor-edit-divider {
-  height: 1px;
-  background: var(--color-border-light);
+/* ── Profile Card ─────────────────────────────── */
+.mentor-edit-profile-card {
+  padding: 0;
+  overflow: hidden;
 }
 
-/* ── Table ────────────────────────────────────── */
-.mentor-edit-table-wrap {
-  border-radius: 0;
-  border: none;
-  border-top: 1px solid var(--color-border-light);
+/* ── Subject Card Grid ────────────────────────── */
+.mentor-edit-subjects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-4);
 }
 
-.mentor-edit-table-wrap .table-wrap {
-  border-radius: 0;
-  border: none;
+/* ── Individual Subject Card ──────────────────── */
+.mentor-edit-subject-card {
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  transition: box-shadow var(--transition), border-color var(--transition);
 }
 
-table.mentor-edit-table {
-  width: 100%;
-  border-collapse: collapse;
+/* Colored top border by subject type */
+.mentor-edit-subject-card--theory {
+  border-top: 3px solid var(--color-primary);
 }
 
-/* Column group header row */
-table.mentor-edit-table tr.mentor-edit-col-group-row th {
-  padding: var(--space-2) var(--space-4);
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  text-align: center;
-  border-bottom: none;
-  border-right: 1px solid var(--color-border);
-  color: var(--color-text-muted);
+.mentor-edit-subject-card--lab {
+  border-top: 3px solid var(--color-accent);
 }
 
-table.mentor-edit-table tr.mentor-edit-col-group-row th:last-child {
-  border-right: none;
+.mentor-edit-subject-card--saved {
+  border-color: var(--color-success) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success-bg) 80%, transparent),
+              var(--shadow-sm) !important;
 }
 
-.mentor-edit-col-group--subject   { text-align: left !important; color: var(--color-text-secondary) !important; }
-.mentor-edit-col-group--cia       { background: color-mix(in srgb, var(--color-primary-ghost) 60%, transparent); color: var(--color-primary) !important; }
-.mentor-edit-col-group--practical { background: color-mix(in srgb, var(--color-accent-light) 50%, transparent); color: var(--color-accent-dark) !important; }
-.mentor-edit-col-group--endsem    { background: color-mix(in srgb, var(--color-info-bg) 60%, transparent); color: var(--color-info) !important; }
-.mentor-edit-col-group--total     { background: color-mix(in srgb, var(--color-success-bg) 60%, transparent); color: var(--color-success) !important; }
-.mentor-edit-col-group--remarks   { color: var(--color-text-muted) !important; }
-.mentor-edit-col-group--action    { background: transparent !important; }
-
-/* Column sub-header row */
-table.mentor-edit-table thead tr:nth-child(2) th {
-  padding: var(--space-2) var(--space-3);
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
-  background: var(--color-surface-alt);
-  border-bottom: 2px solid var(--color-border);
-  white-space: nowrap;
+.mentor-edit-subject-card--locked {
+  opacity: 0.85;
 }
 
-/* Body cells */
-table.mentor-edit-table td {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-sm);
-  border-bottom: 1px solid var(--color-border-light);
-  vertical-align: middle;
+/* Card Header: code + badge | total pill */
+.mentor-edit-sc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-table.mentor-edit-table tr:last-child td {
-  border-bottom: none;
-}
-
-table.mentor-edit-table tbody tr:hover td {
-  background: var(--color-primary-ghost);
-}
-
-/* Saved row flash */
-table.mentor-edit-table tr.mentor-edit-row--saved td {
-  background: color-mix(in srgb, var(--color-success-bg) 55%, transparent);
-  transition: background 0.3s ease;
-}
-
-/* ── Table Cell Variants ──────────────────────── */
-.mentor-edit-code-cell {
+.mentor-edit-sc-identity {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
-  min-width: 100px;
 }
 
-.mentor-edit-subject-code {
-  font-weight: 600;
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  white-space: nowrap;
+.mentor-edit-sc-code {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-primary);
+  letter-spacing: -0.01em;
 }
 
 .mentor-edit-type-badge {
   font-size: 0.6rem !important;
-  padding: 0.15rem 0.4rem !important;
-  display: inline-flex;
+  padding: 0.15rem 0.45rem !important;
+  display: inline-flex !important;
   align-items: center;
   gap: 3px;
 }
 
-.mentor-edit-subject-name-cell {
-  min-width: 160px;
-  color: var(--color-text-secondary);
+/* Total score pill */
+.mentor-edit-sc-total-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+  min-width: 64px;
+  transition: background var(--transition), border-color var(--transition);
 }
 
-.mentor-edit-na {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-style: italic;
-  display: block;
-  text-align: center;
-  padding: 0 var(--space-3);
+.mentor-edit-sc-total-pill--filled {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
 }
 
-.mentor-edit-total-score {
+.mentor-edit-sc-total-label {
+  font-size: 0.58rem;
   font-weight: 700;
-  color: var(--color-text);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--color-text-muted);
+}
+
+.mentor-edit-sc-total-pill--filled .mentor-edit-sc-total-label {
+  color: var(--color-success);
+  opacity: 0.8;
+}
+
+.mentor-edit-sc-total-value {
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  line-height: 1.1;
+  transition: color var(--transition);
+}
+
+.mentor-edit-sc-total-value--filled {
+  color: var(--color-success);
+}
+
+/* Subject Name */
+.mentor-edit-sc-name {
   font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+/* Input row: 4 equal columns */
+.mentor-edit-sc-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-light);
+}
+
+.mentor-edit-sc-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Color-coded labels per assessment type */
+.mentor-edit-sc-label {
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
-/* ── Inputs inside table ──────────────────────── */
-.mentor-edit-input {
-  padding: var(--space-2) var(--space-3) !important;
+.mentor-edit-sc-field--cia .mentor-edit-sc-label {
+  color: var(--color-primary);
+}
+
+.mentor-edit-sc-field--practical .mentor-edit-sc-label {
+  color: var(--color-accent-dark);
+}
+
+.mentor-edit-sc-field--endsem .mentor-edit-sc-label {
+  color: var(--color-info);
+}
+
+/* Colored focus rings per field type */
+.mentor-edit-sc-field--practical .mentor-edit-sc-input:focus {
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 3px var(--color-accent-light) !important;
+}
+
+.mentor-edit-sc-field--endsem .mentor-edit-sc-input:focus {
+  border-color: var(--color-info) !important;
+  box-shadow: 0 0 0 3px var(--color-info-bg) !important;
+}
+
+.mentor-edit-max-tag {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+}
+
+.mentor-edit-sc-input {
+  width: 100%;
+  padding: var(--space-2) var(--space-2) !important;
   font-size: var(--font-size-sm) !important;
-  border-radius: var(--radius-sm) !important;
-  background: var(--color-surface) !important;
-  border-color: var(--color-border) !important;
-  transition: border-color var(--transition), box-shadow var(--transition), background var(--transition) !important;
-}
-
-.mentor-edit-input:focus {
-  border-color: var(--color-primary) !important;
-  box-shadow: 0 0 0 3px var(--color-primary-ghost) !important;
-  background: var(--color-surface) !important;
-}
-
-.mentor-edit-input[type='number'] {
-  width: 84px;
-  min-width: 84px;
   text-align: center;
+  border-radius: var(--radius-sm) !important;
 }
 
-.mentor-edit-input:disabled {
+.mentor-edit-sc-na {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted) !important;
+  font-size: var(--font-size-xs) !important;
+  font-style: italic;
   background: var(--color-surface-alt) !important;
   border-color: var(--color-border-light) !important;
-  color: var(--color-text-muted) !important;
-  cursor: not-allowed;
+  cursor: default;
+  pointer-events: none;
+  min-height: 36px;
 }
 
-.mentor-edit-remarks-input {
-  min-width: 160px;
-  text-align: left !important;
+/* Card Footer: remarks + save */
+.mentor-edit-sc-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.mentor-edit-sc-remarks {
+  flex: 1;
+  font-size: var(--font-size-sm) !important;
+  padding: var(--space-2) var(--space-3) !important;
+  border-radius: var(--radius-sm) !important;
 }
 
 /* ── Save Button ──────────────────────────────── */
 .mentor-edit-save-btn {
   min-width: 82px;
+  flex-shrink: 0;
   gap: var(--space-1);
   font-size: var(--font-size-xs) !important;
 }
@@ -453,7 +518,7 @@ table.mentor-edit-table tr.mentor-edit-row--saved td {
 @media (max-width: 960px) {
   .mentor-edit-profile-header {
     flex-wrap: wrap;
-    padding: var(--space-4) var(--space-4);
+    padding: var(--space-4);
   }
 
   .mentor-edit-profile-status {
@@ -463,13 +528,14 @@ table.mentor-edit-table tr.mentor-edit-row--saved td {
     justify-content: flex-start;
   }
 
-  .mentor-edit-input[type='number'] {
-    width: 72px;
-    min-width: 72px;
+  .mentor-edit-subjects-grid {
+    grid-template-columns: 1fr;
   }
+}
 
-  .mentor-edit-remarks-input {
-    min-width: 130px;
+@media (max-width: 520px) {
+  .mentor-edit-sc-inputs {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 

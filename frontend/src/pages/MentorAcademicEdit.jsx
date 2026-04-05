@@ -7,6 +7,10 @@ import {
 } from '../api/placement';
 import './Academics.css';
 
+const CIA_EXAM_MAX = 50;
+const PRACTICAL_EXAM_MAX = 100;
+const FINAL_EXAM_MAX = 100;
+
 function toNullableNumber(value) {
   if (value === '' || value === null || value === undefined) return null;
   const parsed = Number(value);
@@ -209,164 +213,169 @@ export default function MentorAcademicEdit() {
 
       {/* ── Main Content ────────────────────────────────────── */}
       {student && (
-        <section className="card mentor-edit-main-card">
-
-          {/* Student Profile Header */}
-          <div className="mentor-edit-profile-header">
-            <div className="mentor-edit-avatar">
-              {getInitials(student.studentName)}
+        <>
+          {/* Student Profile Card */}
+          <section className="card mentor-edit-profile-card">
+            <div className="mentor-edit-profile-header">
+              <div className="mentor-edit-avatar">
+                {getInitials(student.studentName)}
+              </div>
+              <div className="mentor-edit-profile-info">
+                <h2 className="mentor-edit-student-name">{student.studentName}</h2>
+                <p className="mentor-edit-student-meta-line">
+                  {student.registerNumber && <span>{student.registerNumber}</span>}
+                  {student.registerNumber && student.department && <span className="mentor-edit-meta-dot">·</span>}
+                  {student.department && <span>{student.department}</span>}
+                </p>
+              </div>
+              <div className="mentor-edit-profile-status">
+                <span className={`badge ${statusBadgeClass(student.semesterStatus || 'draft')}`}>
+                  {locked && <Lock size={10} />}
+                  {student.semesterStatus || 'draft'}
+                </span>
+                <span className="mentor-edit-subject-count">{subjects.length} subjects</span>
+              </div>
             </div>
-            <div className="mentor-edit-profile-info">
-              <h2 className="mentor-edit-student-name">{student.studentName}</h2>
-              <p className="mentor-edit-student-meta-line">
-                {student.registerNumber && <span>{student.registerNumber}</span>}
-                {student.registerNumber && student.department && <span className="mentor-edit-meta-dot">·</span>}
-                {student.department && <span>{student.department}</span>}
-              </p>
-            </div>
-            <div className="mentor-edit-profile-status">
-              <span className={`badge ${statusBadgeClass(student.semesterStatus || 'draft')}`}>
-                {locked && <Lock size={10} />}
-                {student.semesterStatus || 'draft'}
-              </span>
-              <span className="mentor-edit-subject-count">{subjects.length} subjects</span>
-            </div>
-          </div>
+          </section>
 
-          <div className="mentor-edit-divider" />
-
-          {/* Marks Table */}
+          {/* Subject Cards Grid */}
           {subjects.length > 0 ? (
-            <div className="table-wrap mentor-edit-table-wrap">
-              <table className="mentor-edit-table">
-                <thead>
-                  <tr className="mentor-edit-col-group-row">
-                    <th colSpan={2} className="mentor-edit-col-group mentor-edit-col-group--subject">Subject</th>
-                    <th colSpan={2} className="mentor-edit-col-group mentor-edit-col-group--cia">Continuous Assessment</th>
-                    <th className="mentor-edit-col-group mentor-edit-col-group--practical">Practical</th>
-                    <th className="mentor-edit-col-group mentor-edit-col-group--endsem">End Semester</th>
-                    <th className="mentor-edit-col-group mentor-edit-col-group--total">Total</th>
-                    <th className="mentor-edit-col-group mentor-edit-col-group--remarks">Remarks</th>
-                    <th className="mentor-edit-col-group mentor-edit-col-group--action" />
-                  </tr>
-                  <tr>
-                    <th>Code</th>
-                    <th>Subject Name</th>
-                    <th>CIA 1</th>
-                    <th>CIA 2</th>
-                    <th>Practical</th>
-                    <th>End Sem</th>
-                    <th>Total</th>
-                    <th>Remarks</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {subjects.map((subject) => {
-                    const rowKey = `${student.studentId}-${subject.subjectCode}`;
-                    const isSaving = savingRowKey === rowKey;
-                    const isSaved = savedRowKey === rowKey;
-                    const isLab = subject.subjectType !== 'THEORY';
-                    return (
-                      <tr key={rowKey} className={isSaved ? 'mentor-edit-row--saved' : ''}>
-                        <td>
-                          <div className="mentor-edit-code-cell">
-                            <span className="mentor-edit-subject-code">{subject.subjectCode}</span>
-                            <span className={`badge ${isLab ? 'badge-info' : 'badge-neutral'} mentor-edit-type-badge`}>
-                              {isLab ? <FlaskConical size={9} /> : <BookOpen size={9} />}
-                              {isLab ? 'Lab' : 'Theory'}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="mentor-edit-subject-name-cell">{subject.subjectName}</td>
-                        <td>
+            <div className="mentor-edit-subjects-grid">
+              {subjects.map((subject) => {
+                const rowKey = `${student.studentId}-${subject.subjectCode}`;
+                const isSaving = savingRowKey === rowKey;
+                const isSaved = savedRowKey === rowKey;
+                const isLab = subject.subjectType !== 'THEORY';
+                const totalNum = Number(subject.subjectTotal || 0);
+
+                return (
+                  <div
+                    key={rowKey}
+                    className={`card mentor-edit-subject-card mentor-edit-subject-card--${isLab ? 'lab' : 'theory'}${isSaved ? ' mentor-edit-subject-card--saved' : ''}${locked ? ' mentor-edit-subject-card--locked' : ''}`}
+                  >
+                    {/* Card Header */}
+                    <div className="mentor-edit-sc-header">
+                      <div className="mentor-edit-sc-identity">
+                        <span className="mentor-edit-sc-code">{subject.subjectCode}</span>
+                        <span className={`badge ${isLab ? 'badge-info' : 'badge-neutral'} mentor-edit-type-badge`}>
+                          {isLab ? <FlaskConical size={9} /> : <BookOpen size={9} />}
+                          {isLab ? 'Lab' : 'Theory'}
+                        </span>
+                      </div>
+                      <div className={`mentor-edit-sc-total-pill${totalNum > 0 ? ' mentor-edit-sc-total-pill--filled' : ''}`}>
+                        <span className="mentor-edit-sc-total-label">Total</span>
+                        <span className={`mentor-edit-sc-total-value${totalNum > 0 ? ' mentor-edit-sc-total-value--filled' : ''}`}>
+                          {formatScore(subject.subjectTotal)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="mentor-edit-sc-name">{subject.subjectName}</p>
+
+                    {/* Mark Inputs */}
+                    <div className="mentor-edit-sc-inputs">
+                      <div className="mentor-edit-sc-field mentor-edit-sc-field--cia">
+                        <label className="mentor-edit-sc-label">
+                          CIA 1 <span className="mentor-edit-max-tag">/50</span>
+                        </label>
+                        <input
+                          className="form-input mentor-edit-sc-input"
+                          type="number"
+                          value={subject.cia1}
+                          disabled={locked}
+                          min={0}
+                          max={CIA_EXAM_MAX}
+                          placeholder="0–50"
+                          onChange={(e) => updateSubject(subject.subjectCode, 'cia1', e.target.value)}
+                        />
+                      </div>
+                      <div className="mentor-edit-sc-field mentor-edit-sc-field--cia">
+                        <label className="mentor-edit-sc-label">
+                          CIA 2 <span className="mentor-edit-max-tag">/50</span>
+                        </label>
+                        <input
+                          className="form-input mentor-edit-sc-input"
+                          type="number"
+                          value={subject.cia2}
+                          disabled={locked}
+                          min={0}
+                          max={CIA_EXAM_MAX}
+                          placeholder="0–50"
+                          onChange={(e) => updateSubject(subject.subjectCode, 'cia2', e.target.value)}
+                        />
+                      </div>
+                      <div className="mentor-edit-sc-field mentor-edit-sc-field--practical">
+                        <label className="mentor-edit-sc-label">
+                          Practical <span className="mentor-edit-max-tag">/100</span>
+                        </label>
+                        {isLab ? (
                           <input
-                            className="form-input mentor-edit-input"
+                            className="form-input mentor-edit-sc-input"
                             type="number"
-                            value={subject.cia1}
+                            value={subject.practicalExam}
                             disabled={locked}
-                            placeholder="—"
-                            onChange={(e) => updateSubject(subject.subjectCode, 'cia1', e.target.value)}
+                            min={0}
+                            max={PRACTICAL_EXAM_MAX}
+                            placeholder="0–100"
+                            onChange={(e) => updateSubject(subject.subjectCode, 'practicalExam', e.target.value)}
                           />
-                        </td>
-                        <td>
-                          <input
-                            className="form-input mentor-edit-input"
-                            type="number"
-                            value={subject.cia2}
-                            disabled={locked}
-                            placeholder="—"
-                            onChange={(e) => updateSubject(subject.subjectCode, 'cia2', e.target.value)}
-                          />
-                        </td>
-                        <td>
-                          {isLab ? (
-                            <input
-                              className="form-input mentor-edit-input"
-                              type="number"
-                              value={subject.practicalExam}
-                              disabled={locked}
-                              placeholder="—"
-                              onChange={(e) => updateSubject(subject.subjectCode, 'practicalExam', e.target.value)}
-                            />
-                          ) : (
-                            <span className="mentor-edit-na">N/A</span>
-                          )}
-                        </td>
-                        <td>
-                          <input
-                            className="form-input mentor-edit-input"
-                            type="number"
-                            value={subject.finalExam}
-                            disabled={locked}
-                            placeholder="—"
-                            onChange={(e) => updateSubject(subject.subjectCode, 'finalExam', e.target.value)}
-                          />
-                        </td>
-                        <td>
-                          <span className="mentor-edit-total-score">
-                            {formatScore(subject.subjectTotal)}
-                          </span>
-                        </td>
-                        <td>
-                          <input
-                            className="form-input mentor-edit-input mentor-edit-remarks-input"
-                            value={subject.remarks}
-                            disabled={locked}
-                            placeholder="Optional"
-                            onChange={(e) => updateSubject(subject.subjectCode, 'remarks', e.target.value)}
-                          />
-                        </td>
-                        <td>
-                          <button
-                            className={`btn btn-sm mentor-edit-save-btn ${isSaved ? 'mentor-edit-save-btn--saved' : 'btn-primary'}`}
-                            disabled={locked || isSaving}
-                            onClick={() => saveSubject(subject)}
-                          >
-                            {isSaving ? (
-                              <span className="spinner" style={{ width: 13, height: 13, borderWidth: 2 }} />
-                            ) : isSaved ? (
-                              <CheckCircle2 size={13} />
-                            ) : (
-                              <Save size={13} />
-                            )}
-                            {isSaving ? 'Saving' : isSaved ? 'Saved' : 'Save'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        ) : (
+                          <div className="form-input mentor-edit-sc-input mentor-edit-sc-na">N/A</div>
+                        )}
+                      </div>
+                      <div className="mentor-edit-sc-field mentor-edit-sc-field--endsem">
+                        <label className="mentor-edit-sc-label">
+                          End Sem <span className="mentor-edit-max-tag">/100</span>
+                        </label>
+                        <input
+                          className="form-input mentor-edit-sc-input"
+                          type="number"
+                          value={subject.finalExam}
+                          disabled={locked}
+                          min={0}
+                          max={FINAL_EXAM_MAX}
+                          placeholder="0–100"
+                          onChange={(e) => updateSubject(subject.subjectCode, 'finalExam', e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Card Footer: Remarks + Save */}
+                    <div className="mentor-edit-sc-footer">
+                      <input
+                        className="form-input mentor-edit-sc-remarks"
+                        value={subject.remarks}
+                        disabled={locked}
+                        placeholder="Remarks (optional)"
+                        onChange={(e) => updateSubject(subject.subjectCode, 'remarks', e.target.value)}
+                      />
+                      <button
+                        className={`btn btn-sm mentor-edit-save-btn${isSaved ? ' mentor-edit-save-btn--saved' : ' btn-primary'}`}
+                        disabled={locked || isSaving}
+                        onClick={() => saveSubject(subject)}
+                      >
+                        {isSaving ? (
+                          <span className="spinner" style={{ width: 13, height: 13, borderWidth: 2 }} />
+                        ) : isSaved ? (
+                          <CheckCircle2 size={13} />
+                        ) : (
+                          <Save size={13} />
+                        )}
+                        {isSaving ? 'Saving' : isSaved ? 'Saved' : 'Save'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : (
-            <div className="empty-state">
+            <div className="card empty-state" style={{ padding: 'var(--space-16) var(--space-8)' }}>
               <BookOpen />
               <h3>No Subjects Found</h3>
               <p>No subjects are assigned for this semester and academic year.</p>
             </div>
           )}
-        </section>
+        </>
       )}
     </div>
   );

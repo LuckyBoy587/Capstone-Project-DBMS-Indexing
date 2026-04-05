@@ -60,6 +60,9 @@ public class AcademicPerformanceService {
             List.of(AcademicRecordStatus.PUBLISHED.getValue(), AcademicRecordStatus.LOCKED.getValue());
     private static final String DEFAULT_REGULATION = "R2021";
     private static final String DEFAULT_SCHEME_NAME = "SKCET_DEFAULT_2026";
+        private static final BigDecimal CIA_EXAM_MAX = BigDecimal.valueOf(50);
+        private static final BigDecimal PRACTICAL_EXAM_MAX = BigDecimal.valueOf(100);
+        private static final BigDecimal FINAL_EXAM_MAX = BigDecimal.valueOf(100);
 
     private static final Map<Integer, List<SemesterSubjectTemplate>> SEMESTER_SUBJECT_TEMPLATES = Map.of(
         6,
@@ -762,9 +765,9 @@ public class AcademicPerformanceService {
                                    boolean requireComplete) {
         AcademicSubjectType subjectType = parseSubjectType(subjectRecord.getSubjectType());
 
-        validateComponent("CIA 1", markEntry.getCia1(), markEntry.getAbsentCia1(), scheme.getCia1Max(), requireComplete);
-        validateComponent("CIA 2", markEntry.getCia2(), markEntry.getAbsentCia2(), scheme.getCia2Max(), requireComplete);
-        validateComponent("Final Exam", markEntry.getFinalExam(), markEntry.getAbsentFinal(), scheme.getFinalMax(), requireComplete);
+        validateComponent("CIA 1", markEntry.getCia1(), markEntry.getAbsentCia1(), CIA_EXAM_MAX, requireComplete);
+        validateComponent("CIA 2", markEntry.getCia2(), markEntry.getAbsentCia2(), CIA_EXAM_MAX, requireComplete);
+        validateComponent("Final Exam", markEntry.getFinalExam(), markEntry.getAbsentFinal(), FINAL_EXAM_MAX, requireComplete);
 
         if (subjectType == AcademicSubjectType.THEORY) {
             if (markEntry.getPracticalExam() != null) {
@@ -774,7 +777,7 @@ public class AcademicPerformanceService {
             validateComponent("Practical Exam",
                     markEntry.getPracticalExam(),
                     markEntry.getAbsentPractical(),
-                    scheme.getPracticalMax(),
+                    PRACTICAL_EXAM_MAX,
                     requireComplete);
         }
     }
@@ -810,10 +813,10 @@ public class AcademicPerformanceService {
             throw new BadRequestException("Invalid assessment scheme: total weight must be greater than zero");
         }
 
-        BigDecimal weighted = componentContribution(markEntry.getCia1(), markEntry.getAbsentCia1(), scheme.getCia1Max(), scheme.getCia1Weight())
-                .add(componentContribution(markEntry.getCia2(), markEntry.getAbsentCia2(), scheme.getCia2Max(), scheme.getCia2Weight()))
-                .add(componentContribution(markEntry.getPracticalExam(), markEntry.getAbsentPractical(), scheme.getPracticalMax(), scheme.getPracticalWeight()))
-                .add(componentContribution(markEntry.getFinalExam(), markEntry.getAbsentFinal(), scheme.getFinalMax(), scheme.getFinalWeight()));
+        BigDecimal weighted = componentContribution(markEntry.getCia1(), markEntry.getAbsentCia1(), CIA_EXAM_MAX, scheme.getCia1Weight())
+            .add(componentContribution(markEntry.getCia2(), markEntry.getAbsentCia2(), CIA_EXAM_MAX, scheme.getCia2Weight()))
+            .add(componentContribution(markEntry.getPracticalExam(), markEntry.getAbsentPractical(), PRACTICAL_EXAM_MAX, scheme.getPracticalWeight()))
+            .add(componentContribution(markEntry.getFinalExam(), markEntry.getAbsentFinal(), FINAL_EXAM_MAX, scheme.getFinalWeight()));
 
         BigDecimal normalized = weighted
                 .multiply(BigDecimal.valueOf(100))
@@ -978,6 +981,11 @@ public class AcademicPerformanceService {
     private AcademicSubjectRecordResponse toSubjectResponse(AcademicSubjectRecord subject,
                                                             AcademicMarkEntry markEntry,
                                                             AssessmentScheme scheme) {
+        AcademicSubjectType subjectType = parseSubjectType(subject.getSubjectType());
+        BigDecimal practicalMax = subjectType == AcademicSubjectType.THEORY
+            ? BigDecimal.ZERO
+            : PRACTICAL_EXAM_MAX;
+
         return new AcademicSubjectRecordResponse(
                 subject.getSubjectRecordId(),
                 subject.getSubjectCode(),
@@ -995,10 +1003,10 @@ public class AcademicPerformanceService {
                 markEntry != null && Boolean.TRUE.equals(markEntry.getAbsentFinal()),
                 markEntry != null ? markEntry.getRemarks() : null,
                 markEntry != null ? safeScale(markEntry.getSubjectTotal()) : BigDecimal.ZERO,
-                safeScale(scheme.getCia1Max()),
-                safeScale(scheme.getCia2Max()),
-                safeScale(scheme.getPracticalMax()),
-                safeScale(scheme.getFinalMax()),
+                safeScale(CIA_EXAM_MAX),
+                safeScale(CIA_EXAM_MAX),
+                safeScale(practicalMax),
+                safeScale(FINAL_EXAM_MAX),
                 safeScale(scheme.getCia1Weight()),
                 safeScale(scheme.getCia2Weight()),
                 safeScale(scheme.getPracticalWeight()),

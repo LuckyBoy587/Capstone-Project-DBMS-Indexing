@@ -128,9 +128,9 @@ INSERT INTO ASSESSMENT_SCHEME (
   pass_rules,
   is_active
 ) VALUES
-  ('SKCET_DEFAULT_2026', 'THEORY', 20, 20, 0, 100, 15, 15, 0, 70, 'Pass if final_exam >= 40 and overall >= 50', TRUE),
-  ('SKCET_DEFAULT_2026', 'PRACTICAL', 20, 20, 50, 50, 15, 15, 35, 35, 'Pass if practical_exam + final_exam >= 50', TRUE),
-  ('SKCET_DEFAULT_2026', 'THEORY_PRACTICAL', 20, 20, 40, 100, 10, 10, 20, 60, 'Pass if final_exam >= 40 and overall >= 50', TRUE)
+  ('SKCET_DEFAULT_2026', 'THEORY', 50, 50, 0, 100, 15, 15, 0, 70, 'Pass if final_exam >= 40 and overall >= 50', TRUE),
+  ('SKCET_DEFAULT_2026', 'PRACTICAL', 50, 50, 100, 100, 15, 15, 35, 35, 'Pass if practical_exam + final_exam >= 50', TRUE),
+  ('SKCET_DEFAULT_2026', 'THEORY_PRACTICAL', 50, 50, 100, 100, 10, 10, 20, 60, 'Pass if final_exam >= 40 and overall >= 50', TRUE)
 ON DUPLICATE KEY UPDATE
   cia1_max = VALUES(cia1_max),
   cia2_max = VALUES(cia2_max),
