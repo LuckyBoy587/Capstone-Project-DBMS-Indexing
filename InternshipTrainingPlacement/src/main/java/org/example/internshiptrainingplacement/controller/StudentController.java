@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.example.internshiptrainingplacement.dto.ApplicationCreateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
+import org.example.internshiptrainingplacement.dto.AcademicCgpaResponse;
 import org.example.internshiptrainingplacement.dto.AcademicOverviewResponse;
 import org.example.internshiptrainingplacement.dto.AcademicSemesterDetailResponse;
 import org.example.internshiptrainingplacement.dto.LeetCodeAccountRequest;
@@ -28,6 +29,7 @@ import org.example.internshiptrainingplacement.service.AuthenticatedStudentServi
 import org.example.internshiptrainingplacement.service.ApplicationService;
 import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
 import org.example.internshiptrainingplacement.service.AcademicPerformanceService;
+import org.example.internshiptrainingplacement.service.AcademicCgpaService;
 import org.example.internshiptrainingplacement.service.ProgressService;
 import org.example.internshiptrainingplacement.service.ReadinessService;
 import org.example.internshiptrainingplacement.service.ResumeService;
@@ -65,6 +67,7 @@ public class StudentController {
     private final ResumeService resumeService;
     private final AuthenticatedStudentService authenticatedStudentService;
     private final AcademicPerformanceService academicPerformanceService;
+    private final AcademicCgpaService academicCgpaService;
 
     public StudentController(StudentService studentService,
                              ProgressService progressService,
@@ -74,7 +77,8 @@ public class StudentController {
                              StudentSkillService studentSkillService,
                              ResumeService resumeService,
                              AuthenticatedStudentService authenticatedStudentService,
-                             AcademicPerformanceService academicPerformanceService) {
+                             AcademicPerformanceService academicPerformanceService,
+                             AcademicCgpaService academicCgpaService) {
         this.studentService = studentService;
         this.progressService = progressService;
         this.readinessService = readinessService;
@@ -84,6 +88,7 @@ public class StudentController {
         this.resumeService = resumeService;
         this.authenticatedStudentService = authenticatedStudentService;
         this.academicPerformanceService = academicPerformanceService;
+        this.academicCgpaService = academicCgpaService;
     }
 
     @GetMapping({"", "/profile"})
@@ -126,6 +131,12 @@ public class StudentController {
     @GetMapping("/academics")
     public AcademicOverviewResponse getMyAcademics() {
         return academicPerformanceService.getMyAcademicOverview();
+    }
+
+    @GetMapping("/academics/cgpa")
+    public AcademicCgpaResponse getMyAcademicCgpa() {
+        Long studentId = authenticatedStudentService.getAuthenticatedStudent().getStudentId();
+        return academicCgpaService.calculateForStudent(studentId);
     }
 
     @GetMapping("/academics/{semester}")

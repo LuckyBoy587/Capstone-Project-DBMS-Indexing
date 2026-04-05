@@ -94,6 +94,8 @@ public class AcademicPerformanceService {
     private final AssessmentSchemeRepository assessmentSchemeRepository;
     private final AcademicMarkAuditLogRepository auditLogRepository;
     private final ObjectMapper objectMapper;
+    private final AcademicCgpaService academicCgpaService;
+    private final ReadinessService readinessService;
 
     public AcademicPerformanceService(AuthenticatedStudentService authenticatedStudentService,
                                       AuthenticatedFacultyMentorService authenticatedFacultyMentorService,
@@ -105,7 +107,9 @@ public class AcademicPerformanceService {
                                       AcademicMarkEntryRepository markEntryRepository,
                                       AssessmentSchemeRepository assessmentSchemeRepository,
                                       AcademicMarkAuditLogRepository auditLogRepository,
-                                      ObjectMapper objectMapper) {
+                                      ObjectMapper objectMapper,
+                                      AcademicCgpaService academicCgpaService,
+                                      ReadinessService readinessService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.authenticatedFacultyMentorService = authenticatedFacultyMentorService;
         this.departmentCatalogService = departmentCatalogService;
@@ -117,6 +121,8 @@ public class AcademicPerformanceService {
         this.assessmentSchemeRepository = assessmentSchemeRepository;
         this.auditLogRepository = auditLogRepository;
         this.objectMapper = objectMapper;
+        this.academicCgpaService = academicCgpaService;
+        this.readinessService = readinessService;
     }
 
     @Transactional(readOnly = true)
@@ -483,6 +489,9 @@ public class AcademicPerformanceService {
                 Map.of("status", AcademicRecordStatus.DRAFT.getValue()),
                 Map.of("status", saved.getStatus(), "publishedAt", saved.getPublishedAt()));
 
+        academicCgpaService.refreshStudentCgpaSnapshot(saved.getStudent().getStudentId());
+        readinessService.recalculateForStudent(saved.getStudent());
+
         return toSummary(saved);
     }
 
@@ -529,6 +538,9 @@ public class AcademicPerformanceService {
                 mentor.getEmail(),
                 Map.of("status", AcademicRecordStatus.PUBLISHED.getValue()),
                 Map.of("status", saved.getStatus()));
+
+        academicCgpaService.refreshStudentCgpaSnapshot(saved.getStudent().getStudentId());
+        readinessService.recalculateForStudent(saved.getStudent());
 
         return toSummary(saved);
     }

@@ -23,6 +23,7 @@ export const getReadinessHistory = (from, to) =>
 
 // ─── Academics ─────────────────────────────────────────
 export const getMyAcademics = () => api.get('/student/academics');
+export const getMyAcademicCgpa = () => api.get('/student/academics/cgpa');
 
 export const getMyAcademicSemester = (semesterNo, academicYear) =>
   api.get(`/student/academics/${semesterNo}`, {
