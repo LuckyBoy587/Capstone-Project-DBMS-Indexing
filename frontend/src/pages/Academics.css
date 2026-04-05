@@ -46,6 +46,23 @@
   background: rgba(59, 130, 246, 0.08);
 }
 
+.student-mentor-note {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.student-marks-table th,
+.student-marks-table td {
+  white-space: nowrap;
+}
+
+.student-mentor-remarks {
+  max-width: 260px;
+  white-space: normal !important;
+  color: var(--color-text-secondary);
+}
+
 /* ══════════════════════════════════════════════════
    Mentor Academic Edit — Redesigned
    ══════════════════════════════════════════════════ */
@@ -123,6 +140,32 @@
 .mentor-edit-subtitle strong {
   color: var(--color-text);
   font-weight: 600;
+}
+
+.mentor-edit-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.mentor-edit-publish-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mentor-edit-publish-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-success);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* ── Alert ────────────────────────────────────── */

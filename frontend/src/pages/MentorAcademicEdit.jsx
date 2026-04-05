@@ -3,6 +3,7 @@ import { ArrowLeft, Lock, Save, CheckCircle2, BookOpen, FlaskConical } from 'luc
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   getMentorStudentAcademicMatrix,
+  publishMentorSemesterAcademics,
   updateMentorAcademicMatrixRow,
 } from '../api/placement';
 import './Academics.css';
@@ -67,6 +68,7 @@ export default function MentorAcademicEdit() {
 
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [savingRowKey, setSavingRowKey] = useState(null);
   const [savedRowKey, setSavedRowKey] = useState(null);
   const [msg, setMsg] = useState(null);
@@ -156,7 +158,28 @@ export default function MentorAcademicEdit() {
     }
   }
 
-  const locked = String(student?.semesterStatus || 'draft').toLowerCase() !== 'draft';
+  async function publishSemesterForStudentView() {
+    if (!student?.semesterRecordId) {
+      setMsg({ type: 'danger', text: 'Semester record is not ready to publish yet.' });
+      return;
+    }
+
+    setPublishing(true);
+    setMsg(null);
+    try {
+      await publishMentorSemesterAcademics(student.semesterRecordId);
+      await loadStudentMatrix();
+      setMsg({ type: 'success', text: 'Semester published. It is now visible in student Academics.' });
+    } catch (err) {
+      setMsg({ type: 'danger', text: err.response?.data?.message || 'Failed to publish semester.' });
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  const semesterStatus = String(student?.semesterStatus || 'draft').toLowerCase();
+  const locked = semesterStatus !== 'draft';
+  const canPublish = Boolean(student?.semesterRecordId) && semesterStatus === 'draft' && !loading && !savingRowKey && !publishing;
   const subjects = student?.subjects || [];
 
   return (
@@ -181,6 +204,25 @@ export default function MentorAcademicEdit() {
           <p className="mentor-edit-subtitle">
             Academic Year <strong>{academicYear}</strong> &nbsp;·&nbsp; Semester <strong>{semesterNo}</strong>
           </p>
+        </div>
+        <div className="mentor-edit-hero-actions">
+          {student && semesterStatus === 'draft' && (
+            <button
+              className="btn btn-primary mentor-edit-publish-btn"
+              disabled={!canPublish}
+              onClick={publishSemesterForStudentView}
+            >
+              {publishing ? (
+                <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
+              ) : (
+                <CheckCircle2 size={15} />
+              )}
+              {publishing ? 'Publishing...' : 'Publish For Student'}
+            </button>
+          )}
+          {student && semesterStatus !== 'draft' && (
+            <span className="mentor-edit-publish-chip">Published for student view</span>
+          )}
         </div>
       </div>
 

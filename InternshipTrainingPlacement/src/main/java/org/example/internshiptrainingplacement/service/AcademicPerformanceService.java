@@ -447,8 +447,7 @@ public class AcademicPerformanceService {
         ensureMentorCanAccessStudent(mentor, semesterRecord.getStudent().getStudentId());
         assertStatus(semesterRecord, AcademicRecordStatus.DRAFT, "Only draft records can be published");
 
-        List<AcademicSubjectRecord> subjects = subjectRecordRepository
-                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecordId);
+        List<AcademicSubjectRecord> subjects = alignSemesterSubjectsToConfiguredTemplate(semesterRecord);
         if (subjects.isEmpty()) {
             throw new BadRequestException("Cannot publish semester without subjects");
         }
@@ -485,6 +484,32 @@ public class AcademicPerformanceService {
                 Map.of("status", saved.getStatus(), "publishedAt", saved.getPublishedAt()));
 
         return toSummary(saved);
+    }
+
+    private List<AcademicSubjectRecord> alignSemesterSubjectsToConfiguredTemplate(AcademicSemesterRecord semesterRecord) {
+        List<AcademicSubjectRecord> existingSubjects = subjectRecordRepository
+                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getSemesterRecordId());
+
+        List<SemesterSubjectTemplate> templates = SEMESTER_SUBJECT_TEMPLATES.get(semesterRecord.getSemesterNo());
+        if (templates == null || templates.isEmpty()) {
+            return existingSubjects;
+        }
+
+        Set<String> allowedSubjectCodes = templates.stream()
+                .map(template -> template.subjectCode().toUpperCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+
+        List<AcademicSubjectRecord> staleSubjects = existingSubjects.stream()
+                .filter(subject -> !allowedSubjectCodes.contains(subject.getSubjectCode().toUpperCase(Locale.ROOT)))
+                .toList();
+
+        if (staleSubjects.isEmpty()) {
+            return existingSubjects;
+        }
+
+        subjectRecordRepository.deleteAll(staleSubjects);
+        return subjectRecordRepository
+                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getSemesterRecordId());
     }
 
     public AcademicSemesterSummaryResponse lockSemester(Long semesterRecordId) {

@@ -39,6 +39,24 @@ function statusBadgeClass(status) {
   return 'badge-warning';
 }
 
+function formatMentorMark(value, absent, max) {
+  if (absent) return 'AB';
+  if (value === null || value === undefined) return '-';
+
+  const safeMax = toNullableNumber(max);
+  if (safeMax !== null && safeMax > 0) {
+    return `${formatScore(value)} / ${formatScore(safeMax)}`;
+  }
+  return formatScore(value);
+}
+
+function formatDateTime(value) {
+  if (!value) return 'N/A';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleString();
+}
+
 export default function Academics() {
   const { roles = [] } = useAuth();
 
@@ -109,7 +127,7 @@ function StudentAcademics() {
       <div className="page-header academics-header">
         <div>
           <h1>Academic Records</h1>
-          <p>View your published semester marks and academic score breakdown.</p>
+          <p>View semester marks entered by your mentor after they are published.</p>
         </div>
         <button className="btn btn-outline" onClick={fetchOverview}>
           <RefreshCw size={16} /> Refresh
@@ -174,12 +192,12 @@ function StudentAcademics() {
               </table>
             </div>
           ) : (
-            <p className="text-muted">No published records available yet.</p>
+            <p className="text-muted">No published records available yet. Ask your mentor to publish this semester's marks.</p>
           )}
         </section>
 
         <section className="card">
-          <h3>Semester Detail</h3>
+          <h3>Mentor Entered Semester Detail</h3>
           {detail ? (
             <>
               <div className="detail-grid-cols">
@@ -187,12 +205,19 @@ function StudentAcademics() {
                 <DetailRow label="Academic Year" value={detail.semester?.academicYear} />
                 <DetailRow label="Regulation" value={detail.semester?.regulation || 'N/A'} />
                 <DetailRow label="Scheme" value={detail.semester?.schemeName} />
+                <DetailRow label="Status" value={detail.semester?.status || 'N/A'} />
+                <DetailRow label="Published By" value={detail.semester?.publishedBy || 'N/A'} />
+                <DetailRow label="Published At" value={formatDateTime(detail.semester?.publishedAt)} />
                 <DetailRow label="Academic Score" value={formatScore(detail.semester?.academicScore)} />
                 <DetailRow label="Total Marks" value={formatScore(detail.semester?.totalMarks)} />
               </div>
 
+              <p className="student-mentor-note">
+                Marks below are the latest published details entered by your mentor.
+              </p>
+
               <div className="table-wrap">
-                <table>
+                <table className="student-marks-table">
                   <thead>
                     <tr>
                       <th>Code</th>
@@ -203,6 +228,7 @@ function StudentAcademics() {
                       <th>Practical</th>
                       <th>Final</th>
                       <th>Total</th>
+                      <th>Mentor Remarks</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -211,13 +237,21 @@ function StudentAcademics() {
                         <td>{sub.subjectCode}</td>
                         <td>{sub.subjectName}</td>
                         <td>{sub.subjectType}</td>
-                        <td>{sub.absentCia1 ? 'AB' : formatScore(sub.cia1)}</td>
-                        <td>{sub.absentCia2 ? 'AB' : formatScore(sub.cia2)}</td>
-                        <td>{sub.absentPractical ? 'AB' : sub.practicalExam == null ? '-' : formatScore(sub.practicalExam)}</td>
-                        <td>{sub.absentFinal ? 'AB' : formatScore(sub.finalExam)}</td>
+                        <td>{formatMentorMark(sub.cia1, sub.absentCia1, sub.cia1Max)}</td>
+                        <td>{formatMentorMark(sub.cia2, sub.absentCia2, sub.cia2Max)}</td>
+                        <td>{formatMentorMark(sub.practicalExam, sub.absentPractical, sub.practicalMax)}</td>
+                        <td>{formatMentorMark(sub.finalExam, sub.absentFinal, sub.finalMax)}</td>
                         <td>{formatScore(sub.subjectTotal)}</td>
+                        <td className="student-mentor-remarks">{sub.remarks || '-'}</td>
                       </tr>
                     ))}
+                    {!(detail.subjects || []).length && (
+                      <tr>
+                        <td colSpan={10} className="text-muted" style={{ textAlign: 'center' }}>
+                          No subject details are available for this semester.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
