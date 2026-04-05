@@ -58,7 +58,7 @@ public class StudentService {
                 personalEmail,
                 student.getPhone(),
                 student.getCollegeRollNo(),
-                departmentCatalogService.displayNameFor(student.getDepartment()),
+                departmentCatalogService.displayCodeFor(student.getDepartment()),
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
                 student.getCgpa(),

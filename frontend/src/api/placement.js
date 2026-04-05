@@ -74,6 +74,30 @@ export const getMentorAcademicMatrix = ({
     },
   });
 
+export const getMentorAcademicStudents = ({
+  academicYear,
+  page = 0,
+  size = 20,
+} = {}) =>
+  api.get('/v1/faculty-mentor/academics/students', {
+    params: {
+      academicYear,
+      page,
+      size,
+    },
+  });
+
+export const getMentorStudentAcademicMatrix = (studentId, {
+  academicYear,
+  semesterNo,
+} = {}) =>
+  api.get(`/v1/faculty-mentor/academics/students/${studentId}/matrix`, {
+    params: {
+      academicYear,
+      semesterNo,
+    },
+  });
+
 export const updateMentorAcademicMatrixRow = (studentId, payload) =>
   api.put(`/v1/faculty-mentor/academics/matrix/students/${studentId}`, payload);
 

@@ -5,19 +5,19 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Pencil,
   RefreshCw,
-  Save,
   Search,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   getMyAcademics,
   getMyAcademicSemester,
 } from '../api/student';
 import {
-  getMentorAcademicMatrix,
+  getMentorAcademicStudents,
   getPlacementCellStudentAcademicAggregate,
-  updateMentorAcademicMatrixRow,
 } from '../api/placement';
 import './Academics.css';
 
@@ -232,135 +232,66 @@ function StudentAcademics() {
 }
 
 function MentorAcademics() {
+  const navigate = useNavigate();
   const [academicYear, setAcademicYear] = useState(new Date().getFullYear());
-  const [semesterNo, setSemesterNo] = useState(6);
-
-  const [rows, setRows] = useState([]);
+  const [students, setStudents] = useState([]);
   const [page, setPage] = useState(0);
   const [size] = useState(10);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [hasLoaded, setHasLoaded] = useState(false);
 
-  const [loadingMatrix, setLoadingMatrix] = useState(false);
-  const [savingRowKey, setSavingRowKey] = useState(null);
+  const [loadingStudents, setLoadingStudents] = useState(false);
   const [msg, setMsg] = useState(null);
 
   const canSubmit = useMemo(
-    () => academicYear && semesterNo,
-    [academicYear, semesterNo]
+    () => academicYear,
+    [academicYear]
   );
 
-  async function fetchMatrix(targetPage = page) {
+  async function fetchStudents(targetPage = page) {
     if (!canSubmit) return;
-    setLoadingMatrix(true);
+    setLoadingStudents(true);
     setMsg(null);
     try {
-      const { data } = await getMentorAcademicMatrix({
+      const { data } = await getMentorAcademicStudents({
         academicYear: Number(academicYear),
-        semesterNo: Number(semesterNo),
         page: targetPage,
         size,
       });
 
-      const normalized = (data?.content || []).map((row) => ({
-        ...row,
-        subjects: (row.subjects || []).map((subject) => ({
-          ...subject,
-          cia1: subject.cia1 ?? '',
-          cia2: subject.cia2 ?? '',
-          practicalExam: subject.practicalExam ?? '',
-          finalExam: subject.finalExam ?? '',
-          remarks: subject.remarks || '',
-        })),
-      }));
-
-      setRows(normalized);
+      const normalized = data?.content || [];
+      setStudents(normalized);
       setPage(data?.number ?? targetPage);
       setTotalPages(data?.totalPages ?? 0);
       setTotalElements(data?.totalElements ?? normalized.length);
       setHasLoaded(true);
     } catch (err) {
-      setRows([]);
+      setStudents([]);
       setTotalPages(0);
       setTotalElements(0);
       setHasLoaded(true);
-      setMsg({ type: 'danger', text: err.response?.data?.message || 'Failed to load student matrix.' });
+      setMsg({ type: 'danger', text: err.response?.data?.message || 'Failed to load students.' });
     } finally {
-      setLoadingMatrix(false);
-    }
-  }
-
-  function updateRow(studentId, subjectCode, key, value) {
-    setRows((prev) => prev.map((row) => (
-      row.studentId !== studentId
-        ? row
-        : {
-            ...row,
-            subjects: (row.subjects || []).map((subject) => (
-              subject.subjectCode === subjectCode
-                ? { ...subject, [key]: value }
-                : subject
-            )),
-          }
-    )));
-  }
-
-  async function saveRow(student, subject) {
-    const rowKey = `${student.studentId}-${subject.subjectCode}`;
-    setSavingRowKey(rowKey);
-    setMsg(null);
-    try {
-      const payload = {
-        semesterNo: Number(semesterNo),
-        academicYear: Number(academicYear),
-        subjectCode: subject.subjectCode,
-        cia1: toNullableNumber(subject.cia1),
-        cia2: toNullableNumber(subject.cia2),
-        practicalExam: subject.subjectType === 'THEORY' ? null : toNullableNumber(subject.practicalExam),
-        finalExam: toNullableNumber(subject.finalExam),
-        absentCia1: false,
-        absentCia2: false,
-        absentPractical: false,
-        absentFinal: false,
-        remarks: subject.remarks || null,
-      };
-
-      const { data } = await updateMentorAcademicMatrixRow(student.studentId, payload);
-      setRows((prev) => prev.map((item) => (
-        item.studentId === student.studentId
-          ? {
-              ...data,
-              subjects: (data.subjects || []).map((nextSubject) => ({
-                ...nextSubject,
-                cia1: nextSubject.cia1 ?? '',
-                cia2: nextSubject.cia2 ?? '',
-                practicalExam: nextSubject.practicalExam ?? '',
-                finalExam: nextSubject.finalExam ?? '',
-                remarks: nextSubject.remarks || '',
-              })),
-            }
-          : item
-      )));
-      setMsg({ type: 'success', text: `Saved ${subject.subjectCode} marks for ${student.studentName}.` });
-    } catch (err) {
-      setMsg({ type: 'danger', text: err.response?.data?.message || `Failed to save ${subject.subjectCode} marks.` });
-    } finally {
-      setSavingRowKey(null);
+      setLoadingStudents(false);
     }
   }
 
   function onPageChange(nextPage) {
     if (nextPage < 0 || nextPage >= totalPages) return;
-    fetchMatrix(nextPage);
+    fetchStudents(nextPage);
+  }
+
+  function goToEdit(studentId) {
+    navigate(`/academics/students/${studentId}?academicYear=${Number(academicYear)}&semesterNo=6`);
   }
 
   return (
     <div className="academics-page">
       <div className="page-header academics-header">
         <div>
-          <h1>Mentor Academic Matrix</h1>
-          <p>Filter by academic year and semester to load subjects and enter marks for assigned students.</p>
+          <h1>Mentor Academics</h1>
+          <p>Filter students by academic year and open a dedicated edit screen for each student.</p>
         </div>
       </div>
 
@@ -372,13 +303,9 @@ function MentorAcademics() {
             <label className="form-label">Academic Year</label>
             <input className="form-input" type="number" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} />
           </div>
-          <div className="form-group">
-            <label className="form-label">Semester</label>
-            <input className="form-input" type="number" min={1} max={12} value={semesterNo} onChange={(e) => setSemesterNo(e.target.value)} />
-          </div>
           <div className="form-group form-actions-inline">
-            <button className="btn btn-outline" onClick={() => fetchMatrix(0)} disabled={!canSubmit || loadingMatrix}>
-              <Search size={15} /> {loadingMatrix ? 'Loading...' : 'Load Students'}
+            <button className="btn btn-outline" onClick={() => fetchStudents(0)} disabled={!canSubmit || loadingStudents}>
+              <Search size={15} /> {loadingStudents ? 'Loading...' : 'Load Students'}
             </button>
           </div>
         </div>
@@ -386,7 +313,7 @@ function MentorAcademics() {
 
       <section className="card">
         <div className="card-header-row">
-          <h3>Marks Matrix ({totalElements} students)</h3>
+          <h3>Students ({totalElements})</h3>
         </div>
 
         <div className="table-wrap">
@@ -395,103 +322,28 @@ function MentorAcademics() {
               <tr>
                 <th>Student</th>
                 <th>Register No</th>
-                <th>Subject Code</th>
-                <th>Subject Name</th>
-                <th>CIA1</th>
-                <th>CIA2</th>
-                <th>Practical</th>
-                <th>End Sem</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Remarks</th>
+                <th>Department</th>
+                <th>Graduation Year</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((student) => {
-                const subjects = student.subjects || [];
-                const locked = String(student.semesterStatus || 'draft').toLowerCase() !== 'draft';
-
-                if (!subjects.length) {
-                  return (
-                    <tr key={student.studentId}>
-                      <td>{student.studentName}</td>
-                      <td>{student.registerNumber || '-'}</td>
-                      <td colSpan={10} className="text-muted">No subjects configured for this semester.</td>
-                    </tr>
-                  );
-                }
-
-                return subjects.map((subject, index) => {
-                  const rowKey = `${student.studentId}-${subject.subjectCode}`;
-                  return (
-                    <tr key={rowKey}>
-                      {index === 0 && <td rowSpan={subjects.length}>{student.studentName}</td>}
-                      {index === 0 && <td rowSpan={subjects.length}>{student.registerNumber || '-'}</td>}
-                      <td>{subject.subjectCode}</td>
-                      <td>{subject.subjectName}</td>
-                      <td>
-                        <input
-                          className="form-input"
-                          type="number"
-                          value={subject.cia1}
-                          disabled={locked}
-                          onChange={(e) => updateRow(student.studentId, subject.subjectCode, 'cia1', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="form-input"
-                          type="number"
-                          value={subject.cia2}
-                          disabled={locked}
-                          onChange={(e) => updateRow(student.studentId, subject.subjectCode, 'cia2', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="form-input"
-                          type="number"
-                          value={subject.practicalExam}
-                          disabled={locked || subject.subjectType === 'THEORY'}
-                          onChange={(e) => updateRow(student.studentId, subject.subjectCode, 'practicalExam', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className="form-input"
-                          type="number"
-                          value={subject.finalExam}
-                          disabled={locked}
-                          onChange={(e) => updateRow(student.studentId, subject.subjectCode, 'finalExam', e.target.value)}
-                        />
-                      </td>
-                      <td>{formatScore(subject.subjectTotal)}</td>
-                      <td><span className={`badge ${statusBadgeClass(student.semesterStatus || 'draft')}`}>{student.semesterStatus || 'draft'}</span></td>
-                      <td>
-                        <input
-                          className="form-input"
-                          value={subject.remarks}
-                          disabled={locked}
-                          onChange={(e) => updateRow(student.studentId, subject.subjectCode, 'remarks', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          className="btn btn-primary btn-sm"
-                          disabled={locked || savingRowKey === rowKey}
-                          onClick={() => saveRow(student, subject)}
-                        >
-                          <Save size={14} /> {savingRowKey === rowKey ? 'Saving...' : 'Save'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                });
-              })}
-              {!rows.length && hasLoaded && (
+              {students.map((student) => (
+                <tr key={student.studentId}>
+                  <td>{student.studentName}</td>
+                  <td>{student.registerNumber || '-'}</td>
+                  <td>{student.department || '-'}</td>
+                  <td>{student.graduationYear || '-'}</td>
+                  <td>
+                    <button className="btn btn-primary btn-sm" onClick={() => goToEdit(student.studentId)}>
+                      <Pencil size={14} /> Edit Academic Details
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {!students.length && hasLoaded && (
                 <tr>
-                  <td colSpan={12} className="text-muted" style={{ textAlign: 'center' }}>
+                  <td colSpan={5} className="text-muted" style={{ textAlign: 'center' }}>
                     No students found for the selected academic year.
                   </td>
                 </tr>
@@ -502,11 +354,11 @@ function MentorAcademics() {
 
         {totalPages > 1 && (
           <div className="pagination">
-            <button onClick={() => onPageChange(page - 1)} disabled={page === 0 || loadingMatrix}>
+            <button onClick={() => onPageChange(page - 1)} disabled={page === 0 || loadingStudents}>
               <ChevronLeft size={16} />
             </button>
             <span className="pagination-info">Page {page + 1} of {totalPages}</span>
-            <button onClick={() => onPageChange(page + 1)} disabled={page >= totalPages - 1 || loadingMatrix}>
+            <button onClick={() => onPageChange(page + 1)} disabled={page >= totalPages - 1 || loadingStudents}>
               <ChevronRight size={16} />
             </button>
           </div>

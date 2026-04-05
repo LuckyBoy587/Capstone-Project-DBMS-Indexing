@@ -132,6 +132,11 @@ public class DepartmentCatalogService {
                 .orElseGet(() -> value == null ? null : value.trim());
     }
 
+    public String displayCodeFor(String value) {
+        return normalizeToCode(value)
+                .orElseGet(() -> value == null ? null : value.trim().toUpperCase(Locale.ROOT));
+    }
+
     private void loadCatalog() {
         try (InputStream inputStream = new ClassPathResource("departments.json").getInputStream()) {
             List<DepartmentFileRow> rows = objectMapper.readValue(inputStream, new TypeReference<>() {

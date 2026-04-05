@@ -361,24 +361,6 @@ CREATE TABLE FACULTY_MENTOR (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE STUDENT_MENTOR_ASSIGNMENT (
-  assignment_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  student_id INT UNSIGNED NOT NULL,
-  mentor_id INT UNSIGNED NOT NULL,
-  assigned_by_user_id INT UNSIGNED NULL,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  CONSTRAINT uq_student_mentor_assignment_student UNIQUE (student_id),
-  CONSTRAINT fk_student_mentor_assignment_student
-    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
-  CONSTRAINT fk_student_mentor_assignment_mentor
-    FOREIGN KEY (mentor_id) REFERENCES FACULTY_MENTOR(mentor_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_student_mentor_assignment_assigned_by
-    FOREIGN KEY (assigned_by_user_id) REFERENCES PLACEMENT_CELL_USER(placement_user_id) ON DELETE SET NULL,
-  INDEX idx_student_mentor_assignment_mentor_active (mentor_id, is_active)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE APPLICATION_MENTOR_APPROVAL (
   approval_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   application_id INT UNSIGNED NOT NULL,
@@ -405,7 +387,6 @@ SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE DRIVE_ROUND;
 TRUNCATE TABLE APPLICATION_ROUND_PROGRESS;
 TRUNCATE TABLE APPLICATION_MENTOR_APPROVAL;
-TRUNCATE TABLE STUDENT_MENTOR_ASSIGNMENT;
 TRUNCATE TABLE ACADEMIC_MARK_AUDIT_LOG;
 TRUNCATE TABLE ACADEMIC_MARK_ENTRY;
 TRUNCATE TABLE ACADEMIC_SUBJECT_RECORD;
@@ -430,9 +411,9 @@ INSERT INTO STUDENT (
   student_id, full_name, onboarding_status, phone, college_roll_no, department,
   year_of_study, graduation_year, cgpa, is_active, created_at, updated_at
 ) VALUES
-  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
-  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
-  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
+  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'IT', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'CSE', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
+  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'ECE', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
   (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
 
 INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) VALUES
@@ -463,9 +444,9 @@ INSERT INTO PLACEMENT_DRIVE (
   job_type, stipend_range, min_cgpa, min_readiness_score, graduation_year,
   allowed_departments_csv, required_skills_csv, application_deadline, status, is_published, mentor_approval_required, created_at
 ) VALUES
-  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'Information Technology, Computer Science', 'Java, Spring Boot, SQL', '2026-03-31 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-01 10:00:00'),
-  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'Computer Science, Information Technology', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-02 10:15:00'),
-  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'Information Technology, Electronics and Communication', 'System Design, Docker, Linux', '2026-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
+  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'IT, CSE', 'Java, Spring Boot, SQL', '2026-03-31 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-01 10:00:00'),
+  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'CSE, IT', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, FALSE, '2026-02-02 10:15:00'),
+  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'IT, ECE', 'System Design, Docker, Linux', '2026-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
 
 INSERT INTO DRIVE_ROUND (
   round_id, drive_id, round_name, round_type, round_order, scheduled_at, venue_or_link
@@ -572,15 +553,8 @@ INSERT INTO APPLICATION (
 INSERT INTO FACULTY_MENTOR (
   mentor_id, full_name, department, email, password_hash, is_active, created_at
 ) VALUES
-  (1, 'Dr. Priya Raman', 'Information Technology', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
-  (2, 'Dr. Karthik Raj', 'Computer Science', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
-
-INSERT INTO STUDENT_MENTOR_ASSIGNMENT (
-  assignment_id, student_id, mentor_id, assigned_by_user_id, is_active, assigned_at, updated_at
-) VALUES
-  (1, 1, 1, 1, TRUE, '2026-02-05 09:00:00', '2026-02-05 09:00:00'),
-  (2, 2, 2, 1, TRUE, '2026-02-05 09:05:00', '2026-02-05 09:05:00'),
-  (3, 3, 1, 1, TRUE, '2026-02-05 09:10:00', '2026-02-05 09:10:00');
+  (1, 'Dr. Priya Raman', 'IT', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
+  (2, 'Dr. Karthik Raj', 'CSE', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
 
 INSERT INTO APPLICATION_MENTOR_APPROVAL (
   approval_id, application_id, mentor_id, decision_status, remarks, decided_at, created_at, updated_at

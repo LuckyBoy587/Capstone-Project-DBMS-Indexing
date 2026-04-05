@@ -339,24 +339,6 @@ CREATE TABLE FACULTY_MENTOR (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE STUDENT_MENTOR_ASSIGNMENT (
-  assignment_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  student_id INT UNSIGNED NOT NULL,
-  mentor_id INT UNSIGNED NOT NULL,
-  assigned_by_user_id INT UNSIGNED NULL,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  CONSTRAINT uq_student_mentor_assignment_student UNIQUE (student_id),
-  CONSTRAINT fk_student_mentor_assignment_student
-    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
-  CONSTRAINT fk_student_mentor_assignment_mentor
-    FOREIGN KEY (mentor_id) REFERENCES FACULTY_MENTOR(mentor_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_student_mentor_assignment_assigned_by
-    FOREIGN KEY (assigned_by_user_id) REFERENCES PLACEMENT_CELL_USER(placement_user_id) ON DELETE SET NULL,
-  INDEX idx_student_mentor_assignment_mentor_active (mentor_id, is_active)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE APPLICATION_MENTOR_APPROVAL (
   approval_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   application_id INT UNSIGNED NOT NULL,

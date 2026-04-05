@@ -1,6 +1,7 @@
 package org.example.internshiptrainingplacement.repository;
 
 import java.util.Optional;
+import java.util.Set;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,12 +41,12 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
            "WHERE (ga.email = :email OR ca.collegeEmail = :email) AND s.isActive = true")
     Optional<Student> findByAnyEmailAndIsActiveTrue(@Param("email") String email);
 
-    @Query("SELECT sma.student FROM StudentMentorAssignment sma " +
-           "WHERE sma.mentor.mentorId = :mentorId " +
-           "AND sma.isActive = true " +
-           "AND sma.student.isActive = true " +
-           "AND (:academicYear IS NULL OR sma.student.graduationYear = :academicYear)")
-    Page<Student> findAssignedStudentsByMentorAndAcademicYear(@Param("mentorId") Long mentorId,
-                                                              @Param("academicYear") Integer academicYear,
-                                                              Pageable pageable);
+    @Query("SELECT s FROM Student s " +
+           "WHERE s.isActive = true " +
+           "AND s.department IS NOT NULL " +
+           "AND UPPER(TRIM(s.department)) IN :departmentValues " +
+           "AND (:academicYear IS NULL OR s.graduationYear = :academicYear)")
+    Page<Student> findStudentsByDepartmentValuesAndAcademicYear(@Param("departmentValues") Set<String> departmentValues,
+                                                                @Param("academicYear") Integer academicYear,
+                                                                Pageable pageable);
 }

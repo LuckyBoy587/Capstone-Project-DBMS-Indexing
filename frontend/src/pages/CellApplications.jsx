@@ -447,7 +447,7 @@ export default function CellApplications() {
 
 const DEPT_ABBR = {
   'computer science engineering': 'CSE',
-  'computer science': 'CS',
+  'computer science': 'CSE',
   'information technology': 'IT',
   'electronics and communication engineering': 'ECE',
   'electronics and communication': 'ECE',

@@ -10,6 +10,7 @@ import org.example.internshiptrainingplacement.dto.AcademicSubjectRecordResponse
 import org.example.internshiptrainingplacement.dto.AcademicSubjectUpdateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.MentorAcademicMatrixRowResponse;
+import org.example.internshiptrainingplacement.dto.MentorAcademicStudentListItemResponse;
 import org.example.internshiptrainingplacement.dto.MentorAcademicMatrixUpdateRequest;
 import org.example.internshiptrainingplacement.dto.MentorApprovalUpdateRequest;
 import org.example.internshiptrainingplacement.service.AcademicPerformanceService;
@@ -54,13 +55,30 @@ public class FacultyMentorController {
         return ResponseEntity.ok(academicPerformanceService.getMentorStudentAcademics(studentId));
     }
 
+    @GetMapping("/academics/students")
+    public ResponseEntity<Page<MentorAcademicStudentListItemResponse>> getAcademicStudents(
+            @RequestParam Integer academicYear,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("fullName").ascending());
+        return ResponseEntity.ok(academicPerformanceService.getMentorAcademicStudents(academicYear, pageable));
+    }
+
+    @GetMapping("/academics/students/{studentId}/matrix")
+    public ResponseEntity<MentorAcademicMatrixRowResponse> getStudentAcademicMatrix(
+            @PathVariable Long studentId,
+            @RequestParam Integer academicYear,
+            @RequestParam Integer semesterNo) {
+        return ResponseEntity.ok(academicPerformanceService.getMentorStudentAcademicMatrix(studentId, academicYear, semesterNo));
+    }
+
     @GetMapping("/academics/matrix")
     public ResponseEntity<Page<MentorAcademicMatrixRowResponse>> getAcademicMatrix(
             @RequestParam Integer academicYear,
             @RequestParam Integer semesterNo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("student.fullName").ascending());
+        PageRequest pageable = PageRequest.of(page, size, Sort.by("fullName").ascending());
         return ResponseEntity.ok(academicPerformanceService.getMentorAcademicMatrix(
                 academicYear,
                 semesterNo,

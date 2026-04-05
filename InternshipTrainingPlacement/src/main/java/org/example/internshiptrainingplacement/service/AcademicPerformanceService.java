@@ -26,6 +26,7 @@ import org.example.internshiptrainingplacement.dto.AcademicSubjectUpdateRequest;
 import org.example.internshiptrainingplacement.dto.AcademicSubjectUpsertRequest;
 import org.example.internshiptrainingplacement.dto.MentorAcademicMatrixRowResponse;
 import org.example.internshiptrainingplacement.dto.MentorAcademicMatrixSubjectResponse;
+import org.example.internshiptrainingplacement.dto.MentorAcademicStudentListItemResponse;
 import org.example.internshiptrainingplacement.dto.MentorAcademicMatrixUpdateRequest;
 import org.example.internshiptrainingplacement.entity.AcademicMarkAuditLog;
 import org.example.internshiptrainingplacement.entity.AcademicMarkEntry;
@@ -36,7 +37,6 @@ import org.example.internshiptrainingplacement.entity.AcademicSubjectType;
 import org.example.internshiptrainingplacement.entity.AssessmentScheme;
 import org.example.internshiptrainingplacement.entity.FacultyMentor;
 import org.example.internshiptrainingplacement.entity.Student;
-import org.example.internshiptrainingplacement.entity.StudentMentorAssignment;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.exception.UnauthorizedException;
@@ -46,7 +46,6 @@ import org.example.internshiptrainingplacement.repository.AcademicSemesterRecord
 import org.example.internshiptrainingplacement.repository.AcademicSubjectRecordRepository;
 import org.example.internshiptrainingplacement.repository.AssessmentSchemeRepository;
 import org.example.internshiptrainingplacement.repository.PlacementCellUserRepository;
-import org.example.internshiptrainingplacement.repository.StudentMentorAssignmentRepository;
 import org.example.internshiptrainingplacement.repository.StudentRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -67,10 +66,6 @@ public class AcademicPerformanceService {
         List.of(
             new SemesterSubjectTemplate("23IT602", "CAPSTONE PROJECT", AcademicSubjectType.PRACTICAL, 4),
             new SemesterSubjectTemplate("23IT901", "ADVANCED MACHINE LEARNING TECHNIQUES", AcademicSubjectType.THEORY, 3),
-            new SemesterSubjectTemplate("23MCC11", "Disaster Management and Preparedness", AcademicSubjectType.THEORY, 2),
-            new SemesterSubjectTemplate("AT25", "Activity", AcademicSubjectType.PRACTICAL, 1),
-            new SemesterSubjectTemplate("TWMIT25", "TWMIT_EVEN_25", AcademicSubjectType.PRACTICAL, 1),
-            new SemesterSubjectTemplate("CIAIT_EVEN", "CIAIT_EVEN_25", AcademicSubjectType.PRACTICAL, 1),
             new SemesterSubjectTemplate("23IT601", "Principles of Communication Systems", AcademicSubjectType.THEORY, 3),
             new SemesterSubjectTemplate("23ITC01", "Internet of Things", AcademicSubjectType.THEORY, 3),
             new SemesterSubjectTemplate("23CSC04", "Principles of Compiler Design", AcademicSubjectType.THEORY, 3),
@@ -87,8 +82,8 @@ public class AcademicPerformanceService {
 
     private final AuthenticatedStudentService authenticatedStudentService;
     private final AuthenticatedFacultyMentorService authenticatedFacultyMentorService;
+    private final DepartmentCatalogService departmentCatalogService;
     private final StudentRepository studentRepository;
-    private final StudentMentorAssignmentRepository mentorAssignmentRepository;
     private final PlacementCellUserRepository placementCellUserRepository;
     private final AcademicSemesterRecordRepository semesterRecordRepository;
     private final AcademicSubjectRecordRepository subjectRecordRepository;
@@ -99,8 +94,8 @@ public class AcademicPerformanceService {
 
     public AcademicPerformanceService(AuthenticatedStudentService authenticatedStudentService,
                                       AuthenticatedFacultyMentorService authenticatedFacultyMentorService,
+                                      DepartmentCatalogService departmentCatalogService,
                                       StudentRepository studentRepository,
-                                      StudentMentorAssignmentRepository mentorAssignmentRepository,
                                       PlacementCellUserRepository placementCellUserRepository,
                                       AcademicSemesterRecordRepository semesterRecordRepository,
                                       AcademicSubjectRecordRepository subjectRecordRepository,
@@ -110,8 +105,8 @@ public class AcademicPerformanceService {
                                       ObjectMapper objectMapper) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.authenticatedFacultyMentorService = authenticatedFacultyMentorService;
+        this.departmentCatalogService = departmentCatalogService;
         this.studentRepository = studentRepository;
-        this.mentorAssignmentRepository = mentorAssignmentRepository;
         this.placementCellUserRepository = placementCellUserRepository;
         this.semesterRecordRepository = semesterRecordRepository;
         this.subjectRecordRepository = subjectRecordRepository;
@@ -161,6 +156,49 @@ public class AcademicPerformanceService {
         return toOverview(student, records, false);
     }
 
+    @Transactional(readOnly = true)
+    public Page<MentorAcademicStudentListItemResponse> getMentorAcademicStudents(Integer academicYear,
+                                                                                  Pageable pageable) {
+        FacultyMentor mentor = authenticatedFacultyMentorService.getAuthenticatedMentor();
+
+        if (academicYear == null) {
+            throw new BadRequestException("Academic year filter is required");
+        }
+
+        String mentorDepartmentCode = requireMentorDepartment(mentor);
+        Page<Student> students = studentRepository.findStudentsByDepartmentValuesAndAcademicYear(
+            departmentCatalogService.mentorDepartmentSearchValues(mentorDepartmentCode),
+                academicYear,
+                pageable);
+
+        return students.map(student -> new MentorAcademicStudentListItemResponse(
+                student.getStudentId(),
+                student.getFullName(),
+                student.getCollegeRollNo(),
+            normalizeDepartmentCode(student.getDepartment()),
+                student.getGraduationYear()
+        ));
+    }
+
+    public MentorAcademicMatrixRowResponse getMentorStudentAcademicMatrix(Long studentId,
+                                                                          Integer academicYear,
+                                                                          Integer semesterNo) {
+        FacultyMentor mentor = authenticatedFacultyMentorService.getAuthenticatedMentor();
+        ensureMentorCanAccessStudent(mentor, studentId);
+
+        if (semesterNo == null || semesterNo < 1 || semesterNo > 12) {
+            throw new BadRequestException("Semester must be between 1 and 12");
+        }
+
+        if (academicYear == null) {
+            throw new BadRequestException("Academic year filter is required");
+        }
+
+        Student student = getActiveStudent(studentId);
+        List<SemesterSubjectTemplate> templates = getSemesterTemplates(semesterNo);
+        return buildMentorMatrixRow(student, semesterNo, academicYear, templates);
+    }
+
     public Page<MentorAcademicMatrixRowResponse> getMentorAcademicMatrix(Integer academicYear,
                                                                          Integer semesterNo,
                                                                          Pageable pageable) {
@@ -176,8 +214,9 @@ public class AcademicPerformanceService {
 
         List<SemesterSubjectTemplate> templates = getSemesterTemplates(semesterNo);
 
-        Page<Student> students = studentRepository.findAssignedStudentsByMentorAndAcademicYear(
-                mentor.getMentorId(),
+        String mentorDepartmentCode = requireMentorDepartment(mentor);
+        Page<Student> students = studentRepository.findStudentsByDepartmentValuesAndAcademicYear(
+            departmentCatalogService.mentorDepartmentSearchValues(mentorDepartmentCode),
                 academicYear,
                 pageable);
 
@@ -490,7 +529,7 @@ public class AcademicPerformanceService {
         return new AcademicStudentAggregateResponse(
                 student.getStudentId(),
                 student.getFullName(),
-                student.getDepartment(),
+            normalizeDepartmentCode(student.getDepartment()),
                 student.getGraduationYear(),
                 latest,
                 overall,
@@ -518,13 +557,33 @@ public class AcademicPerformanceService {
     }
 
     private void ensureMentorCanAccessStudent(FacultyMentor mentor, Long studentId) {
-        StudentMentorAssignment assignment = mentorAssignmentRepository
-                .findByStudentStudentIdAndIsActiveTrue(studentId)
-                .orElseThrow(() -> new UnauthorizedException("Student is not assigned to any active mentor"));
+        Student student = getActiveStudent(studentId);
+        String mentorDepartment = requireMentorDepartment(mentor);
+        String studentDepartment = normalizeDepartmentCode(student.getDepartment());
 
-        if (!assignment.getMentor().getMentorId().equals(mentor.getMentorId())) {
-            throw new UnauthorizedException("You are not assigned to this student");
+        if (studentDepartment == null) {
+            throw new BadRequestException("Student department is not configured");
         }
+
+        if (!mentorDepartment.equalsIgnoreCase(studentDepartment)) {
+            throw new UnauthorizedException("You can only access students from your department");
+        }
+    }
+
+    private String requireMentorDepartment(FacultyMentor mentor) {
+        String mentorDepartment = normalizeDepartmentCode(mentor.getDepartment());
+        if (mentorDepartment == null) {
+            throw new BadRequestException("Mentor department is not configured");
+        }
+        return mentorDepartment;
+    }
+
+    private String normalizeDepartmentCode(String rawDepartment) {
+        String trimmed = trimToNull(rawDepartment);
+        if (trimmed == null) {
+            return null;
+        }
+        return departmentCatalogService.normalizeToCodeOrSameUppercase(trimmed);
     }
 
     private MentorAcademicMatrixRowResponse buildMentorMatrixRow(Student student,
@@ -577,7 +636,7 @@ public class AcademicPerformanceService {
                 student.getStudentId(),
                 student.getFullName(),
                 student.getCollegeRollNo(),
-                student.getDepartment(),
+            normalizeDepartmentCode(student.getDepartment()),
                 student.getGraduationYear(),
                 semesterRecord.getSemesterRecordId(),
                 semesterRecord.getStatus(),
