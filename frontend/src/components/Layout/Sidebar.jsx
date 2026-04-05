@@ -6,6 +6,7 @@ import {
   Gauge,
   Briefcase,
   ClipboardList,
+  BookOpen,
   Wrench,
   LogOut,
   GraduationCap,
@@ -20,6 +21,7 @@ const studentNavItems = [
   { to: '/readiness',   icon: Gauge,           label: 'Readiness' },
   { to: '/applications',icon: Briefcase,       label: 'Applications' },
   { to: '/placement',   icon: ClipboardList,   label: 'Placement' },
+  { to: '/academics',   icon: BookOpen,        label: 'Academics' },
   { to: '/skills',      icon: Wrench,          label: 'Skills'    },
 ];
 
@@ -27,11 +29,13 @@ const staffNavItems = [
   { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/applications',icon: Briefcase,       label: 'Applications' },
   { to: '/placement',   icon: ClipboardList,   label: 'Placement' },
+  { to: '/academics',   icon: BookOpen,        label: 'Academics' },
 ];
 
 const mentorNavItems = [
   { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/applications',icon: Briefcase,       label: 'Approvals' },
+  { to: '/academics',   icon: BookOpen,        label: 'Academics' },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {

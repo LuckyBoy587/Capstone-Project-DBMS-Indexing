@@ -528,11 +528,17 @@
   border-top: 1px solid var(--color-border);
   background: var(--color-bg);
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
   padding: 0.85rem 1.5rem;
   flex-shrink: 0;
+}
+
+.spd-footer:not(:has(.spd-ineligibility-notice)) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .spd-footer-note {
@@ -1208,11 +1214,6 @@
     grid-column: 1 / -1;
   }
 
-  .spd-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   .spd-footer-actions {
     width: 100%;
   }
@@ -1245,6 +1246,62 @@
   .offer-details-panel {
     width: 100%;
   }
+}
+
+/* ─── Ineligible Drive Card ──────────────────────────────────────────── */
+.drive-card--ineligible {
+  opacity: 0.75;
+  border-color: var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-secondary) 80%, transparent);
+}
+
+.drive-card--ineligible .drive-card-avatar {
+  background: var(--color-muted, #8891a4);
+}
+
+.drive-card-ineligible-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.ineligible-reason-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
+  font-weight: 500;
+}
+
+/* ─── Modal Ineligibility Notice ─────────────────────────────────────── */
+.spd-ineligibility-notice {
+  flex: 1;
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  font-size: 0.82rem;
+  color: var(--color-danger);
+}
+
+.spd-ineligibility-notice strong {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.spd-ineligibility-notice ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.spd-ineligibility-notice li {
+  margin-bottom: 0.15rem;
 }
 
 @media (max-width: 768px) {

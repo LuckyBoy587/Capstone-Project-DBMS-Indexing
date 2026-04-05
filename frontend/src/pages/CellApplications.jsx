@@ -21,11 +21,11 @@ const STATUS_CONFIG = {
   applied:      { label: 'Applied',      badge: 'badge-info',    icon: RefreshCw, color: '#3b82f6' },
   shortlisted:  { label: 'Shortlisted',  badge: 'badge-warning', icon: AlertCircle, color: '#f59e0b' },
   interviewed:  { label: 'Interviewed',  badge: 'badge-primary', icon: Eye, color: '#6366f1' },
-  selected:     { label: 'Selected',     badge: 'badge-success', icon: CheckCircle2, color: '#10b981' },
+  placed:       { label: 'Placed',       badge: 'badge-success', icon: CheckCircle2, color: '#10b981' },
   rejected:     { label: 'Rejected',     badge: 'badge-danger',  icon: XCircle, color: '#ef4444' },
 };
 
-const STAT_TYPES = ['ALL', 'PENDING_MENTOR_APPROVAL', 'APPROVED_BY_MENTOR', 'APPLIED', 'SHORTLISTED', 'INTERVIEWED', 'SELECTED', 'REJECTED'];
+const STAT_TYPES = ['ALL', 'PENDING_MENTOR_APPROVAL', 'APPROVED_BY_MENTOR', 'APPLIED', 'SHORTLISTED', 'INTERVIEWED', 'PLACED', 'REJECTED'];
 
 const EMPTY_COUNTS = {
   ALL: 0,
@@ -447,7 +447,7 @@ export default function CellApplications() {
 
 const DEPT_ABBR = {
   'computer science engineering': 'CSE',
-  'computer science': 'CS',
+  'computer science': 'CSE',
   'information technology': 'IT',
   'electronics and communication engineering': 'ECE',
   'electronics and communication': 'ECE',

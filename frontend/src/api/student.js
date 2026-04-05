@@ -21,6 +21,14 @@ export const getReadinessBreakdown = () => api.get('/student/readiness/breakdown
 export const getReadinessHistory = (from, to) =>
   api.get('/student/readiness/history', { params: { from, to } });
 
+// ─── Academics ─────────────────────────────────────────
+export const getMyAcademics = () => api.get('/student/academics');
+
+export const getMyAcademicSemester = (semesterNo, academicYear) =>
+  api.get(`/student/academics/${semesterNo}`, {
+    params: { academicYear: academicYear || undefined },
+  });
+
 // ─── Applications ──────────────────────────────────────
 export const getApplications = (page = 0, size = 10) =>
   api.get('/student/applications', { params: { page, size } });

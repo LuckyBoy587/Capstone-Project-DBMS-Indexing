@@ -5,13 +5,19 @@ SET NAMES utf8mb4;
 
 -- Make the seed script re-runnable.
 SET FOREIGN_KEY_CHECKS = 0;
+
+TRUNCATE TABLE application_round_progress;
 TRUNCATE TABLE DRIVE_ROUND;
 TRUNCATE TABLE PLACEMENT_DRIVE;
 TRUNCATE TABLE PLACEMENT_CELL_USER;
 TRUNCATE TABLE FACULTY_MENTOR;
-TRUNCATE TABLE STUDENT_MENTOR_ASSIGNMENT;
 TRUNCATE TABLE APPLICATION;
 TRUNCATE TABLE APPLICATION_MENTOR_APPROVAL;
+TRUNCATE TABLE ACADEMIC_MARK_AUDIT_LOG;
+TRUNCATE TABLE ACADEMIC_MARK_ENTRY;
+TRUNCATE TABLE ACADEMIC_SUBJECT_RECORD;
+TRUNCATE TABLE ACADEMIC_SEMESTER_RECORD;
+TRUNCATE TABLE ASSESSMENT_SCHEME;
 TRUNCATE TABLE READINESS_SCORE;
 TRUNCATE TABLE STUDENT_SKILL;
 TRUNCATE TABLE DAILY_CODING_PROGRESS;
@@ -26,9 +32,9 @@ INSERT INTO STUDENT (
   student_id, full_name, onboarding_status, phone, college_roll_no, department,
   year_of_study, graduation_year, cgpa, is_active, created_at, updated_at
 ) VALUES
-  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'Information Technology', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
-  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'Computer Science', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
-  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'Electronics and Communication', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
+  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'IT', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'CSE', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
+  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'ECE', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
   (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
 
 INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) VALUES
@@ -59,9 +65,9 @@ INSERT INTO PLACEMENT_DRIVE (
   job_type, stipend_range, min_cgpa, min_readiness_score, graduation_year,
   allowed_departments_csv, required_skills_csv, application_deadline, status, is_published, mentor_approval_required, created_at
 ) VALUES
-  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'Information Technology, Computer Science', 'Java, Spring Boot, SQL', '2026-03-31 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-01 10:00:00'),
-  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'Computer Science, Information Technology', 'React, JavaScript, CSS', '2026-03-28 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-02 10:15:00'),
-  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'Information Technology, Electronics and Communication', 'System Design, Docker, Linux', '2026-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
+  (1, 1, 1, 'Asteria Mega Drive 2026', 'Backend Engineer Intern', 'Build scalable Java backend services.', 'Coimbatore', 'INTERNSHIP', '25k-35k', 7.00, 70.00, 2026, 'IT, CSE', 'Java, Spring Boot, SQL', '2027-03-31 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-01 10:00:00'),
+  (2, 2, 1, 'NexFin Frontend Hiring', 'Frontend Developer Intern', 'Develop responsive user interfaces with React.', 'Remote', 'INTERNSHIP', '20k-30k', 6.50, 55.00, 2027, 'CSE, IT', 'React, JavaScript, CSS', '2027-03-28 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-02 10:15:00'),
+  (3, 3, 1, 'Orbit Cloud Internship', 'Cloud Platform Intern', 'Work on cloud services and distributed systems.', 'Bengaluru', 'INTERNSHIP', '30k-40k', 8.00, 80.00, 2026, 'IT, ECE', 'System Design, Docker, Linux', '2027-04-05 23:59:00', 'PUBLISHED', TRUE, TRUE, '2026-02-03 10:30:00');
 
 INSERT INTO DRIVE_ROUND (
   round_id, drive_id, round_name, round_type, round_order, scheduled_at, venue_or_link
@@ -113,6 +119,49 @@ INSERT INTO READINESS_SCORE (
   (3, 2, 68.60, 69.00, 56.67, 79.50, 60.00, 'v1.3 (PRI)', '2026-02-20 23:35:00'),
   (4, 3, 90.10, 96.00, 86.67, 91.00, 80.00, 'v1.3 (PRI)', '2026-02-20 23:40:00');
 
+INSERT INTO ASSESSMENT_SCHEME (
+  scheme_id, scheme_name, subject_type,
+  cia1_max, cia2_max, practical_max, final_max,
+  cia1_weight, cia2_weight, practical_weight, final_weight,
+  pass_rules, is_active
+) VALUES
+  (1, 'SKCET_DEFAULT_2026', 'THEORY', 50.00, 50.00, 0.00, 100.00, 15.00, 15.00, 0.00, 70.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE),
+  (2, 'SKCET_DEFAULT_2026', 'PRACTICAL', 50.00, 50.00, 100.00, 100.00, 15.00, 15.00, 35.00, 35.00, 'Pass if practical_exam + final_exam >= 50', TRUE),
+  (3, 'SKCET_DEFAULT_2026', 'THEORY_PRACTICAL', 50.00, 50.00, 100.00, 100.00, 10.00, 10.00, 20.00, 60.00, 'Pass if final_exam >= 40 and overall >= 50', TRUE);
+
+INSERT INTO ACADEMIC_SEMESTER_RECORD (
+  semester_record_id, student_id, semester_no, academic_year, regulation, scheme_name,
+  status, total_marks, total_credits, academic_score, published_by, published_at, created_at, updated_at
+) VALUES
+  (1, 1, 5, 2025, 'R2021', 'SKCET_DEFAULT_2026', 'published', 252.25, 11, 76.81, 'mentor1@skcet.ac.in', '2026-02-20 18:30:00', '2026-02-19 17:30:00', '2026-02-20 18:30:00'),
+  (2, 2, 4, 2025, 'R2021', 'SKCET_DEFAULT_2026', 'draft', 154.75, 7, 77.32, NULL, NULL, '2026-02-20 17:00:00', '2026-02-20 17:45:00');
+
+INSERT INTO ACADEMIC_SUBJECT_RECORD (
+  subject_record_id, semester_record_id, subject_code, subject_name, subject_type, credits, scheme_name, created_at, updated_at
+) VALUES
+  (1, 1, 'CS501', 'Compiler Design', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-19 17:40:00', '2026-02-20 18:30:00'),
+  (2, 1, 'CS502', 'Database Internals', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-19 17:45:00', '2026-02-20 18:30:00'),
+  (3, 1, 'CS503', 'Cloud Lab', 'PRACTICAL', 3, 'SKCET_DEFAULT_2026', '2026-02-19 17:50:00', '2026-02-20 18:30:00'),
+  (4, 2, 'CS401', 'Operating Systems', 'THEORY', 4, 'SKCET_DEFAULT_2026', '2026-02-20 17:05:00', '2026-02-20 17:45:00'),
+  (5, 2, 'CS402', 'Microprocessors Lab', 'PRACTICAL', 3, 'SKCET_DEFAULT_2026', '2026-02-20 17:10:00', '2026-02-20 17:45:00');
+
+INSERT INTO ACADEMIC_MARK_ENTRY (
+  mark_entry_id, subject_record_id,
+  cia1, cia2, practical_exam, final_exam,
+  absent_cia1, absent_cia2, absent_practical, absent_final,
+  remarks, subject_total, entered_by, created_at, updated_at
+) VALUES
+  (1, 1, 17.00, 16.00, NULL, 78.00, FALSE, FALSE, FALSE, FALSE, 'Strong analytical performance', 76.10, 'mentor1@skcet.ac.in', '2026-02-19 18:00:00', '2026-02-20 18:20:00'),
+  (2, 2, 15.00, 17.00, NULL, 74.00, FALSE, FALSE, FALSE, FALSE, NULL, 72.80, 'mentor1@skcet.ac.in', '2026-02-19 18:05:00', '2026-02-20 18:20:00'),
+  (3, 3, 18.00, 18.00, 44.00, 40.00, FALSE, FALSE, FALSE, FALSE, 'Excellent lab execution', 84.50, 'mentor1@skcet.ac.in', '2026-02-19 18:10:00', '2026-02-20 18:20:00'),
+  (4, 4, 14.00, 15.00, NULL, 72.00, FALSE, FALSE, FALSE, FALSE, NULL, 70.95, 'mentor2@skcet.ac.in', '2026-02-20 17:15:00', '2026-02-20 17:40:00'),
+  (5, 5, 16.00, 15.00, 38.00, 36.00, FALSE, FALSE, FALSE, FALSE, 'Draft pending verification', 84.10, 'mentor2@skcet.ac.in', '2026-02-20 17:20:00', '2026-02-20 17:40:00');
+
+INSERT INTO ACADEMIC_MARK_AUDIT_LOG (
+  audit_id, semester_record_id, subject_record_id, action, actor_email, old_payload, new_payload, created_at
+) VALUES
+  (1, 1, NULL, 'PUBLISH', 'mentor1@skcet.ac.in', '{"status":"draft"}', '{"status":"published"}', '2026-02-20 18:30:00');
+
 INSERT INTO APPLICATION (
   application_id, student_id, company_id, drive_id, status, readiness_score_at_apply,
   applied_at, updated_at, notes
@@ -120,20 +169,13 @@ INSERT INTO APPLICATION (
   (1, 1, 1, 1, 'SHORTLISTED', 84.20, '2026-02-21 09:00:00', '2026-02-22 14:30:00', 'Strong DSA profile, proceed to technical round.'),
   (2, 1, 2, 2, 'INTERVIEWED', 84.20, '2026-02-21 10:00:00', '2026-02-23 12:15:00', 'Frontend interview completed; awaiting decision.'),
   (3, 2, 3, 3, 'pending_mentor_approval', 68.60, '2026-02-21 11:00:00', '2026-02-21 11:00:00', 'Awaiting mentor review.'),
-  (4, 3, 3, 3, 'SELECTED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
+  (4, 3, 3, 3, 'PLACED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
 
 INSERT INTO FACULTY_MENTOR (
   mentor_id, full_name, department, email, password_hash, is_active, created_at
 ) VALUES
-  (1, 'Dr. Priya Raman', 'Information Technology', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
-  (2, 'Dr. Karthik Raj', 'Computer Science', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
-
-INSERT INTO STUDENT_MENTOR_ASSIGNMENT (
-  assignment_id, student_id, mentor_id, assigned_by_user_id, is_active, assigned_at, updated_at
-) VALUES
-  (1, 1, 1, 1, TRUE, '2026-02-05 09:00:00', '2026-02-05 09:00:00'),
-  (2, 2, 2, 1, TRUE, '2026-02-05 09:05:00', '2026-02-05 09:05:00'),
-  (3, 3, 1, 1, TRUE, '2026-02-05 09:10:00', '2026-02-05 09:10:00');
+  (1, 'Dr. Priya Raman', 'IT', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
+  (2, 'Dr. Karthik Raj', 'CSE', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
 
 INSERT INTO APPLICATION_MENTOR_APPROVAL (
   approval_id, application_id, mentor_id, decision_status, remarks, decided_at, created_at, updated_at

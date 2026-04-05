@@ -30,7 +30,7 @@ public class PlacementCellDashboardService {
         response.setPublishedDrives(driveRepository.countByStatus(DriveStatus.PUBLISHED));
         response.setActiveDrives(driveRepository.countByStatus(DriveStatus.IN_PROGRESS) + response.getPublishedDrives());
         response.setTotalApplications(applicationRepository.count());
-        response.setSelectedStudents(applicationRepository.countByStatus("SELECTED"));
+        response.setTotalPlaced(applicationRepository.countByStatus("placed"));
         response.setRejectedStudents(applicationRepository.countByStatus("REJECTED"));
         response.setTotalCompanies(companyRepository.count());
         return response;

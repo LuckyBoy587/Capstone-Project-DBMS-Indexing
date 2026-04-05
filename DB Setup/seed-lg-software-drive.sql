@@ -1,12 +1,14 @@
 -- Seed: LG Software Internship Drive [Bangalore]
 -- Based on 2027 placement message
 
+
 -- 1. Insert Company if not exists
 INSERT INTO COMPANY (company_name, website_url, industry, created_at)
 SELECT 'LG Software', 'https://www.lgsoftindia.com', 'Software Development', NOW()
 WHERE NOT EXISTS (
   SELECT 1 FROM COMPANY WHERE company_name = 'LG Software'
 );
+
 
 -- 2. Get the company ID and insert the placement drive
 INSERT INTO PLACEMENT_DRIVE (
@@ -34,7 +36,7 @@ INSERT INTO PLACEMENT_DRIVE (
 )
 SELECT
   c.company_id,
-  NULL, -- No specific creator for seed data
+  NULL,
   'LG Software [Bangalore] - Internship hiring',
   'Software Engineer',
   'LG Software is hiring interns for a 8-10 month internship opportunity starting May 2027. Internship stipend: 30,000/month, Full-time CTC: 7.5 LPA',
@@ -49,12 +51,12 @@ SELECT
   7.00,
   50.00,
   2027,
-  'Computer Science and Engineering, Information Technology, Computer Science (AIML), Computer Science (IoT), Computer Science (Cyber Security), Computer Science and Business Systems',
-  'C, C++, Data Structures, Algorithms, Operating Systems, Databases, SDLC, Problem Solving, Communication, Teamwork',
-  '2027-03-15 18:00:00', -- Registration deadline: 15th March Sunday 6pm
-  '2027-05-01 09:00:00', -- Estimated drive start: May 2027
-  'DRAFT',
-  false,
+  'CSE, IT, ECE',
+  'C, C++, Data Structures & Algorithms, Operating Systems, DBMS, Problem Solving, Communication, Teamwork',
+  '2027-03-15 18:00:00',
+  '2027-05-01 09:00:00',
+  'PUBLISHED',
+  true,
   true,
   NOW(),
   NOW()

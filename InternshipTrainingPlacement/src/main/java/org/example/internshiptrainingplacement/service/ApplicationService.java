@@ -2,6 +2,7 @@ package org.example.internshiptrainingplacement.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
@@ -49,10 +50,10 @@ public class ApplicationService {
     private static final Map<ApplicationStatus, Set<ApplicationStatus>> VALID_TRANSITIONS = Map.ofEntries(
             Map.entry(ApplicationStatus.APPLIED, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.IN_PROGRESS, ApplicationStatus.REJECTED)),
             Map.entry(ApplicationStatus.APPROVED_BY_MENTOR, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.IN_PROGRESS, ApplicationStatus.REJECTED)),
-            Map.entry(ApplicationStatus.IN_PROGRESS, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.INTERVIEWED, ApplicationStatus.SELECTED, ApplicationStatus.REJECTED)),
+            Map.entry(ApplicationStatus.IN_PROGRESS, Set.of(ApplicationStatus.SHORTLISTED, ApplicationStatus.INTERVIEWED, ApplicationStatus.PLACED, ApplicationStatus.REJECTED)),
             Map.entry(ApplicationStatus.SHORTLISTED, Set.of(ApplicationStatus.IN_PROGRESS, ApplicationStatus.INTERVIEWED, ApplicationStatus.REJECTED)),
-            Map.entry(ApplicationStatus.INTERVIEWED, Set.of(ApplicationStatus.SELECTED, ApplicationStatus.OFFERED, ApplicationStatus.REJECTED)),
-            Map.entry(ApplicationStatus.SELECTED, Set.of(ApplicationStatus.OFFERED, ApplicationStatus.WITHDRAWN)),
+            Map.entry(ApplicationStatus.INTERVIEWED, Set.of(ApplicationStatus.PLACED, ApplicationStatus.OFFERED, ApplicationStatus.REJECTED)),
+            Map.entry(ApplicationStatus.PLACED, Set.of(ApplicationStatus.OFFERED, ApplicationStatus.WITHDRAWN)),
             Map.entry(ApplicationStatus.OFFERED, Set.of(ApplicationStatus.WITHDRAWN)),
             Map.entry(ApplicationStatus.REJECTED, Set.of()),
             Map.entry(ApplicationStatus.WITHDRAWN, Set.of())
@@ -232,28 +233,62 @@ public class ApplicationService {
                 .map(value -> value.trim().toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
 
+        BigDecimal latestReadiness = readinessService.getLatestTotalScoreForStudent(student.getStudentId());
+
         return driveRepository.findOpenStudentEligibleDriveCandidates().stream()
-                .filter(d -> {
-                    try {
-                        checkEligibility(student, d);
-                        return true;
-                    } catch (BadRequestException e) {
-                        return false;
-                    }
-                })
                 .map(drive -> {
+                    List<String> reasons = collectIneligibilityReasons(student, drive, latestReadiness);
+                    boolean eligible = reasons.isEmpty();
+
                     String requiredSkillsRaw = resolveRequiredSkillsValue(drive);
                     List<String> requiredSkills = parseSkills(requiredSkillsRaw);
-                    int matchScore = calculateMatchScore(normalizedStudentSkills, requiredSkills);
+                    int matchScore = eligible ? calculateMatchScore(normalizedStudentSkills, requiredSkills) : 0;
 
                     PlacementDriveResponse response = mapDriveToResponse(drive);
                     response.setRequiredSkills(requiredSkills);
                     response.setRequiredSkillsCsv(requiredSkillsRaw);
                     response.setMatchScore(matchScore);
+                    response.setEligible(eligible);
+                    response.setIneligibilityReasons(reasons);
                     return response;
                 })
-                .sorted(Comparator.comparingInt(PlacementDriveResponse::getMatchScore).reversed())
+                .sorted((a, b) -> {
+                    if (a.isEligible() != b.isEligible()) {
+                        return a.isEligible() ? -1 : 1;
+                    }
+                    return Integer.compare(b.getMatchScore(), a.getMatchScore());
+                })
                 .collect(Collectors.toList());
+    }
+
+    private List<String> collectIneligibilityReasons(Student student, PlacementDrive drive, BigDecimal latestReadiness) {
+        List<String> reasons = new ArrayList<>();
+
+        BigDecimal studentCgpa = student.getCgpa() != null ? student.getCgpa() : BigDecimal.ZERO;
+        BigDecimal minCgpa = drive.getMinCgpa() != null ? drive.getMinCgpa() : BigDecimal.ZERO;
+        if (studentCgpa.compareTo(minCgpa) < 0) {
+            reasons.add("Minimum CGPA required is " + minCgpa + " (yours: " + studentCgpa + ")");
+        }
+
+        BigDecimal minReadiness = drive.getMinReadinessScore() != null ? drive.getMinReadinessScore() : BigDecimal.ZERO;
+        if (latestReadiness.compareTo(minReadiness) < 0) {
+            reasons.add("Minimum readiness score required is " + minReadiness + " (yours: " + latestReadiness + ")");
+        }
+
+        if (drive.getGraduationYear() != null && student.getGraduationYear() != null &&
+                !drive.getGraduationYear().equals(student.getGraduationYear())) {
+            reasons.add("Intended for graduation year " + drive.getGraduationYear());
+        }
+
+        Set<String> allowedDepartmentCodes = departmentCatalogService.normalizedCodeSetFromCsv(drive.getAllowedDepartmentsCsv());
+        if (!allowedDepartmentCodes.isEmpty() && student.getDepartment() != null && !student.getDepartment().isBlank()) {
+            String studentDepartmentCode = departmentCatalogService.normalizeToCodeOrSameUppercase(student.getDepartment());
+            if (!allowedDepartmentCodes.contains(studentDepartmentCode)) {
+                reasons.add("Your department is not eligible for this drive");
+            }
+        }
+
+        return reasons;
     }
 
     private ApplicationStatus parseStatus(String value) {

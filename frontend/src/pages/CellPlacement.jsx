@@ -339,7 +339,7 @@ export default function CellPlacement() {
         <StatCard
           icon={CheckCircle}
           label="Placed Students"
-          value={stats?.totalSelected || 0}
+          value={stats?.totalPlaced || 0}
           tone="green"
         />
         <StatCard
@@ -347,7 +347,7 @@ export default function CellPlacement() {
           label="Placement Rate"
           value={
             stats?.totalApplications
-              ? `${((stats.totalSelected / stats.totalApplications) * 100).toFixed(1)}%`
+              ? `${((stats.totalPlaced / stats.totalApplications) * 100).toFixed(1)}%`
               : "0%"
           }
           tone="teal"

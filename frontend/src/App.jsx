@@ -11,6 +11,8 @@ import Readiness from './pages/Readiness';
 import Applications from './pages/Applications';
 import StudentApplicationDetails from './pages/StudentApplicationDetails';
 import Skills from './pages/Skills';
+import Academics from './pages/Academics';
+import MentorAcademicEdit from './pages/MentorAcademicEdit';
 import PlacementOperations from './pages/PlacementOperations';
 import PlacementDriveDetails from './pages/PlacementDriveDetails';
 
@@ -65,6 +67,8 @@ export default function App() {
         <Route path="applications" element={<Applications />} />
         <Route path="applications/:id" element={<StudentApplicationDetails />} />
         <Route path="skills" element={<Skills />} />
+        <Route path="academics" element={<Academics />} />
+        <Route path="academics/students/:studentId" element={<MentorAcademicEdit />} />
         <Route path="placement" element={<PlacementOperations />} />
         <Route path="placement/:id" element={<PlacementDriveDetails />} />
       </Route>

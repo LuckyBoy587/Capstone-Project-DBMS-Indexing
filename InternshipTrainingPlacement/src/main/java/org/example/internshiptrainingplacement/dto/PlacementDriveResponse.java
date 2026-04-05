@@ -28,6 +28,8 @@ public class PlacementDriveResponse {
     private List<String> requiredSkills;
     private String requiredSkillsCsv;
     private int matchScore;
+    private boolean eligible;
+    private List<String> ineligibilityReasons;
     private LocalDateTime applicationDeadline;
     private LocalDateTime driveDate;
     private DriveStatus status;

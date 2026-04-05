@@ -20,7 +20,7 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 
 - **Publishing**: Placement Cell posts opportunities with specific criteria (CGPA, Readiness Score, Skills).
 - **Filtering**: Students can access a dedicated view of only those opportunities for which they are eligible based on their current PRI and CGPA.
-- **Tracking**: Students see their application status (Applied → Mentor Approved → Shortlisted → Selected).
+- **Tracking**: Students see their application status (Applied → Mentor Approved → Shortlisted → Placed).
 
 ### B. Placement Cell & Faculty Mentors
 
@@ -107,6 +107,7 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 | **GET** | `/applications` | Monitor all applications across the campus |
 | **GET** | `/analytics/stats` | Get placement rate, average stipend, top skills |
 | **PATCH**| `/applications/{id}/verify` | Final verification of an application for certificate generation |
+| **GET** | `/students/{studentId}/academics/aggregate` | Read aggregate academic score summary for analytics/filtering |
 
 ### 4.2 Faculty Mentor Workspace (`/api/v1/faculty-mentor`)
 
@@ -140,6 +141,6 @@ The **Placement Cell** acts as the central orchestrator of the internship and pl
 4. **Mentor Gatekeeper**: Application moves to `PENDING_MENTOR_APPROVAL`. Faculty Mentor reviews and approves.
 5. **Shortlisting**: Recruiter views approved, high-PRI students and moves them to `SHORTLISTED`.
 6. **Interview**: `InterviewSchedule` is created, avoiding clashes with academic timetables.
-7. **Selection**: Status updates to `SELECTED`.
+7. **Placement**: Status updates to `PLACED`.
 8. **Completion**: After training, `SupervisorFeedback` is logged.
 9. **Certification**: Placement Cell generates a verified certificate based on feedback and attendance.

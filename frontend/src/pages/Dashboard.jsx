@@ -9,6 +9,7 @@ import {
   TrendingUp,
   ArrowRight,
   Flame,
+  GraduationCap,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -19,6 +20,7 @@ import {
   getProgress,
   getApplications,
   getSkills,
+  getMyAcademics,
 } from '../api/student';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -54,6 +56,7 @@ export default function Dashboard() {
         appsRes,
         skillsRes,
         historyRes,
+        academicsRes,
       ] = await Promise.allSettled([
         getProfile(),
         getLatestReadiness(),
@@ -63,6 +66,7 @@ export default function Dashboard() {
         getApplications(0, 100),
         getSkills(),
         getReadinessHistory(),
+        getMyAcademics(),
       ]);
 
       setData({
@@ -74,6 +78,7 @@ export default function Dashboard() {
         applications: appsRes.status === 'fulfilled' ? appsRes.value.data : null,
         skills: skillsRes.status === 'fulfilled' ? skillsRes.value.data : [],
         history: historyRes.status === 'fulfilled' ? historyRes.value.data : [],
+        academics: academicsRes.status === 'fulfilled' ? academicsRes.value.data : null,
       });
     } catch (err) {
       console.error(err);
@@ -91,7 +96,7 @@ export default function Dashboard() {
     );
   }
 
-  const { profile, readiness, breakdown, leetcode, progress, applications, skills, history } = data;
+  const { profile, readiness, breakdown, leetcode, progress, applications, skills, history, academics } = data;
 
   const latestProgress = progress?.content?.[0];
   const totalSolved =
@@ -172,6 +177,17 @@ export default function Dashboard() {
             <div className="stat-label">Applications</div>
             <div className="stat-value">{appCount}</div>
             <div className="stat-sub">companies applied</div>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon teal">
+            <GraduationCap size={22} />
+          </div>
+          <div className="stat-content">
+            <div className="stat-label">Academic Score</div>
+            <div className="stat-value">{academics ? parseFloat(academics.overallAcademicScore || 0).toFixed(1) : '—'}</div>
+            <div className="stat-sub">overall published</div>
           </div>
         </div>
       </div>

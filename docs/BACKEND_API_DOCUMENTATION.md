@@ -98,7 +98,7 @@ src/main/java/org/example/internshiptrainingplacement/
 │   ├── ReadinessScore.java           # Computed readiness scores
 │   ├── Company.java                  # Internship companies
 │   ├── Application.java              # Student applications
-│   └── ApplicationStatus.java        # Enum: APPLIED, SHORTLISTED, INTERVIEWED, SELECTED, REJECTED
+│   └── ApplicationStatus.java        # Enum: APPLIED, SHORTLISTED, INTERVIEWED, PLACED, REJECTED
 ├── dto/                  # Data Transfer Objects (API request/response)
 │   ├── Auth*             # Login request/response
 │   ├── auth/GithubUserInfo.java      # GitHub profile DTO
@@ -147,6 +147,37 @@ src/main/java/org/example/internshiptrainingplacement/
 - Recruiter endpoints: `/api/recruiter` or `/api/v1/recruiter`
 - Auth endpoints: `/api/auth` or `/api/v1/auth`
 - Placement Cell endpoints: `/api/v1/placement-cell` (See [Placement Cell Integration](./placement-cell-integration.md))
+
+---
+
+### 4.0 Academic Performance Endpoints
+
+#### Student (Read-Only)
+
+- **GET** `/api/student/academics` (or `/api/v1/students/me/academics`)
+  - Returns semester summaries (published/locked only) and overall academic score.
+- **GET** `/api/student/academics/{semester}` (or `/api/v1/students/me/academics/{semester}`)
+  - Returns subject-wise mark components and computed totals for a semester.
+  - Optional query: `academicYear`.
+
+#### Faculty Mentor (Write + Publish Workflow)
+
+- **GET** `/api/v1/faculty-mentor/students/{studentId}/academics`
+  - Returns all semester records for assigned students.
+- **POST** `/api/v1/faculty-mentor/students/{studentId}/academics/{semester}`
+  - Upserts a draft semester record with subject/component marks.
+- **PUT** `/api/v1/faculty-mentor/academic-subject-records/{id}`
+  - Updates a single subject record and recomputes semester metrics.
+- **PATCH** `/api/v1/faculty-mentor/academics/{semesterRecordId}/publish`
+  - Validates and publishes draft record (student-visible).
+- **PATCH** `/api/v1/faculty-mentor/academics/{semesterRecordId}/lock`
+  - Locks a published record.
+
+#### Placement Cell (Aggregate Read)
+
+- **GET** `/api/v1/placement-cell/students/{studentId}/academics/aggregate`
+  - Returns aggregate academic analytics only (latest and overall score, semester score list).
+  - Does not expose raw component marks.
 
 ---
 
@@ -928,7 +959,7 @@ src/main/java/org/example/internshiptrainingplacement/
 
 | Field | Type | Required | Constraints |
 |-------|------|----------|-------------|
-| status | string | Yes | One of: applied, shortlisted, interviewed, selected, rejected |
+| status | string | Yes | One of: applied, shortlisted, interviewed, placed, rejected |
 | notes | string | No | Max 2000 chars |
 
 **Response** (200 OK):
@@ -971,7 +1002,7 @@ src/main/java/org/example/internshiptrainingplacement/
 {
   "totalDrives": 15,
   "totalApplications": 450,
-  "totalSelected": 85,
+  "totalPlaced": 85,
   "recentDrives": [...]
 }
 ```
@@ -1180,7 +1211,7 @@ src/main/java/org/example/internshiptrainingplacement/
 | `updated_at` | DATETIME | DEFAULT NOW() | Last status update |
 | `notes` | TEXT | - | Recruiter notes |
 
-**Status Values**: `applied`, `shortlisted`, `interviewed`, `selected`, `rejected`
+**Status Values**: `applied`, `shortlisted`, `interviewed`, `placed`, `rejected`
 
 ---
 
@@ -1461,7 +1492,7 @@ spring.application.name=skill-progress-platform
 #### 5. **Internship Applications**
 
 - Students can apply for internship positions
-- Application status tracking (applied → shortlisted → interviewed → selected/rejected)
+- Application status tracking (applied → shortlisted → interviewed → placed/rejected)
 - Snapshot of readiness score at time of application
 - Recruiter notes on applications
 

@@ -1,17 +1,15 @@
 package org.example.internshiptrainingplacement.service;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 import org.example.internshiptrainingplacement.dto.MentorAssignmentRequest;
 import org.example.internshiptrainingplacement.dto.MentorAssignmentResponse;
 import org.example.internshiptrainingplacement.entity.FacultyMentor;
-import org.example.internshiptrainingplacement.entity.PlacementCellUser;
 import org.example.internshiptrainingplacement.entity.Student;
-import org.example.internshiptrainingplacement.entity.StudentMentorAssignment;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
 import org.example.internshiptrainingplacement.repository.FacultyMentorRepository;
 import org.example.internshiptrainingplacement.repository.PlacementCellUserRepository;
-import org.example.internshiptrainingplacement.repository.StudentMentorAssignmentRepository;
 import org.example.internshiptrainingplacement.repository.StudentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,16 +21,16 @@ public class MentorAssignmentService {
     private final StudentRepository studentRepository;
     private final FacultyMentorRepository facultyMentorRepository;
     private final PlacementCellUserRepository placementCellUserRepository;
-    private final StudentMentorAssignmentRepository studentMentorAssignmentRepository;
+    private final DepartmentCatalogService departmentCatalogService;
 
     public MentorAssignmentService(StudentRepository studentRepository,
                                    FacultyMentorRepository facultyMentorRepository,
                                    PlacementCellUserRepository placementCellUserRepository,
-                                   StudentMentorAssignmentRepository studentMentorAssignmentRepository) {
+                                   DepartmentCatalogService departmentCatalogService) {
         this.studentRepository = studentRepository;
         this.facultyMentorRepository = facultyMentorRepository;
         this.placementCellUserRepository = placementCellUserRepository;
-        this.studentMentorAssignmentRepository = studentMentorAssignmentRepository;
+        this.departmentCatalogService = departmentCatalogService;
     }
 
     public MentorAssignmentResponse assignMentor(Long studentId, MentorAssignmentRequest request, String assignedByEmail) {
@@ -48,28 +46,42 @@ public class MentorAssignmentService {
             throw new BadRequestException("Cannot assign inactive mentor");
         }
 
-        PlacementCellUser assignedBy = placementCellUserRepository.findByEmailIgnoreCaseAndIsActiveTrue(assignedByEmail)
+        placementCellUserRepository.findByEmailIgnoreCaseAndIsActiveTrue(assignedByEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Placement cell user not found"));
 
-        StudentMentorAssignment assignment = studentMentorAssignmentRepository
-                .findByStudentStudentIdAndIsActiveTrue(studentId)
-                .orElseGet(StudentMentorAssignment::new);
+        String studentDepartment = trimToNull(student.getDepartment());
+        if (studentDepartment == null) {
+            throw new BadRequestException("Student department is not configured");
+        }
 
-        assignment.setStudent(student);
-        assignment.setMentor(mentor);
-        assignment.setAssignedBy(assignedBy);
-        assignment.setIsActive(true);
+        String normalizedDepartment = departmentCatalogService.normalizeToCode(studentDepartment)
+                .orElse(studentDepartment.toUpperCase(Locale.ROOT));
 
-        StudentMentorAssignment saved = studentMentorAssignmentRepository.save(assignment);
-        LocalDateTime assignedAt = saved.getAssignedAt() != null ? saved.getAssignedAt() : LocalDateTime.now();
+        if (!normalizedDepartment.equalsIgnoreCase(studentDepartment)) {
+            student.setDepartment(normalizedDepartment);
+            studentRepository.save(student);
+        }
+
+        mentor.setDepartment(normalizedDepartment);
+        FacultyMentor savedMentor = facultyMentorRepository.save(mentor);
+
+        LocalDateTime assignedAt = LocalDateTime.now();
 
         return new MentorAssignmentResponse(
                 student.getStudentId(),
-                mentor.getMentorId(),
-                mentor.getFullName(),
-                mentor.getDepartment(),
+                savedMentor.getMentorId(),
+                savedMentor.getFullName(),
+                normalizedDepartment,
                 assignedAt,
-                saved.getIsActive()
+                Boolean.TRUE
         );
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -3,6 +3,7 @@ package org.example.internshiptrainingplacement.controller;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
+import org.example.internshiptrainingplacement.dto.AcademicStudentAggregateResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
 import org.example.internshiptrainingplacement.dto.ApplicationTimelineResponse;
@@ -20,6 +21,7 @@ import org.example.internshiptrainingplacement.dto.PlacementDriveCreateRequest;
 import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
 import org.example.internshiptrainingplacement.service.ApplicationRoundProgressService;
+import org.example.internshiptrainingplacement.service.AcademicPerformanceService;
 import org.example.internshiptrainingplacement.service.MentorAssignmentService;
 import org.example.internshiptrainingplacement.service.PlacementCellApplicationService;
 import org.example.internshiptrainingplacement.service.PlacementCellDashboardService;
@@ -39,22 +41,32 @@ public class PlacementCellController {
     private final ApplicationRoundProgressService roundProgressService;
     private final PlacementCellDashboardService dashboardService;
     private final MentorAssignmentService mentorAssignmentService;
+    private final AcademicPerformanceService academicPerformanceService;
 
     public PlacementCellController(PlacementDriveService driveService,
                                    PlacementCellApplicationService applicationService,
                                    ApplicationRoundProgressService roundProgressService,
                                    PlacementCellDashboardService dashboardService,
-                                   MentorAssignmentService mentorAssignmentService) {
+                                   MentorAssignmentService mentorAssignmentService,
+                                   AcademicPerformanceService academicPerformanceService) {
         this.driveService = driveService;
         this.applicationService = applicationService;
         this.roundProgressService = roundProgressService;
         this.dashboardService = dashboardService;
         this.mentorAssignmentService = mentorAssignmentService;
+        this.academicPerformanceService = academicPerformanceService;
     }
 
     @GetMapping("/dashboard")
     public ResponseEntity<PlacementCellDashboardResponse> getDashboard() {
         return ResponseEntity.ok(dashboardService.getDashboardStats());
+    }
+
+    @GetMapping("/students/{studentId}/academics/aggregate")
+    public ResponseEntity<AcademicStudentAggregateResponse> getStudentAcademicAggregate(
+            @PathVariable Long studentId,
+            Principal principal) {
+        return ResponseEntity.ok(academicPerformanceService.getPlacementCellStudentAggregate(studentId, principal.getName()));
     }
 
     @PutMapping("/students/{studentId}/mentor-assignment")

@@ -20,6 +20,7 @@ import org.example.internshiptrainingplacement.exception.ResourceNotFoundExcepti
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.example.internshiptrainingplacement.repository.ApplicationRoundProgressRepository;
 import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
+import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +45,7 @@ class ApplicationRoundProgressServiceTest {
     @Mock private DriveRoundRepository driveRoundRepository;
     @Mock private ApplicationRoundProgressRepository progressRepository;
     @Mock private AuthenticatedStudentService authenticatedStudentService;
+    @Mock private PlacementDriveRepository driveRepository;
 
     @InjectMocks
     private ApplicationRoundProgressService service;
@@ -150,7 +152,7 @@ class ApplicationRoundProgressServiceTest {
 
         assertThat(response.nextRoundId()).isNull();
         assertThat(response.advancedCount()).isEqualTo(1);
-        assertThat(app1.getStatus()).isEqualTo(ApplicationStatus.SELECTED.getValue());
+        assertThat(app1.getStatus()).isEqualTo(ApplicationStatus.PLACED.getValue());
     }
 
     @Test

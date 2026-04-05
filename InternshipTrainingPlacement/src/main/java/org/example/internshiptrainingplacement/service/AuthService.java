@@ -240,7 +240,7 @@ public class AuthService {
                 student.getFullName(),
                 collegeEmail,
                 personalEmail,
-            departmentCatalogService.displayNameFor(student.getDepartment()),
+                departmentCatalogService.displayCodeFor(student.getDepartment()),
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
                 student.getCgpa(),

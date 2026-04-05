@@ -117,6 +117,118 @@ CREATE TABLE READINESS_SCORE (
   INDEX idx_readiness_total_score (total_score)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE ASSESSMENT_SCHEME (
+  scheme_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  scheme_name VARCHAR(80) NOT NULL,
+  subject_type VARCHAR(30) NOT NULL,
+  cia1_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  cia2_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  practical_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  final_max DECIMAL(5,2) NOT NULL DEFAULT 0,
+  cia1_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  cia2_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  practical_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  final_weight DECIMAL(6,2) NOT NULL DEFAULT 0,
+  pass_rules VARCHAR(500) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT uq_assessment_scheme_name_subject UNIQUE (scheme_name, subject_type),
+  CONSTRAINT chk_assessment_scheme_max_non_negative CHECK (
+    cia1_max >= 0 AND cia2_max >= 0 AND practical_max >= 0 AND final_max >= 0
+  ),
+  CONSTRAINT chk_assessment_scheme_weights_non_negative CHECK (
+    cia1_weight >= 0 AND cia2_weight >= 0 AND practical_weight >= 0 AND final_weight >= 0
+  ),
+  INDEX idx_assessment_scheme_active (scheme_name, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_SEMESTER_RECORD (
+  semester_record_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  student_id INT UNSIGNED NOT NULL,
+  semester_no TINYINT UNSIGNED NOT NULL,
+  academic_year YEAR NOT NULL,
+  regulation VARCHAR(30) NULL,
+  scheme_name VARCHAR(80) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'draft',
+  total_marks DECIMAL(8,2) NOT NULL DEFAULT 0.00,
+  total_credits INT UNSIGNED NOT NULL DEFAULT 0,
+  academic_score DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+  published_by VARCHAR(150) NULL,
+  published_at DATETIME NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_semester_student
+    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
+  CONSTRAINT uq_academic_semester_student_term UNIQUE (student_id, semester_no, academic_year),
+  CONSTRAINT chk_academic_semester_no CHECK (semester_no BETWEEN 1 AND 12),
+  CONSTRAINT chk_academic_semester_status CHECK (status IN ('draft', 'published', 'locked')),
+  INDEX idx_academic_semester_student_status (student_id, status, academic_year, semester_no),
+  INDEX idx_academic_semester_status_publish (status, published_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_SUBJECT_RECORD (
+  subject_record_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  semester_record_id BIGINT UNSIGNED NOT NULL,
+  subject_code VARCHAR(30) NOT NULL,
+  subject_name VARCHAR(150) NOT NULL,
+  subject_type VARCHAR(30) NOT NULL,
+  credits TINYINT UNSIGNED NOT NULL,
+  scheme_name VARCHAR(80) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_subject_semester
+    FOREIGN KEY (semester_record_id) REFERENCES ACADEMIC_SEMESTER_RECORD(semester_record_id) ON DELETE CASCADE,
+  CONSTRAINT uq_academic_subject_semester_code UNIQUE (semester_record_id, subject_code),
+  CONSTRAINT chk_academic_subject_type CHECK (subject_type IN ('THEORY', 'PRACTICAL', 'THEORY_PRACTICAL')),
+  CONSTRAINT chk_academic_subject_credits CHECK (credits > 0),
+  INDEX idx_academic_subject_semester_type (semester_record_id, subject_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_MARK_ENTRY (
+  mark_entry_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  subject_record_id BIGINT UNSIGNED NOT NULL,
+  cia1 DECIMAL(5,2) NULL,
+  cia2 DECIMAL(5,2) NULL,
+  practical_exam DECIMAL(5,2) NULL,
+  final_exam DECIMAL(5,2) NULL,
+  absent_cia1 BOOLEAN NOT NULL DEFAULT FALSE,
+  absent_cia2 BOOLEAN NOT NULL DEFAULT FALSE,
+  absent_practical BOOLEAN NOT NULL DEFAULT FALSE,
+  absent_final BOOLEAN NOT NULL DEFAULT FALSE,
+  remarks VARCHAR(500) NULL,
+  subject_total DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+  entered_by VARCHAR(150) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_mark_subject
+    FOREIGN KEY (subject_record_id) REFERENCES ACADEMIC_SUBJECT_RECORD(subject_record_id) ON DELETE CASCADE,
+  CONSTRAINT uq_academic_mark_subject UNIQUE (subject_record_id),
+  CONSTRAINT chk_academic_mark_non_negative CHECK (
+    (cia1 IS NULL OR cia1 >= 0) AND
+    (cia2 IS NULL OR cia2 >= 0) AND
+    (practical_exam IS NULL OR practical_exam >= 0) AND
+    (final_exam IS NULL OR final_exam >= 0)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ACADEMIC_MARK_AUDIT_LOG (
+  audit_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  semester_record_id BIGINT UNSIGNED NOT NULL,
+  subject_record_id BIGINT UNSIGNED NULL,
+  action VARCHAR(50) NOT NULL,
+  actor_email VARCHAR(150) NOT NULL,
+  old_payload JSON NULL,
+  new_payload JSON NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_academic_audit_semester
+    FOREIGN KEY (semester_record_id) REFERENCES ACADEMIC_SEMESTER_RECORD(semester_record_id) ON DELETE CASCADE,
+  CONSTRAINT fk_academic_audit_subject
+    FOREIGN KEY (subject_record_id) REFERENCES ACADEMIC_SUBJECT_RECORD(subject_record_id) ON DELETE SET NULL,
+  INDEX idx_academic_audit_semester_created (semester_record_id, created_at),
+  INDEX idx_academic_audit_subject_created (subject_record_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE COMPANY (
   company_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   company_name VARCHAR(100) NOT NULL UNIQUE,
@@ -225,24 +337,6 @@ CREATE TABLE FACULTY_MENTOR (
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE STUDENT_MENTOR_ASSIGNMENT (
-  assignment_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  student_id INT UNSIGNED NOT NULL,
-  mentor_id INT UNSIGNED NOT NULL,
-  assigned_by_user_id INT UNSIGNED NULL,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  CONSTRAINT uq_student_mentor_assignment_student UNIQUE (student_id),
-  CONSTRAINT fk_student_mentor_assignment_student
-    FOREIGN KEY (student_id) REFERENCES STUDENT(student_id) ON DELETE CASCADE,
-  CONSTRAINT fk_student_mentor_assignment_mentor
-    FOREIGN KEY (mentor_id) REFERENCES FACULTY_MENTOR(mentor_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_student_mentor_assignment_assigned_by
-    FOREIGN KEY (assigned_by_user_id) REFERENCES PLACEMENT_CELL_USER(placement_user_id) ON DELETE SET NULL,
-  INDEX idx_student_mentor_assignment_mentor_active (mentor_id, is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE APPLICATION_MENTOR_APPROVAL (
