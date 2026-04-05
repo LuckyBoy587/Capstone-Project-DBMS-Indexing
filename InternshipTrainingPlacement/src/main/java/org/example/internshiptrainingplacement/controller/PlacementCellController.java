@@ -5,6 +5,9 @@ import java.security.Principal;
 import java.util.List;
 import org.example.internshiptrainingplacement.dto.ApplicationResponse;
 import org.example.internshiptrainingplacement.dto.ApplicationStatusUpdateRequest;
+import org.example.internshiptrainingplacement.dto.ApplicationTimelineResponse;
+import org.example.internshiptrainingplacement.dto.BulkShortlistRequest;
+import org.example.internshiptrainingplacement.dto.BulkShortlistResponse;
 import org.example.internshiptrainingplacement.dto.DriveRoundCreateRequest;
 import org.example.internshiptrainingplacement.dto.DriveRoundResponse;
 import org.example.internshiptrainingplacement.dto.MentorAssignmentRequest;
@@ -149,5 +152,18 @@ public class PlacementCellController {
             @PathVariable Long roundId,
             @Valid @RequestBody RoundProgressUpdateRequest request) {
         return ResponseEntity.ok(roundProgressService.updateRoundProgress(applicationId, roundId, request));
+    }
+
+    @PostMapping("/drives/{driveId}/rounds/{roundId}/shortlist")
+    public ResponseEntity<BulkShortlistResponse> bulkShortlist(
+            @PathVariable Long driveId,
+            @PathVariable Long roundId,
+            @Valid @RequestBody BulkShortlistRequest request) {
+        return ResponseEntity.ok(roundProgressService.bulkShortlistAndAdvance(driveId, roundId, request));
+    }
+
+    @GetMapping("/applications/{id}/timeline")
+    public ResponseEntity<ApplicationTimelineResponse> getApplicationTimeline(@PathVariable Long id) {
+        return ResponseEntity.ok(roundProgressService.getApplicationTimeline(id));
     }
 }

@@ -18,6 +18,7 @@ import org.example.internshiptrainingplacement.dto.StudentProfileResponse;
 import org.example.internshiptrainingplacement.dto.StudentProgressResponse;
 import org.example.internshiptrainingplacement.dto.ResumeSkillSuggestion;
 import org.example.internshiptrainingplacement.dto.StudentSkillCreateRequest;
+import org.example.internshiptrainingplacement.dto.ApplicationTimelineResponse;
 import org.example.internshiptrainingplacement.dto.RoundProgressResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillResponse;
 import org.example.internshiptrainingplacement.dto.StudentSkillUpdateRequest;
@@ -144,6 +145,11 @@ public class StudentController {
     @GetMapping("/applications/{id}/round-progress")
     public List<RoundProgressResponse> getMyApplicationRoundProgress(@PathVariable("id") Long applicationId) {
         return roundProgressService.getMyApplicationRoundProgress(applicationId);
+    }
+
+    @GetMapping("/applications/{id}/timeline")
+    public ApplicationTimelineResponse getMyApplicationTimeline(@PathVariable("id") Long applicationId) {
+        return roundProgressService.getMyApplicationTimeline(applicationId);
     }
 
     @GetMapping("/eligible-drives")

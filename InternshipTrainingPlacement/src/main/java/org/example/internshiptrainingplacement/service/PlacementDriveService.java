@@ -15,9 +15,14 @@ import org.example.internshiptrainingplacement.entity.DriveRound;
 import org.example.internshiptrainingplacement.entity.PlacementDrive;
 import org.example.internshiptrainingplacement.entity.PlacementCellUser;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
+import org.example.internshiptrainingplacement.entity.Application;
+import org.example.internshiptrainingplacement.entity.ApplicationRoundProgress;
+import org.example.internshiptrainingplacement.entity.ApplicationStatus;
+import org.example.internshiptrainingplacement.entity.RoundProgressStatus;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.example.internshiptrainingplacement.exception.ConflictException;
 import org.example.internshiptrainingplacement.exception.ResourceNotFoundException;
+import org.example.internshiptrainingplacement.repository.ApplicationRoundProgressRepository;
 import org.example.internshiptrainingplacement.repository.ApplicationRepository;
 import org.example.internshiptrainingplacement.repository.CompanyRepository;
 import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
@@ -35,6 +40,7 @@ public class PlacementDriveService {
     private final PlacementDriveRepository driveRepository;
     private final DriveRoundRepository roundRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationRoundProgressRepository progressRepository;
     private final CompanyRepository companyRepository;
     private final PlacementCellUserRepository userRepository;
     private final DepartmentCatalogService departmentCatalogService;
@@ -42,12 +48,14 @@ public class PlacementDriveService {
     public PlacementDriveService(PlacementDriveRepository driveRepository,
                                 DriveRoundRepository roundRepository,
                                 ApplicationRepository applicationRepository,
+                                ApplicationRoundProgressRepository progressRepository,
                                 CompanyRepository companyRepository,
                                 PlacementCellUserRepository userRepository,
                                 DepartmentCatalogService departmentCatalogService) {
         this.driveRepository = driveRepository;
         this.roundRepository = roundRepository;
         this.applicationRepository = applicationRepository;
+        this.progressRepository = progressRepository;
         this.companyRepository = companyRepository;
         this.userRepository = userRepository;
         this.departmentCatalogService = departmentCatalogService;
@@ -186,7 +194,13 @@ public class PlacementDriveService {
         round.setVenueOrLink(request.getVenueOrLink());
         round.setInstructions(request.getInstructions());
 
-        return mapRoundToResponse(roundRepository.save(round));
+        DriveRound savedRound = roundRepository.save(round);
+
+        if (isFirstRound) {
+            initializeFirstRoundProgress(driveId, savedRound);
+        }
+
+        return mapRoundToResponse(savedRound);
     }
 
     public List<DriveRoundResponse> getRounds(Long driveId) {
@@ -279,5 +293,50 @@ public class PlacementDriveService {
             return null;
         }
         return String.join(", ", normalized);
+    }
+
+    private void initializeFirstRoundProgress(Long driveId, DriveRound firstRound) {
+        List<Application> applications = applicationRepository.findByPlacementDriveDriveIdOrderByAppliedAtDesc(driveId);
+        LocalDateTime now = LocalDateTime.now();
+
+        for (Application application : applications) {
+            if (!isEligibleForFirstRound(application)) {
+                continue;
+            }
+
+            boolean alreadyExists = progressRepository
+                    .findByApplicationApplicationIdAndRoundRoundId(application.getApplicationId(), firstRound.getRoundId())
+                    .isPresent();
+            if (alreadyExists) {
+                continue;
+            }
+
+            ApplicationRoundProgress progress = new ApplicationRoundProgress();
+            progress.setApplication(application);
+            progress.setRound(firstRound);
+            progress.setStatus(RoundProgressStatus.PENDING.getValue());
+            progressRepository.save(progress);
+
+            if (application.getCurrentRound() == null) {
+                application.setCurrentRound(firstRound);
+                application.setUpdatedAt(now);
+                applicationRepository.save(application);
+            }
+        }
+    }
+
+    private boolean isEligibleForFirstRound(Application application) {
+        if (application.getStatus() == null || application.getStatus().isBlank()) {
+            return false;
+        }
+
+        ApplicationStatus status;
+        try {
+            status = ApplicationStatus.fromValue(application.getStatus());
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+
+        return status == ApplicationStatus.APPROVED_BY_MENTOR;
     }
 }

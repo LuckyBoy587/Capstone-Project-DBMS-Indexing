@@ -29,6 +29,9 @@ export const getApplicationRoundProgress = (applicationId) =>
 export const getDriveApplicationRoundProgress = (driveId) =>
   api.get(`/v1/placement-cell/drives/${driveId}/applications/round-progress`);
 
+export const bulkShortlistRound = (driveId, roundId, payload) =>
+  api.post(`/v1/placement-cell/drives/${driveId}/rounds/${roundId}/shortlist`, payload);
+
 export const updateRoundProgress = (applicationId, roundId, status, notes) =>
   api.patch(`/v1/placement-cell/applications/${applicationId}/rounds/${roundId}/progress`, { status, notes });
 

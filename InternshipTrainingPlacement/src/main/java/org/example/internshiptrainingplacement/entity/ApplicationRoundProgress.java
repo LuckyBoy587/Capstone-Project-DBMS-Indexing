@@ -32,7 +32,7 @@ public class ApplicationRoundProgress {
     @JoinColumn(name = "round_id", nullable = false)
     private DriveRound round;
 
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(name = "status", nullable = false, length = 30)
     private String status = RoundProgressStatus.IN_REVIEW.getValue();
 
     @Column(name = "notes", columnDefinition = "TEXT")

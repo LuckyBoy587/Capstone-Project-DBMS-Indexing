@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Briefcase,
   CalendarClock,
@@ -13,16 +13,20 @@ import {
   Users,
   CheckCircle,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   getPlacementDashboard,
   listPlacementDrives,
   listCompanies,
   createPlacementDrive,
-} from '../api/placement';
-import { loadSkillCatalog } from '../utils/skillCatalog';
-import { departmentNameFor, getDepartmentOptions, loadDepartmentCatalog } from '../utils/departments';
-import './PlacementOperations.css';
+} from "../api/placement";
+import { loadSkillCatalog } from "../utils/skillCatalog";
+import {
+  departmentNameFor,
+  getDepartmentOptions,
+  loadDepartmentCatalog,
+} from "../utils/departments";
+import "./PlacementOperations.css";
 
 export default function CellPlacement() {
   const navigate = useNavigate();
@@ -33,32 +37,37 @@ export default function CellPlacement() {
   const [stats, setStats] = useState(null);
   const [drives, setDrives] = useState([]);
   const [companies, setCompanies] = useState([]);
-  const [skillCatalog, setSkillCatalog] = useState({ categories: [], flatSkills: [] });
+  const [skillCatalog, setSkillCatalog] = useState({
+    categories: [],
+    flatSkills: [],
+  });
   const [departmentCatalog, setDepartmentCatalog] = useState({
     departments: [],
     byCode: new Map(),
     byLookupKey: new Map(),
   });
-  const [selectedDepartmentCode, setSelectedDepartmentCode] = useState('');
-  const [selectedAllowedDepartments, setSelectedAllowedDepartments] = useState([]);
-  const [selectedRequiredSkillId, setSelectedRequiredSkillId] = useState('');
+  const [selectedDepartmentCode, setSelectedDepartmentCode] = useState("");
+  const [selectedAllowedDepartments, setSelectedAllowedDepartments] = useState(
+    [],
+  );
+  const [selectedRequiredSkillId, setSelectedRequiredSkillId] = useState("");
   const [selectedRequiredSkills, setSelectedRequiredSkills] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({
-    companyId: '',
-    title: '',
-    jobRole: '',
-    description: '',
-    companyExpectations: '',
-    location: '',
-    jobType: 'INTERNSHIP',
-    stipendRange: '',
-    minCgpa: '',
-    minReadinessScore: '',
-    graduationYear: '',
-    applicationDeadline: '',
-    driveDate: '',
+    companyId: "",
+    title: "",
+    jobRole: "",
+    description: "",
+    companyExpectations: "",
+    location: "",
+    jobType: "INTERNSHIP",
+    stipendRange: "",
+    minCgpa: "",
+    minReadinessScore: "",
+    graduationYear: "",
+    applicationDeadline: "",
+    driveDate: "",
   });
 
   useEffect(() => {
@@ -67,35 +76,38 @@ export default function CellPlacement() {
 
   const companyOptions = useMemo(
     () => [
-      { value: '', label: 'Select company' },
-      ...companies.map((company) => ({ value: String(company.companyId), label: company.companyName })),
+      { value: "", label: "Select company" },
+      ...companies.map((company) => ({
+        value: String(company.companyId),
+        label: company.companyName,
+      })),
     ],
-    [companies]
+    [companies],
   );
 
   const jobTypeOptions = useMemo(
     () => [
-      { value: 'INTERNSHIP', label: 'Internship' },
-      { value: 'FULL_TIME', label: 'Full Time' },
-      { value: 'BOTH', label: 'Both' },
+      { value: "INTERNSHIP", label: "Internship" },
+      { value: "FULL_TIME", label: "Full Time" },
+      { value: "BOTH", label: "Both" },
     ],
-    []
+    [],
   );
 
   const requiredSkillOptions = useMemo(
     () => [
-      { value: '', label: 'Select skill' },
+      { value: "", label: "Select skill" },
       ...skillCatalog.flatSkills.map((skill) => ({
         value: skill.id,
         label: `${skill.label} (${skill.categoryLabel})`,
       })),
     ],
-    [skillCatalog]
+    [skillCatalog],
   );
 
   const departmentOptions = useMemo(
-    () => getDepartmentOptions(departmentCatalog, 'Select department'),
-    [departmentCatalog]
+    () => getDepartmentOptions(departmentCatalog, "Select department"),
+    [departmentCatalog],
   );
 
   useEffect(() => {
@@ -149,16 +161,16 @@ export default function CellPlacement() {
         listCompanies(),
       ]);
 
-      setStats(statsRes.status === 'fulfilled' ? statsRes.value.data : null);
+      setStats(statsRes.status === "fulfilled" ? statsRes.value.data : null);
       setDrives(
-        drivesRes.status === 'fulfilled'
+        drivesRes.status === "fulfilled"
           ? drivesRes.value.data?.content || []
-          : []
+          : [],
       );
       setCompanies(companiesFromSettledResult(companiesRes));
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'danger', text: 'Failed to load placement data.' });
+      setMessage({ type: "danger", text: "Failed to load placement data." });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -173,7 +185,7 @@ export default function CellPlacement() {
   const handleCreateDrive = async (event) => {
     event.preventDefault();
     if (!form.companyId || !form.title.trim()) {
-      setMessage({ type: 'danger', text: 'Company and title are required.' });
+      setMessage({ type: "danger", text: "Company and title are required." });
       return;
     }
 
@@ -192,38 +204,46 @@ export default function CellPlacement() {
         minCgpa: nullableNumber(form.minCgpa),
         minReadinessScore: nullableNumber(form.minReadinessScore),
         graduationYear: nullableInteger(form.graduationYear),
-        allowedDepartmentsCsv: nullableCsv(selectedAllowedDepartments.join(', ')),
-        requiredSkillsCsv: nullableCsv(selectedRequiredSkills.join(', ')),
+        allowedDepartmentsCsv: nullableCsv(
+          selectedAllowedDepartments.join(", "),
+        ),
+        requiredSkillsCsv: nullableCsv(selectedRequiredSkills.join(", ")),
         applicationDeadline: nullableDateTime(form.applicationDeadline),
         driveDate: nullableDateTime(form.driveDate),
       };
 
       await createPlacementDrive(payload);
-      setMessage({ type: 'success', text: 'Placement drive created successfully.' });
+      setMessage({
+        type: "success",
+        text: "Placement drive created successfully.",
+      });
       setShowCreateModal(false);
       setForm({
-        companyId: '',
-        title: '',
-        jobRole: '',
-        description: '',
-        companyExpectations: '',
-        location: '',
-        jobType: 'INTERNSHIP',
-        stipendRange: '',
-        minCgpa: '',
-        minReadinessScore: '',
-        graduationYear: '',
-        applicationDeadline: '',
-        driveDate: '',
+        companyId: "",
+        title: "",
+        jobRole: "",
+        description: "",
+        companyExpectations: "",
+        location: "",
+        jobType: "INTERNSHIP",
+        stipendRange: "",
+        minCgpa: "",
+        minReadinessScore: "",
+        graduationYear: "",
+        applicationDeadline: "",
+        driveDate: "",
       });
-      setSelectedDepartmentCode('');
+      setSelectedDepartmentCode("");
       setSelectedAllowedDepartments([]);
-      setSelectedRequiredSkillId('');
+      setSelectedRequiredSkillId("");
       setSelectedRequiredSkills([]);
       fetchAll(false);
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'danger', text: extractError(err, 'Failed to create placement drive.') });
+      setMessage({
+        type: "danger",
+        text: extractError(err, "Failed to create placement drive."),
+      });
     } finally {
       setCreating(false);
     }
@@ -231,18 +251,22 @@ export default function CellPlacement() {
 
   const addRequiredSkill = () => {
     if (!selectedRequiredSkillId) return;
-    const selectedSkill = skillCatalog.flatSkills.find((skill) => skill.id === selectedRequiredSkillId);
+    const selectedSkill = skillCatalog.flatSkills.find(
+      (skill) => skill.id === selectedRequiredSkillId,
+    );
     if (!selectedSkill) return;
 
     setSelectedRequiredSkills((prev) => {
       if (prev.includes(selectedSkill.label)) return prev;
       return [...prev, selectedSkill.label];
     });
-    setSelectedRequiredSkillId('');
+    setSelectedRequiredSkillId("");
   };
 
   const removeRequiredSkill = (label) => {
-    setSelectedRequiredSkills((prev) => prev.filter((skill) => skill !== label));
+    setSelectedRequiredSkills((prev) =>
+      prev.filter((skill) => skill !== label),
+    );
   };
 
   const addAllowedDepartment = () => {
@@ -251,11 +275,13 @@ export default function CellPlacement() {
       if (prev.includes(selectedDepartmentCode)) return prev;
       return [...prev, selectedDepartmentCode];
     });
-    setSelectedDepartmentCode('');
+    setSelectedDepartmentCode("");
   };
 
   const removeAllowedDepartment = (departmentCode) => {
-    setSelectedAllowedDepartments((prev) => prev.filter((code) => code !== departmentCode));
+    setSelectedAllowedDepartments((prev) =>
+      prev.filter((code) => code !== departmentCode),
+    );
   };
 
   if (loading) {
@@ -274,25 +300,58 @@ export default function CellPlacement() {
           <h1>Placement Dashboard</h1>
           <p>Manage drives, applications, and placement statistics.</p>
         </div>
-        <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-          <button className="btn btn-outline" onClick={handleRefresh} disabled={refreshing}>
-            <RefreshCw size={16} className={refreshing ? 'spin-icon' : ''} />
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+        <div style={{ display: "flex", gap: "var(--space-3)" }}>
+          <button
+            className="btn btn-outline"
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            <RefreshCw size={16} className={refreshing ? "spin-icon" : ""} />
+            {refreshing ? "Refreshing…" : "Refresh"}
           </button>
-          <button className="btn btn-primary" onClick={() => setShowCreateModal(true)}>
+          <button
+            className="btn btn-primary"
+            onClick={() => setShowCreateModal(true)}
+          >
             <Plus size={16} />
             Create Drive
           </button>
         </div>
       </div>
 
-      {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
+      {message && (
+        <div className={`alert alert-${message.type}`}>{message.text}</div>
+      )}
 
       <div className="stat-grid">
-        <StatCard icon={Briefcase} label="Total Drives" value={stats?.totalDrives || 0} tone="blue" />
-        <StatCard icon={Users} label="Total Applications" value={stats?.totalApplications || 0} tone="orange" />
-        <StatCard icon={CheckCircle} label="Placed Students" value={stats?.totalSelected || 0} tone="green" />
-        <StatCard icon={TrendingUp} label="Placement Rate" value={stats?.totalApplications ? `${((stats.totalSelected / stats.totalApplications) * 100).toFixed(1)}%` : '0%'} tone="teal" />
+        <StatCard
+          icon={Briefcase}
+          label="Total Drives"
+          value={stats?.totalDrives || 0}
+          tone="blue"
+        />
+        <StatCard
+          icon={Users}
+          label="Total Applications"
+          value={stats?.totalApplications || 0}
+          tone="orange"
+        />
+        <StatCard
+          icon={CheckCircle}
+          label="Placed Students"
+          value={stats?.totalSelected || 0}
+          tone="green"
+        />
+        <StatCard
+          icon={TrendingUp}
+          label="Placement Rate"
+          value={
+            stats?.totalApplications
+              ? `${((stats.totalSelected / stats.totalApplications) * 100).toFixed(1)}%`
+              : "0%"
+          }
+          tone="teal"
+        />
       </div>
 
       <section className="card">
@@ -300,7 +359,9 @@ export default function CellPlacement() {
           <div>
             <h3>Active Placement Drives</h3>
             {drives.length > 0 && (
-              <p className="drives-subtitle">{drives.length} drive{drives.length !== 1 ? 's' : ''} total</p>
+              <p className="drives-subtitle">
+                {drives.length} drive{drives.length !== 1 ? "s" : ""} total
+              </p>
             )}
           </div>
           <span className="badge badge-primary">Cell View</span>
@@ -309,26 +370,36 @@ export default function CellPlacement() {
         {drives.length ? (
           <div className="drives-card-grid">
             {drives.map((item) => {
-              const skills = parseSkillList(item.requiredSkills ?? item.requiredSkillsCsv);
-              const isPublished = item.isPublished || String(item.status || '').toUpperCase() === 'PUBLISHED';
+              const skills = parseSkillList(
+                item.requiredSkills ?? item.requiredSkillsCsv,
+              );
+              const isPublished =
+                item.isPublished ||
+                String(item.status || "").toUpperCase() === "PUBLISHED";
               return (
                 <article key={item.driveId} className="drive-card">
                   <div className="drive-card-header">
                     <div className="drive-card-company">
                       <div className="drive-card-avatar">
-                        {(item.companyName || '?').slice(0, 1).toUpperCase()}
+                        {(item.companyName || "?").slice(0, 1).toUpperCase()}
                       </div>
                       <div className="drive-card-company-info">
-                        <h4>{item.companyName || 'N/A'}</h4>
-                        <span>{item.title || item.jobRole || 'N/A'}</span>
+                        <h4>{item.companyName || "N/A"}</h4>
+                        <span>{item.title || item.jobRole || "N/A"}</span>
                       </div>
                     </div>
                     <div className="drive-card-badges">
-                      <span className={`badge ${isPublished ? 'badge-success' : 'badge-neutral'}`}>
-                        {item.status || 'DRAFT'}
+                      <span
+                        className={`badge ${isPublished ? "badge-success" : "badge-neutral"}`}
+                      >
+                        {item.status || "DRAFT"}
                       </span>
-                      <span className={`badge ${item.mentorApprovalRequired ? 'badge-warning' : 'badge-neutral'}`}>
-                        {item.mentorApprovalRequired ? 'Mentor Gate' : 'No Gate'}
+                      <span
+                        className={`badge ${item.mentorApprovalRequired ? "badge-warning" : "badge-neutral"}`}
+                      >
+                        {item.mentorApprovalRequired
+                          ? "Mentor Gate"
+                          : "No Gate"}
                       </span>
                     </div>
                   </div>
@@ -336,11 +407,11 @@ export default function CellPlacement() {
                   <div className="drive-card-meta">
                     <div className="drive-meta-item">
                       <Briefcase size={13} />
-                      <span>{item.stipendRange || 'N/A'}</span>
+                      <span>{item.stipendRange || "N/A"}</span>
                     </div>
                     <div className="drive-meta-item">
                       <MapPin size={13} />
-                      <span>{item.location || 'N/A'}</span>
+                      <span>{item.location || "N/A"}</span>
                     </div>
                     <div className="drive-meta-item">
                       <CalendarClock size={13} />
@@ -348,7 +419,10 @@ export default function CellPlacement() {
                     </div>
                     <div className="drive-meta-item">
                       <Users size={13} />
-                      <span>{item.applicationCount || 0} applicant{item.applicationCount !== 1 ? 's' : ''}</span>
+                      <span>
+                        {item.applicationCount || 0} applicant
+                        {item.applicationCount !== 1 ? "s" : ""}
+                      </span>
                     </div>
                   </div>
 
@@ -356,14 +430,23 @@ export default function CellPlacement() {
                     {skills.length ? (
                       <>
                         {skills.slice(0, 3).map((skill) => (
-                          <span key={`${item.driveId}-${skill}`} className="skill-pill">{skill}</span>
+                          <span
+                            key={`${item.driveId}-${skill}`}
+                            className="skill-pill"
+                          >
+                            {skill}
+                          </span>
                         ))}
                         {skills.length > 3 && (
-                          <span className="skill-pill skill-pill-muted">+{skills.length - 3}</span>
+                          <span className="skill-pill skill-pill-muted">
+                            +{skills.length - 3}
+                          </span>
                         )}
                       </>
                     ) : (
-                      <span className="skill-pill skill-pill-muted">No skills listed</span>
+                      <span className="skill-pill skill-pill-muted">
+                        No skills listed
+                      </span>
                     )}
                   </div>
 
@@ -395,21 +478,36 @@ export default function CellPlacement() {
 
       {/* Create Modal */}
       {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+        <div
+          className="modal-overlay"
+          onClick={() => setShowCreateModal(false)}
+        >
+          <div
+            className="modal"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: "600px" }}
+          >
             <div className="modal-header">
               <h2>Create New Placement Drive</h2>
-              <button className="btn btn-ghost btn-sm" onClick={() => setShowCreateModal(false)}>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowCreateModal(false)}
+              >
                 <X size={18} />
               </button>
             </div>
             <form onSubmit={handleCreateDrive}>
-              <div className="modal-body" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+              <div
+                className="modal-body"
+                style={{ display: "grid", gap: "var(--space-3)" }}
+              >
                 <div className="form-group">
                   <label className="form-label">Company</label>
                   <ModernSelect
                     value={form.companyId}
-                    onChange={(value) => setForm((prev) => ({ ...prev, companyId: value }))}
+                    onChange={(value) =>
+                      setForm((prev) => ({ ...prev, companyId: value }))
+                    }
                     options={companyOptions}
                   />
                 </div>
@@ -419,7 +517,9 @@ export default function CellPlacement() {
                   <input
                     className="form-input"
                     value={form.title}
-                    onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, title: e.target.value }))
+                    }
                     placeholder="Software Engineer Intern"
                     required
                   />
@@ -430,7 +530,9 @@ export default function CellPlacement() {
                   <input
                     className="form-input"
                     value={form.jobRole}
-                    onChange={(e) => setForm((prev) => ({ ...prev, jobRole: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, jobRole: e.target.value }))
+                    }
                     placeholder="Backend Developer"
                   />
                 </div>
@@ -440,7 +542,9 @@ export default function CellPlacement() {
                   <input
                     className="form-input"
                     value={form.location}
-                    onChange={(e) => setForm((prev) => ({ ...prev, location: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, location: e.target.value }))
+                    }
                     placeholder="Coimbatore / Remote"
                   />
                 </div>
@@ -450,7 +554,9 @@ export default function CellPlacement() {
                     <label className="form-label">Job Type</label>
                     <ModernSelect
                       value={form.jobType}
-                      onChange={(value) => setForm((prev) => ({ ...prev, jobType: value }))}
+                      onChange={(value) =>
+                        setForm((prev) => ({ ...prev, jobType: value }))
+                      }
                       options={jobTypeOptions}
                     />
                   </div>
@@ -460,7 +566,12 @@ export default function CellPlacement() {
                     <input
                       className="form-input"
                       value={form.stipendRange}
-                      onChange={(e) => setForm((prev) => ({ ...prev, stipendRange: e.target.value }))}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          stipendRange: e.target.value,
+                        }))
+                      }
                       placeholder="4 LPA - 6 LPA"
                     />
                   </div>
@@ -476,7 +587,12 @@ export default function CellPlacement() {
                       min="0"
                       max="10"
                       value={form.minCgpa}
-                      onChange={(e) => setForm((prev) => ({ ...prev, minCgpa: e.target.value }))}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          minCgpa: e.target.value,
+                        }))
+                      }
                     />
                   </div>
 
@@ -488,12 +604,17 @@ export default function CellPlacement() {
                       step="0.01"
                       min="0"
                       value={form.minReadinessScore}
-                      onChange={(e) => setForm((prev) => ({ ...prev, minReadinessScore: e.target.value }))}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          minReadinessScore: e.target.value,
+                        }))
+                      }
                     />
                   </div>
                 </div>
 
-                <div className="placement-grid-2">
+                <div className="placement-grid">
                   <div className="form-group">
                     <label className="form-label">Graduation Year</label>
                     <input
@@ -502,31 +623,49 @@ export default function CellPlacement() {
                       min="2020"
                       max="2100"
                       value={form.graduationYear}
-                      onChange={(e) => setForm((prev) => ({ ...prev, graduationYear: e.target.value }))}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          graduationYear: e.target.value,
+                        }))
+                      }
                     />
                   </div>
+                </div>
 
+                <div className="placement-grid">
                   <div className="form-group">
-                    <label className="form-label">Allowed Departments (select and add)</label>
+                    <label className="form-label">
+                      Allowed Departments (select and add)
+                    </label>
                     <div className="skill-picker-row">
                       <ModernSelect
                         value={selectedDepartmentCode}
                         onChange={setSelectedDepartmentCode}
                         options={departmentOptions}
                       />
-                      <button type="button" className="btn btn-outline" onClick={addAllowedDepartment}>
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={addAllowedDepartment}
+                      >
                         Add
                       </button>
                     </div>
-                    <div className="skill-pill-list skill-pill-wrap" style={{ marginTop: 'var(--space-2)' }}>
+                    <div
+                      className="skill-pill-list skill-pill-wrap"
+                      style={{ marginTop: "var(--space-2)" }}
+                    >
                       {selectedAllowedDepartments.length ? (
                         selectedAllowedDepartments.map((departmentCode) => (
                           <span key={departmentCode} className="skill-pill">
-                            {departmentNameFor(departmentCode, departmentCatalog)}
+                            {departmentCode}
                             <button
                               type="button"
                               className="pill-remove-btn"
-                              onClick={() => removeAllowedDepartment(departmentCode)}
+                              onClick={() =>
+                                removeAllowedDepartment(departmentCode)
+                              }
                               aria-label={`Remove ${departmentCode}`}
                             >
                               <X size={12} />
@@ -534,25 +673,36 @@ export default function CellPlacement() {
                           </span>
                         ))
                       ) : (
-                        <span className="skill-pill skill-pill-muted">All departments are eligible</span>
+                        <span className="skill-pill skill-pill-muted">
+                          All departments are eligible
+                        </span>
                       )}
                     </div>
                   </div>
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Required Skills (select and add)</label>
+                  <label className="form-label">
+                    Required Skills (select and add)
+                  </label>
                   <div className="skill-picker-row">
                     <ModernSelect
                       value={selectedRequiredSkillId}
                       onChange={setSelectedRequiredSkillId}
                       options={requiredSkillOptions}
                     />
-                    <button type="button" className="btn btn-outline" onClick={addRequiredSkill}>
-                      Add Skill
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={addRequiredSkill}
+                    >
+                      Add
                     </button>
                   </div>
-                  <div className="skill-pill-list skill-pill-wrap" style={{ marginTop: 'var(--space-2)' }}>
+                  <div
+                    className="skill-pill-list skill-pill-wrap"
+                    style={{ marginTop: "var(--space-2)" }}
+                  >
                     {selectedRequiredSkills.length ? (
                       selectedRequiredSkills.map((skill) => (
                         <span key={skill} className="skill-pill">
@@ -568,7 +718,9 @@ export default function CellPlacement() {
                         </span>
                       ))
                     ) : (
-                      <span className="skill-pill skill-pill-muted">No skills selected</span>
+                      <span className="skill-pill skill-pill-muted">
+                        No skills selected
+                      </span>
                     )}
                   </div>
                 </div>
@@ -580,7 +732,12 @@ export default function CellPlacement() {
                       type="datetime-local"
                       className="form-input"
                       value={form.applicationDeadline}
-                      onChange={(e) => setForm((prev) => ({ ...prev, applicationDeadline: e.target.value }))}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          applicationDeadline: e.target.value,
+                        }))
+                      }
                     />
                   </div>
 
@@ -590,7 +747,12 @@ export default function CellPlacement() {
                       type="datetime-local"
                       className="form-input"
                       value={form.driveDate}
-                      onChange={(e) => setForm((prev) => ({ ...prev, driveDate: e.target.value }))}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          driveDate: e.target.value,
+                        }))
+                      }
                     />
                   </div>
                 </div>
@@ -601,7 +763,12 @@ export default function CellPlacement() {
                     className="form-input"
                     rows={4}
                     value={form.description}
-                    onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
+                    }
                     placeholder="Brief drive description"
                   />
                 </div>
@@ -612,17 +779,30 @@ export default function CellPlacement() {
                     className="form-input"
                     rows={5}
                     value={form.companyExpectations}
-                    onChange={(e) => setForm((prev) => ({ ...prev, companyExpectations: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        companyExpectations: e.target.value,
+                      }))
+                    }
                     placeholder="List what the company expects from candidates, e.g. skills, attitude, knowledge areas"
                   />
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-outline" onClick={() => setShowCreateModal(false)}>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setShowCreateModal(false)}
+                >
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={creating}>
-                  {creating ? 'Creating...' : 'Create'}
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={creating}
+                >
+                  {creating ? "Creating..." : "Create"}
                 </button>
               </div>
             </form>
@@ -637,7 +817,7 @@ function StatCard({ icon: Icon, label, value, tone }) {
   return (
     <div className="stat-card">
       <div className={`stat-icon ${tone}`}>
-        <Icon size={22} />
+        <Icon size={18} />
       </div>
       <div className="stat-content">
         <div className="stat-label">{label}</div>
@@ -648,7 +828,7 @@ function StatCard({ icon: Icon, label, value, tone }) {
 }
 
 function companiesFromSettledResult(result) {
-  if (result?.status !== 'fulfilled') return [];
+  if (result?.status !== "fulfilled") return [];
   const data = result.value?.data;
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.content)) return data.content;
@@ -656,33 +836,33 @@ function companiesFromSettledResult(result) {
 }
 
 function nullableString(value) {
-  const trimmed = String(value ?? '').trim();
+  const trimmed = String(value ?? "").trim();
   return trimmed ? trimmed : null;
 }
 
 function nullableCsv(value) {
-  const normalized = String(value ?? '')
-    .split(',')
+  const normalized = String(value ?? "")
+    .split(",")
     .map((entry) => entry.trim())
     .filter(Boolean)
-    .join(', ');
+    .join(", ");
   return normalized || null;
 }
 
 function nullableNumber(value) {
-  if (value === '' || value === null || value === undefined) return null;
+  if (value === "" || value === null || value === undefined) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
 function nullableInteger(value) {
-  if (value === '' || value === null || value === undefined) return null;
+  if (value === "" || value === null || value === undefined) return null;
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
 function nullableDateTime(value) {
-  const trimmed = String(value ?? '').trim();
+  const trimmed = String(value ?? "").trim();
   return trimmed || null;
 }
 
@@ -692,23 +872,27 @@ function extractError(err, fallback) {
 
 function parseSkillList(value) {
   if (!value) return [];
-  if (Array.isArray(value)) return value.map((s) => String(s).trim()).filter(Boolean);
-  return String(value).split(',').map((s) => s.trim()).filter(Boolean);
+  if (Array.isArray(value))
+    return value.map((s) => String(s).trim()).filter(Boolean);
+  return String(value)
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function formatDate(value) {
-  if (!value) return 'N/A';
+  if (!value) return "N/A";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return String(value);
   return parsed.toLocaleString();
 }
 
 function formatTimeRemaining(value) {
-  if (!value) return 'N/A';
+  if (!value) return "N/A";
   const deadline = new Date(value);
-  if (Number.isNaN(deadline.getTime())) return 'N/A';
+  if (Number.isNaN(deadline.getTime())) return "N/A";
   const remainingMs = deadline.getTime() - Date.now();
-  if (remainingMs <= 0) return 'Closed';
+  if (remainingMs <= 0) return "Closed";
   const totalHours = Math.floor(remainingMs / (1000 * 60 * 60));
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
@@ -727,16 +911,24 @@ function ModernSelect({ value, onChange, options }) {
       }
     };
 
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  const selected = options.find((option) => String(option.value) === String(value)) || options[0];
+  const selected =
+    options.find((option) => String(option.value) === String(value)) ||
+    options[0];
 
   return (
-    <div className={`po-modern-select ${open ? 'open' : ''}`} ref={rootRef}>
-      <button type="button" className="po-modern-select-trigger" onClick={() => setOpen((prev) => !prev)}>
-        <span className="po-modern-select-value">{selected?.label || 'Select'}</span>
+    <div className={`po-modern-select ${open ? "open" : ""}`} ref={rootRef}>
+      <button
+        type="button"
+        className="po-modern-select-trigger"
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="po-modern-select-value">
+          {selected?.label || "Select"}
+        </span>
         <ChevronDown size={16} className="po-modern-select-chevron" />
       </button>
 
@@ -747,7 +939,7 @@ function ModernSelect({ value, onChange, options }) {
             <button
               key={String(option.value)}
               type="button"
-              className={`po-modern-select-option ${isActive ? 'active' : ''}`}
+              className={`po-modern-select-option ${isActive ? "active" : ""}`}
               onClick={() => {
                 onChange(String(option.value));
                 setOpen(false);

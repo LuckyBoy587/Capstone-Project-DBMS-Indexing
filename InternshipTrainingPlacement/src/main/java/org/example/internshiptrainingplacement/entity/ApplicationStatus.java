@@ -4,10 +4,14 @@ public enum ApplicationStatus {
     APPLIED("applied"),
     PENDING_MENTOR_APPROVAL("pending_mentor_approval"),
     APPROVED_BY_MENTOR("approved_by_mentor"),
+    IN_PROGRESS("in_progress"),
     SHORTLISTED("shortlisted"),
     INTERVIEWED("interviewed"),
     SELECTED("selected"),
-    REJECTED("rejected");
+    PLACED("placed"),
+    OFFERED("offered"),
+    REJECTED("rejected"),
+    WITHDRAWN("withdrawn");
 
     private final String value;
 
@@ -17,6 +21,10 @@ public enum ApplicationStatus {
 
     public String getValue() {
         return value;
+    }
+
+    public boolean isTerminal() {
+        return this == REJECTED || this == SELECTED || this == PLACED || this == OFFERED || this == WITHDRAWN;
     }
 
     public static ApplicationStatus fromValue(String value) {

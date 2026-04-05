@@ -18,4 +18,8 @@ WHERE
             r.drive_id = d.drive_id
     );
 
+SELECT * from application;
+
+select * from drive_round;
+
 SELECT * from placement_drive;
