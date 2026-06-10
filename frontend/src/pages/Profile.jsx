@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   User,
   Mail,
@@ -14,6 +14,7 @@ import {
   Clock,
   Plus,
   X,
+  ChevronDown,
 } from "lucide-react";
 import { getProfile, getMyAcademicCgpa, linkLeetCode, updateSection } from "../api/student";
 import { getMentorProfile, updateMentorProfile } from "../api/placement";
@@ -41,6 +42,30 @@ export default function Profile() {
   const [mentorSection, setMentorSection] = useState("");
   const [mentorGradYear, setMentorGradYear] = useState("");
   const [departments, setDepartments] = useState([]);
+
+  const departmentOptions = useMemo(() => [
+    { value: "", label: "Select Department" },
+    ...departments.map((dept) => ({
+      value: dept.code,
+      label: `${dept.name} (${dept.code})`,
+    })),
+  ], [departments]);
+
+  const sectionOptions = useMemo(() => [
+    { value: "", label: "Select Section" },
+    ...["A", "B", "C", "D"].map((letter) => ({
+      value: letter,
+      label: `Section ${letter}`,
+    })),
+  ], []);
+
+  const gradYearOptions = useMemo(() => [
+    { value: "", label: "Select Graduation Year" },
+    ...Array.from({ length: 7 }, (_, i) => 2024 + i).map((year) => ({
+      value: String(year),
+      label: `Class of ${year}`,
+    })),
+  ], []);
 
   useEffect(() => {
     if (isMentor) {
@@ -219,50 +244,29 @@ export default function Profile() {
                 <div className="form-group-grid">
                   <div className="form-group">
                     <label className="form-label">Department</label>
-                    <select
-                      className="form-input"
+                    <ModernSelect
                       value={mentorDept}
-                      onChange={(e) => setMentorDept(e.target.value)}
-                    >
-                      <option value="">Select Department</option>
-                      {departments.map((dept) => (
-                        <option key={dept.code} value={dept.code}>
-                          {dept.name} ({dept.code})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setMentorDept}
+                      options={departmentOptions}
+                    />
                   </div>
 
                   <div className="form-group">
                     <label className="form-label">Section</label>
-                    <select
-                      className="form-input"
+                    <ModernSelect
                       value={mentorSection}
-                      onChange={(e) => setMentorSection(e.target.value)}
-                    >
-                      <option value="">Select Section</option>
-                      {["A", "B", "C", "D"].map((letter) => (
-                        <option key={letter} value={letter}>
-                          Section {letter}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setMentorSection}
+                      options={sectionOptions}
+                    />
                   </div>
 
                   <div className="form-group">
                     <label className="form-label">Graduation Year</label>
-                    <select
-                      className="form-input"
+                    <ModernSelect
                       value={mentorGradYear}
-                      onChange={(e) => setMentorGradYear(e.target.value)}
-                    >
-                      <option value="">Select Graduation Year</option>
-                      {Array.from({ length: 7 }, (_, i) => 2024 + i).map((year) => (
-                        <option key={year} value={year}>
-                          Class of {year}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setMentorGradYear}
+                      options={gradYearOptions}
+                    />
                   </div>
                 </div>
 
@@ -600,4 +604,58 @@ function ordinal(n) {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
   return s[(v - 20) % 10] || s[v] || s[0];
+}
+
+function ModernSelect({ value, onChange, options, size = "md", minWidth }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (!rootRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const selected = options.find((option) => String(option.value) === String(value)) || options[0];
+
+  return (
+    <div
+      className={`modern-select ${size === "sm" ? "sm" : ""} ${open ? "open" : ""}`}
+      ref={rootRef}
+      style={minWidth ? { minWidth: `${minWidth}px` } : undefined}
+    >
+      <button
+        type="button"
+        className="modern-select-trigger"
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="modern-select-value">{selected?.label || "Select"}</span>
+        <ChevronDown size={16} className="modern-select-chevron" />
+      </button>
+
+      <div className="modern-select-menu" role="listbox">
+        {options.map((option) => {
+          const isActive = String(option.value) === String(value);
+          return (
+            <button
+              key={String(option.value)}
+              type="button"
+              className={`modern-select-option ${isActive ? "active" : ""}`}
+              onClick={() => {
+                onChange(String(option.value));
+                setOpen(false);
+              }}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
