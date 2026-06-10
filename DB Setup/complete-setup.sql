@@ -11,6 +11,14 @@ SET NAMES utf8mb4;
 -- TABLE DEFINITIONS (Schema + Migrations)
 -- ============================================================
 
+CREATE TABLE class_section (
+  id VARCHAR(36) PRIMARY KEY,
+  department VARCHAR(255) NOT NULL,
+  section VARCHAR(255) NOT NULL,
+  year INT NOT NULL,
+  CONSTRAINT uq_class_section UNIQUE (department, section, year)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE STUDENT (
   student_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
@@ -18,6 +26,7 @@ CREATE TABLE STUDENT (
   phone VARCHAR(15) NULL,
   college_roll_no VARCHAR(20) NULL UNIQUE,
   department VARCHAR(60) NULL,
+  class_section_id VARCHAR(36) NULL,
   year_of_study TINYINT UNSIGNED NULL,
   graduation_year YEAR NULL,
   cgpa DECIMAL(4,2) NULL,
@@ -26,6 +35,7 @@ CREATE TABLE STUDENT (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT chk_student_year_of_study CHECK (year_of_study IS NULL OR year_of_study BETWEEN 1 AND 4),
   CONSTRAINT chk_student_cgpa CHECK (cgpa IS NULL OR cgpa BETWEEN 0.00 AND 10.00),
+  CONSTRAINT fk_student_class_section FOREIGN KEY (class_section_id) REFERENCES class_section(id) ON DELETE SET NULL,
   INDEX idx_student_department_graduation_year (department, graduation_year)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -360,10 +370,12 @@ CREATE TABLE FACULTY_MENTOR (
   mentor_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
   department VARCHAR(60) NOT NULL DEFAULT 'GEN',
+  class_section_id VARCHAR(36) NULL UNIQUE,
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_faculty_mentor_class_section FOREIGN KEY (class_section_id) REFERENCES class_section(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE APPLICATION_MENTOR_APPROVAL (
@@ -439,6 +451,7 @@ WHERE allowed_departments_csv IS NOT NULL AND TRIM(allowed_departments_csv) <> '
 -- ============================================================
 
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE class_section;
 TRUNCATE TABLE APPLICATION_ROUND_PROGRESS;
 TRUNCATE TABLE DRIVE_ROUND;
 TRUNCATE TABLE PLACEMENT_DRIVE;
@@ -461,14 +474,16 @@ TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
 SET FOREIGN_KEY_CHECKS = 1;
 
+INSERT INTO class_section (id, department, section, year) VALUES ('cs-uuid-dummy-itb', 'IT', 'B', 4);
+
 INSERT INTO STUDENT (
-  student_id, full_name, onboarding_status, phone, college_roll_no, department,
+  student_id, full_name, onboarding_status, phone, college_roll_no, department, class_section_id,
   year_of_study, graduation_year, cgpa, is_active, created_at, updated_at
 ) VALUES
-  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'IT', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
-  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'CSE', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
-  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'ECE', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
-  (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
+  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'IT', 'cs-uuid-dummy-itb', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'CSE', NULL, 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
+  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'ECE', NULL, 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
+  (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, "cs-uuid-dummy-itb", NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
 
 INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) VALUES
   (1, 'gh_alice', 'alice_gh', 'alice@personal.com'),
@@ -598,10 +613,10 @@ INSERT INTO APPLICATION (
   (4, 3, 3, 3, 'PLACED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
 
 INSERT INTO FACULTY_MENTOR (
-  mentor_id, full_name, department, email, password_hash, is_active, created_at
+  mentor_id, full_name, department, class_section_id, email, password_hash, is_active, created_at
 ) VALUES
-  (1, 'Dr. Priya Raman', 'IT', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
-  (2, 'Dr. Karthik Raj', 'CSE', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
+  (1, 'Dr. Priya Raman', 'IT', 'cs-uuid-dummy-itb', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
+  (2, 'Dr. Karthik Raj', 'CSE', NULL, 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
 
 INSERT INTO APPLICATION_MENTOR_APPROVAL (
   approval_id, application_id, mentor_id, decision_status, remarks, decided_at, created_at, updated_at

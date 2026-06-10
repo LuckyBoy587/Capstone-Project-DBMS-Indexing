@@ -21,17 +21,34 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.example.internshiptrainingplacement.dto.MentorProfileResponse;
+import org.example.internshiptrainingplacement.dto.MentorProfileUpdateRequest;
+import org.example.internshiptrainingplacement.service.FacultyMentorService;
+
 @RestController
 @RequestMapping("/api/v1/faculty-mentor")
 public class FacultyMentorController {
 
     private final FacultyMentorApprovalService facultyMentorApprovalService;
     private final AcademicPerformanceService academicPerformanceService;
+    private final FacultyMentorService facultyMentorService;
 
     public FacultyMentorController(FacultyMentorApprovalService facultyMentorApprovalService,
-                                   AcademicPerformanceService academicPerformanceService) {
+                                   AcademicPerformanceService academicPerformanceService,
+                                   FacultyMentorService facultyMentorService) {
         this.facultyMentorApprovalService = facultyMentorApprovalService;
         this.academicPerformanceService = academicPerformanceService;
+        this.facultyMentorService = facultyMentorService;
+    }
+
+    @GetMapping("/profile")
+    public ResponseEntity<MentorProfileResponse> getProfile() {
+        return ResponseEntity.ok(facultyMentorService.getMentorProfile());
+    }
+
+    @PutMapping("/profile")
+    public ResponseEntity<MentorProfileResponse> updateProfile(@Valid @RequestBody MentorProfileUpdateRequest request) {
+        return ResponseEntity.ok(facultyMentorService.updateMentorProfile(request));
     }
 
     @GetMapping("/approvals/pending")
@@ -57,7 +74,7 @@ public class FacultyMentorController {
 
     @GetMapping("/academics/students")
     public ResponseEntity<Page<MentorAcademicStudentListItemResponse>> getAcademicStudents(
-            @RequestParam Integer academicYear,
+            @RequestParam(required = false) Integer academicYear,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by("fullName").ascending());
@@ -67,14 +84,14 @@ public class FacultyMentorController {
     @GetMapping("/academics/students/{studentId}/matrix")
     public ResponseEntity<MentorAcademicMatrixRowResponse> getStudentAcademicMatrix(
             @PathVariable Long studentId,
-            @RequestParam Integer academicYear,
+            @RequestParam(required = false) Integer academicYear,
             @RequestParam Integer semesterNo) {
         return ResponseEntity.ok(academicPerformanceService.getMentorStudentAcademicMatrix(studentId, academicYear, semesterNo));
     }
 
     @GetMapping("/academics/matrix")
     public ResponseEntity<Page<MentorAcademicMatrixRowResponse>> getAcademicMatrix(
-            @RequestParam Integer academicYear,
+            @RequestParam(required = false) Integer academicYear,
             @RequestParam Integer semesterNo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {

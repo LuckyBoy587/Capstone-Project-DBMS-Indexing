@@ -5,6 +5,14 @@ CREATE DATABASE IF NOT EXISTS ITP_DB;
 USE ITP_DB;
 SET NAMES utf8mb4;
 
+CREATE TABLE class_section (
+  id VARCHAR(36) PRIMARY KEY,
+  department VARCHAR(255) NOT NULL,
+  section VARCHAR(255) NOT NULL,
+  year INT NOT NULL,
+  CONSTRAINT uq_class_section UNIQUE (department, section, year)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE STUDENT (
   student_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
@@ -12,6 +20,7 @@ CREATE TABLE STUDENT (
   phone VARCHAR(15) NULL,
   college_roll_no VARCHAR(20) NULL UNIQUE,
   department VARCHAR(60) NULL,
+  class_section_id VARCHAR(36) NULL,
   year_of_study TINYINT UNSIGNED NULL,
   graduation_year YEAR NULL,
   cgpa DECIMAL(4,2) NULL,
@@ -20,6 +29,7 @@ CREATE TABLE STUDENT (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT chk_student_year_of_study CHECK (year_of_study IS NULL OR year_of_study BETWEEN 1 AND 4),
   CONSTRAINT chk_student_cgpa CHECK (cgpa IS NULL OR cgpa BETWEEN 0.00 AND 10.00),
+  CONSTRAINT fk_student_class_section FOREIGN KEY (class_section_id) REFERENCES class_section(id) ON DELETE SET NULL,
   INDEX idx_student_department_graduation_year (department, graduation_year)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -333,10 +343,12 @@ CREATE TABLE FACULTY_MENTOR (
   mentor_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,
   department VARCHAR(60) NULL,
+  class_section_id VARCHAR(36) NULL UNIQUE,
   email VARCHAR(150) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   is_active BOOLEAN DEFAULT TRUE,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_faculty_mentor_class_section FOREIGN KEY (class_section_id) REFERENCES class_section(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE APPLICATION_MENTOR_APPROVAL (

@@ -2,9 +2,12 @@ package org.example.internshiptrainingplacement.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import lombok.Getter;
@@ -27,8 +30,13 @@ public class FacultyMentor {
     @Column(name = "department", length = 60)
     private String department;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_section_id", nullable = true, unique = true)
+    private ClassSection classSection;
+
     @Column(name = "email", nullable = false, unique = true, length = 150)
     private String email;
+
 
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;

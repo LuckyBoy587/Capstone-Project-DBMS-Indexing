@@ -54,6 +54,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import org.example.internshiptrainingplacement.dto.StudentSectionUpdateRequest;
+
 @RestController
 @RequestMapping({"/api/student", "/api/v1/students/me"})
 public class StudentController {
@@ -94,6 +96,11 @@ public class StudentController {
     @GetMapping({"", "/profile"})
     public StudentProfileResponse getMyProfile() {
         return studentService.getMyProfile();
+    }
+
+    @PutMapping("/profile/section")
+    public StudentProfileResponse updateSection(@Valid @RequestBody StudentSectionUpdateRequest request) {
+        return studentService.updateMySection(request.section());
     }
 
     @GetMapping("/progress")

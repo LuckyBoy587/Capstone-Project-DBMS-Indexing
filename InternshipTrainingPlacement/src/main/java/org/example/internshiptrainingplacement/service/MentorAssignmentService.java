@@ -22,15 +22,18 @@ public class MentorAssignmentService {
     private final FacultyMentorRepository facultyMentorRepository;
     private final PlacementCellUserRepository placementCellUserRepository;
     private final DepartmentCatalogService departmentCatalogService;
+    private final ClassSectionService classSectionService;
 
     public MentorAssignmentService(StudentRepository studentRepository,
                                    FacultyMentorRepository facultyMentorRepository,
                                    PlacementCellUserRepository placementCellUserRepository,
-                                   DepartmentCatalogService departmentCatalogService) {
+                                   DepartmentCatalogService departmentCatalogService,
+                                   ClassSectionService classSectionService) {
         this.studentRepository = studentRepository;
         this.facultyMentorRepository = facultyMentorRepository;
         this.placementCellUserRepository = placementCellUserRepository;
         this.departmentCatalogService = departmentCatalogService;
+        this.classSectionService = classSectionService;
     }
 
     public MentorAssignmentResponse assignMentor(Long studentId, MentorAssignmentRequest request, String assignedByEmail) {
@@ -57,10 +60,18 @@ public class MentorAssignmentService {
         String normalizedDepartment = departmentCatalogService.normalizeToCode(studentDepartment)
                 .orElse(studentDepartment.toUpperCase(Locale.ROOT));
 
+        int year = student.getGraduationYear() != null ? student.getGraduationYear() : 2026;
+        String section = (student.getClassSection() != null) ? student.getClassSection().getSection() : "A";
+        org.example.internshiptrainingplacement.entity.ClassSection classSection =
+                classSectionService.getOrCreate(normalizedDepartment, section, year);
+
+        student.setClassSection(classSection);
+        mentor.setClassSection(classSection);
+
         if (!normalizedDepartment.equalsIgnoreCase(studentDepartment)) {
             student.setDepartment(normalizedDepartment);
-            studentRepository.save(student);
         }
+        studentRepository.save(student);
 
         mentor.setDepartment(normalizedDepartment);
         FacultyMentor savedMentor = facultyMentorRepository.save(mentor);

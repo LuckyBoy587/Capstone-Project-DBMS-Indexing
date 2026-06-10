@@ -290,3 +290,74 @@
     transition: all 0.3s ease;
   }
 }
+
+/* ─── Section Selection ──────────────── */
+.section-edit-container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+.section-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light, #e2e8f0);
+  background: var(--color-bg-card, #ffffff);
+  color: var(--color-text, #0f172a);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.section-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-ghost);
+  color: var(--color-primary);
+}
+
+.section-btn.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary, #ffffff);
+  transform: scale(1.05);
+}
+
+.section-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.section-error-msg {
+  color: #e11d48;
+  font-size: var(--font-size-xs);
+  margin-left: var(--space-2);
+  font-weight: 500;
+}
+
+/* ─── Mentor Profile ────────────────── */
+.form-group-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.mentor-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .form-group-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

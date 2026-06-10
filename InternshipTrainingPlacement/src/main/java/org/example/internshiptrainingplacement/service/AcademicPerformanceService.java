@@ -170,15 +170,29 @@ public class AcademicPerformanceService {
                                                                                   Pageable pageable) {
         FacultyMentor mentor = authenticatedFacultyMentorService.getAuthenticatedMentor();
 
-        if (academicYear == null) {
-            throw new BadRequestException("Academic year filter is required");
+        if (mentor.getClassSection() == null && academicYear == null) {
+            throw new BadRequestException("Academic year filter is required when no class section is assigned");
         }
 
-        String mentorDepartmentCode = requireMentorDepartment(mentor);
-        Page<Student> students = studentRepository.findStudentsByDepartmentValuesAndAcademicYear(
-            departmentCatalogService.mentorDepartmentSearchValues(mentorDepartmentCode),
-                academicYear,
-                pageable);
+        Page<Student> students;
+        if (mentor.getClassSection() != null) {
+            List<Student> studentList = studentRepository.findByClassSection(mentor.getClassSection());
+            if (academicYear != null) {
+                studentList = studentList.stream()
+                        .filter(s -> academicYear.equals(s.getGraduationYear()))
+                        .collect(Collectors.toList());
+            }
+            int start = (int) pageable.getOffset();
+            int end = Math.min((start + pageable.getPageSize()), studentList.size());
+            List<Student> subList = (start <= end && start < studentList.size()) ? studentList.subList(start, end) : java.util.Collections.emptyList();
+            students = new org.springframework.data.domain.PageImpl<>(subList, pageable, studentList.size());
+        } else {
+            String mentorDepartmentCode = requireMentorDepartment(mentor);
+            students = studentRepository.findStudentsByDepartmentValuesAndAcademicYear(
+                departmentCatalogService.mentorDepartmentSearchValues(mentorDepartmentCode),
+                    academicYear,
+                    pageable);
+        }
 
         return students.map(student -> new MentorAcademicStudentListItemResponse(
                 student.getStudentId(),
@@ -199,11 +213,11 @@ public class AcademicPerformanceService {
             throw new BadRequestException("Semester must be between 1 and 12");
         }
 
+        Student student = getActiveStudent(studentId);
         if (academicYear == null) {
-            throw new BadRequestException("Academic year filter is required");
+            academicYear = student.getGraduationYear() != null ? student.getGraduationYear() : 2026;
         }
 
-        Student student = getActiveStudent(studentId);
         List<SemesterSubjectTemplate> templates = getSemesterTemplates(semesterNo);
         return buildMentorMatrixRow(student, semesterNo, academicYear, templates);
     }
@@ -217,19 +231,37 @@ public class AcademicPerformanceService {
             throw new BadRequestException("Semester must be between 1 and 12");
         }
 
-        if (academicYear == null) {
-            throw new BadRequestException("Academic year filter is required");
+        if (mentor.getClassSection() == null && academicYear == null) {
+            throw new BadRequestException("Academic year filter is required when no class section is assigned");
         }
 
         List<SemesterSubjectTemplate> templates = getSemesterTemplates(semesterNo);
 
-        String mentorDepartmentCode = requireMentorDepartment(mentor);
-        Page<Student> students = studentRepository.findStudentsByDepartmentValuesAndAcademicYear(
-            departmentCatalogService.mentorDepartmentSearchValues(mentorDepartmentCode),
-                academicYear,
-                pageable);
+        Page<Student> students;
+        if (mentor.getClassSection() != null) {
+            List<Student> studentList = studentRepository.findByClassSection(mentor.getClassSection());
+            if (academicYear != null) {
+                studentList = studentList.stream()
+                        .filter(s -> academicYear.equals(s.getGraduationYear()))
+                        .collect(Collectors.toList());
+            }
+            int start = (int) pageable.getOffset();
+            int end = Math.min((start + pageable.getPageSize()), studentList.size());
+            List<Student> subList = (start <= end && start < studentList.size()) ? studentList.subList(start, end) : java.util.Collections.emptyList();
+            students = new org.springframework.data.domain.PageImpl<>(subList, pageable, studentList.size());
+        } else {
+            String mentorDepartmentCode = requireMentorDepartment(mentor);
+            students = studentRepository.findStudentsByDepartmentValuesAndAcademicYear(
+                departmentCatalogService.mentorDepartmentSearchValues(mentorDepartmentCode),
+                    academicYear,
+                    pageable);
+        }
 
-        return students.map(student -> buildMentorMatrixRow(student, semesterNo, academicYear, templates));
+        Integer finalAcademicYear = academicYear;
+        return students.map(student -> {
+            Integer yearToUse = finalAcademicYear != null ? finalAcademicYear : (student.getGraduationYear() != null ? student.getGraduationYear() : 2026);
+            return buildMentorMatrixRow(student, semesterNo, yearToUse, templates);
+        });
     }
 
     public AcademicSemesterDetailResponse upsertMentorSemester(Long studentId,
@@ -598,14 +630,19 @@ public class AcademicPerformanceService {
 
     private void ensureMentorCanAccessStudent(FacultyMentor mentor, Long studentId) {
         Student student = getActiveStudent(studentId);
-        String mentorDepartment = requireMentorDepartment(mentor);
-        String studentDepartment = normalizeDepartmentCode(student.getDepartment());
-
-        if (studentDepartment == null) {
-            throw new BadRequestException("Student department is not configured");
+        boolean hasAccess;
+        if (student.getClassSection() != null && mentor.getClassSection() != null) {
+            hasAccess = student.getClassSection().getId().equals(mentor.getClassSection().getId());
+        } else {
+            String mentorDepartment = requireMentorDepartment(mentor);
+            String studentDepartment = normalizeDepartmentCode(student.getDepartment());
+            if (studentDepartment == null) {
+                throw new BadRequestException("Student department is not configured");
+            }
+            hasAccess = mentorDepartment.equalsIgnoreCase(studentDepartment);
         }
 
-        if (!mentorDepartment.equalsIgnoreCase(studentDepartment)) {
+        if (!hasAccess) {
             throw new UnauthorizedException("You can only access students from your department");
         }
     }

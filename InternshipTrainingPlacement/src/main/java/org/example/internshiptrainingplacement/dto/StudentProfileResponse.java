@@ -12,6 +12,7 @@ public record StudentProfileResponse(
         String phone,
         String collegeRollNo,
         String department,
+        String section,
         Integer yearOfStudy,
         Integer graduationYear,
         BigDecimal cgpa,
