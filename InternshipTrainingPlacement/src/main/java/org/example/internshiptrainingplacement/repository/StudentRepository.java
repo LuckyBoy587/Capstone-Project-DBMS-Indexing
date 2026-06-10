@@ -1,7 +1,9 @@
 package org.example.internshiptrainingplacement.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.example.internshiptrainingplacement.entity.ClassSection;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +12,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface StudentRepository extends JpaRepository<Student, Long> {
+
+    List<Student> findByClassSection(ClassSection classSection);
+
 
     @Query("SELECT s FROM Student s " +
            "JOIN StudentGithubAuth ga ON s.studentId = ga.studentId " +

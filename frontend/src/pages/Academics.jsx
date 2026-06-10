@@ -387,7 +387,6 @@ function MarkCell({ value }) {
 
 function MentorAcademics() {
   const navigate = useNavigate();
-  const [academicYear, setAcademicYear] = useState(new Date().getFullYear());
   const [students, setStudents] = useState([]);
   const [page, setPage] = useState(0);
   const [size] = useState(10);
@@ -398,18 +397,11 @@ function MentorAcademics() {
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  const canSubmit = useMemo(
-    () => academicYear,
-    [academicYear]
-  );
-
   async function fetchStudents(targetPage = page) {
-    if (!canSubmit) return;
     setLoadingStudents(true);
     setMsg(null);
     try {
       const { data } = await getMentorAcademicStudents({
-        academicYear: Number(academicYear),
         page: targetPage,
         size,
       });
@@ -431,13 +423,18 @@ function MentorAcademics() {
     }
   }
 
+  useEffect(() => {
+    fetchStudents(0);
+  }, []);
+
   function onPageChange(nextPage) {
     if (nextPage < 0 || nextPage >= totalPages) return;
     fetchStudents(nextPage);
   }
 
-  function goToEdit(studentId) {
-    navigate(`/academics/students/${studentId}?academicYear=${Number(academicYear)}&semesterNo=6`);
+  function goToEdit(student) {
+    const year = student.graduationYear || new Date().getFullYear();
+    navigate(`/academics/students/${student.studentId}?academicYear=${year}&semesterNo=6`);
   }
 
   return (
@@ -445,25 +442,11 @@ function MentorAcademics() {
       <div className="page-header academics-header">
         <div>
           <h1>Mentor Academics</h1>
-          <p>Filter students by academic year and open a dedicated edit screen for each student.</p>
+          <p>View and edit academic details for your assigned students.</p>
         </div>
       </div>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
-
-      <section className="card">
-        <div className="academics-form-grid">
-          <div className="form-group">
-            <label className="form-label">Academic Year</label>
-            <input className="form-input" type="number" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} />
-          </div>
-          <div className="form-group form-actions-inline">
-            <button className="btn btn-outline" onClick={() => fetchStudents(0)} disabled={!canSubmit || loadingStudents}>
-              <Search size={15} /> {loadingStudents ? 'Loading...' : 'Load Students'}
-            </button>
-          </div>
-        </div>
-      </section>
 
       <section className="card">
         <div className="card-header-row">
@@ -489,7 +472,7 @@ function MentorAcademics() {
                   <td>{student.department || '-'}</td>
                   <td>{student.graduationYear || '-'}</td>
                   <td>
-                    <button className="btn btn-primary btn-sm" onClick={() => goToEdit(student.studentId)}>
+                    <button className="btn btn-primary btn-sm" onClick={() => goToEdit(student)}>
                       <Pencil size={14} /> Edit Academic Details
                     </button>
                   </td>
@@ -498,7 +481,7 @@ function MentorAcademics() {
               {!students.length && hasLoaded && (
                 <tr>
                   <td colSpan={5} className="text-muted" style={{ textAlign: 'center' }}>
-                    No students found for the selected academic year.
+                    No students found.
                   </td>
                 </tr>
               )}

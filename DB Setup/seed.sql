@@ -6,6 +6,7 @@ SET NAMES utf8mb4;
 -- Make the seed script re-runnable.
 SET FOREIGN_KEY_CHECKS = 0;
 
+TRUNCATE TABLE class_section;
 TRUNCATE TABLE application_round_progress;
 TRUNCATE TABLE DRIVE_ROUND;
 TRUNCATE TABLE PLACEMENT_DRIVE;
@@ -28,14 +29,16 @@ TRUNCATE TABLE STUDENT_GITHUB_AUTH;
 TRUNCATE TABLE STUDENT;
 SET FOREIGN_KEY_CHECKS = 1;
 
+INSERT INTO class_section (id, department, section, year) VALUES ('cs-uuid-dummy-itb', 'IT', 'B', 4);
+
 INSERT INTO STUDENT (
-  student_id, full_name, onboarding_status, phone, college_roll_no, department,
+  student_id, full_name, onboarding_status, phone, college_roll_no, department, class_section_id,
   year_of_study, graduation_year, cgpa, is_active, created_at, updated_at
 ) VALUES
-  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'IT', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
-  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'CSE', 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
-  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'ECE', 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
-  (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
+  (1, 'Alice Johnson', 'COMPLETED', '9876543210', 'IT2026A01', 'IT', 'cs-uuid-dummy-itb', 4, 2026, 8.70, TRUE, '2025-08-01 09:00:00', '2026-02-20 10:00:00'),
+  (2, 'Brian Kumar', 'COMPLETED', '9123456780', 'CSE2027B14', 'CSE', NULL, 3, 2027, 7.95, TRUE, '2025-08-02 10:30:00', '2026-02-21 11:10:00'),
+  (3, 'Charu Patel', 'COMPLETED', NULL, 'ECE2026C07', 'ECE', NULL, 4, 2026, 9.10, TRUE, '2025-08-03 11:15:00', '2026-02-22 12:20:00'),
+  (4, 'Github User', 'GUEST', '9998887770', NULL, NULL, NULL, NULL, NULL, NULL, TRUE, '2026-03-01 10:00:00', '2026-03-01 10:00:00');
 
 INSERT INTO STUDENT_GITHUB_AUTH (student_id, github_id, github_username, email) VALUES
   (1, 'gh_alice', 'alice_gh', 'alice@personal.com'),
@@ -172,10 +175,10 @@ INSERT INTO APPLICATION (
   (4, 3, 3, 3, 'PLACED', 90.10, '2026-02-21 12:00:00', '2026-02-24 16:45:00', 'Selected after final round.');
 
 INSERT INTO FACULTY_MENTOR (
-  mentor_id, full_name, department, email, password_hash, is_active, created_at
+  mentor_id, full_name, department, class_section_id, email, password_hash, is_active, created_at
 ) VALUES
-  (1, 'Dr. Priya Raman', 'IT', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
-  (2, 'Dr. Karthik Raj', 'CSE', 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
+  (1, 'Dr. Priya Raman', 'IT', 'cs-uuid-dummy-itb', 'mentor1@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:00:00'),
+  (2, 'Dr. Karthik Raj', 'CSE', NULL, 'mentor2@skcet.ac.in', '{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS', TRUE, '2026-02-01 09:05:00');
 
 INSERT INTO APPLICATION_MENTOR_APPROVAL (
   approval_id, application_id, mentor_id, decision_status, remarks, decided_at, created_at, updated_at

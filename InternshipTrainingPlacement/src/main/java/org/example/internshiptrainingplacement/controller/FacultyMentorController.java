@@ -57,7 +57,7 @@ public class FacultyMentorController {
 
     @GetMapping("/academics/students")
     public ResponseEntity<Page<MentorAcademicStudentListItemResponse>> getAcademicStudents(
-            @RequestParam Integer academicYear,
+            @RequestParam(required = false) Integer academicYear,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by("fullName").ascending());
@@ -67,14 +67,14 @@ public class FacultyMentorController {
     @GetMapping("/academics/students/{studentId}/matrix")
     public ResponseEntity<MentorAcademicMatrixRowResponse> getStudentAcademicMatrix(
             @PathVariable Long studentId,
-            @RequestParam Integer academicYear,
+            @RequestParam(required = false) Integer academicYear,
             @RequestParam Integer semesterNo) {
         return ResponseEntity.ok(academicPerformanceService.getMentorStudentAcademicMatrix(studentId, academicYear, semesterNo));
     }
 
     @GetMapping("/academics/matrix")
     public ResponseEntity<Page<MentorAcademicMatrixRowResponse>> getAcademicMatrix(
-            @RequestParam Integer academicYear,
+            @RequestParam(required = false) Integer academicYear,
             @RequestParam Integer semesterNo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
