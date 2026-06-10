@@ -15,7 +15,10 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { getProfile, getMyAcademicCgpa, linkLeetCode } from "../api/student";
+import { getProfile, getMyAcademicCgpa, linkLeetCode, updateSection } from "../api/student";
+import { getMentorProfile, updateMentorProfile } from "../api/placement";
+import { getDepartmentCatalog } from "../api/auth";
+import { useAuth } from "../context/AuthContext";
 import ResumeUpload from "../components/ResumeUpload";
 import "./Profile.css";
 
@@ -28,10 +31,24 @@ export default function Profile() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [calculatedCgpa, setCalculatedCgpa] = useState(null);
+  const [sectionSubmitting, setSectionSubmitting] = useState(false);
+  const [sectionError, setSectionError] = useState("");
+
+  const { roles = [] } = useAuth();
+  const isMentor = roles.includes("FACULTY_MENTOR");
+
+  const [mentorDept, setMentorDept] = useState("");
+  const [mentorSection, setMentorSection] = useState("");
+  const [mentorGradYear, setMentorGradYear] = useState("");
+  const [departments, setDepartments] = useState([]);
 
   useEffect(() => {
-    fetchProfile();
-  }, []);
+    if (isMentor) {
+      fetchMentorProfile();
+    } else {
+      fetchProfile();
+    }
+  }, [isMentor]);
 
   const fetchProfile = () => {
     setLoading(true);
@@ -47,6 +64,52 @@ export default function Profile() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
+  };
+
+  const fetchMentorProfile = () => {
+    setLoading(true);
+    Promise.allSettled([getMentorProfile(), getDepartmentCatalog()])
+      .then(([profileRes, deptRes]) => {
+        if (profileRes.status === "fulfilled") {
+          const data = profileRes.value.data;
+          setProfile(data);
+          setMentorDept(data.department || "");
+          setMentorSection(data.section || "");
+          setMentorGradYear(data.graduationYear || "");
+        }
+        if (deptRes.status === "fulfilled") {
+          setDepartments(deptRes.value.data || []);
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  };
+
+  const handleMentorProfileUpdate = (e) => {
+    e.preventDefault();
+    if (!mentorDept || !mentorSection || !mentorGradYear) {
+      setSectionError("All fields (Department, Section, Graduation Year) are required");
+      return;
+    }
+    setSectionSubmitting(true);
+    setSectionError("");
+
+    updateMentorProfile({
+      department: mentorDept,
+      section: mentorSection,
+      graduationYear: parseInt(mentorGradYear, 10),
+    })
+      .then((res) => {
+        setProfile(res.data);
+      })
+      .catch((err) => {
+        setSectionError(
+          err.response?.data?.message || "Failed to update mentor profile."
+        );
+      })
+      .finally(() => {
+        setSectionSubmitting(false);
+      });
   };
 
   const handleLinkAccount = (e) => {
@@ -76,6 +139,23 @@ export default function Profile() {
       });
   };
 
+  const handleSectionUpdate = (newSection) => {
+    setSectionSubmitting(true);
+    setSectionError("");
+    updateSection(newSection)
+      .then((res) => {
+        setProfile(res.data);
+      })
+      .catch((err) => {
+        setSectionError(
+          err.response?.data?.message || "Failed to update section."
+        );
+      })
+      .finally(() => {
+        setSectionSubmitting(false);
+      });
+  };
+
   if (loading && !profile) {
     return (
       <div className="loading-container">
@@ -90,6 +170,137 @@ export default function Profile() {
       <div className="empty-state">
         <h3>Unable to load profile</h3>
         <p>Please try refreshing the page.</p>
+      </div>
+    );
+  }
+
+  if (isMentor) {
+    return (
+      <div className="profile-page">
+        <div className="profile-layout">
+          <div className="profile-main">
+            <div className="page-header">
+              <h1>My Profile</h1>
+              <p>Your department, assigned section, and graduation year details</p>
+            </div>
+
+            {/* Profile Hero */}
+            <div className="profile-hero card">
+              <div className="profile-hero-avatar">
+                {profile?.fullName?.charAt(0) || "M"}
+              </div>
+              <div className="profile-hero-info">
+                <h2>{profile?.fullName}</h2>
+                <p>Faculty Mentor • {profile?.email}</p>
+                <div className="profile-hero-badges">
+                  {profile?.department && (
+                    <span className="badge badge-primary">
+                      Dept: {profile.department}
+                    </span>
+                  )}
+                  {profile?.section && (
+                    <span className="badge badge-info">
+                      Section: {profile.section}
+                    </span>
+                  )}
+                  {profile?.graduationYear && (
+                    <span className="badge badge-success">
+                      Grad Year: {profile.graduationYear}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Mentor Config Card */}
+            <div className="card">
+              <h3 className="profile-section-title">Class Section Configuration</h3>
+              <form onSubmit={handleMentorProfileUpdate} className="mentor-profile-form">
+                <div className="form-group-grid">
+                  <div className="form-group">
+                    <label className="form-label">Department</label>
+                    <select
+                      className="form-input"
+                      value={mentorDept}
+                      onChange={(e) => setMentorDept(e.target.value)}
+                    >
+                      <option value="">Select Department</option>
+                      {departments.map((dept) => (
+                        <option key={dept.code} value={dept.code}>
+                          {dept.name} ({dept.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Section</label>
+                    <select
+                      className="form-input"
+                      value={mentorSection}
+                      onChange={(e) => setMentorSection(e.target.value)}
+                    >
+                      <option value="">Select Section</option>
+                      {["A", "B", "C", "D"].map((letter) => (
+                        <option key={letter} value={letter}>
+                          Section {letter}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Graduation Year</label>
+                    <select
+                      className="form-input"
+                      value={mentorGradYear}
+                      onChange={(e) => setMentorGradYear(e.target.value)}
+                    >
+                      <option value="">Select Graduation Year</option>
+                      {Array.from({ length: 7 }, (_, i) => 2024 + i).map((year) => (
+                        <option key={year} value={year}>
+                          Class of {year}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {sectionError && (
+                  <div className="form-error" style={{ marginTop: "var(--space-4)" }}>
+                    {sectionError}
+                  </div>
+                )}
+
+                <div className="mentor-form-actions">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={sectionSubmitting}
+                  >
+                    {sectionSubmitting ? (
+                      <>
+                        <div
+                          className="spinner"
+                          style={{
+                            width: "16px",
+                            height: "16px",
+                            borderWidth: "2px",
+                            marginRight: "8px",
+                            display: "inline-block"
+                          }}
+                        />
+                        Saving...
+                      </>
+                    ) : (
+                      "Save Configuration"
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -172,6 +383,38 @@ export default function Profile() {
                   icon={GraduationCap}
                   label="Graduation Year"
                   value={profile.graduationYear}
+                />
+                <ProfileField
+                  icon={Building2}
+                  label="Class Section"
+                  value={
+                    <div className="section-edit-container">
+                      {["A", "B", "C", "D"].map((letter) => (
+                        <button
+                          key={letter}
+                          className={`section-btn ${profile.section === letter ? "active" : ""}`}
+                          onClick={() => handleSectionUpdate(letter)}
+                          disabled={sectionSubmitting}
+                          title={`Select Section ${letter}`}
+                        >
+                          {letter}
+                        </button>
+                      ))}
+                      {sectionSubmitting && (
+                        <div
+                          className="spinner"
+                          style={{
+                            width: "16px",
+                            height: "16px",
+                            borderWidth: "2px",
+                            marginLeft: "8px",
+                            display: "inline-block"
+                          }}
+                        />
+                      )}
+                      {sectionError && <span className="section-error-msg">{sectionError}</span>}
+                    </div>
+                  }
                 />
                 <ProfileField
                   icon={Award}

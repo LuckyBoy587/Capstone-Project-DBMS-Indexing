@@ -21,17 +21,34 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.example.internshiptrainingplacement.dto.MentorProfileResponse;
+import org.example.internshiptrainingplacement.dto.MentorProfileUpdateRequest;
+import org.example.internshiptrainingplacement.service.FacultyMentorService;
+
 @RestController
 @RequestMapping("/api/v1/faculty-mentor")
 public class FacultyMentorController {
 
     private final FacultyMentorApprovalService facultyMentorApprovalService;
     private final AcademicPerformanceService academicPerformanceService;
+    private final FacultyMentorService facultyMentorService;
 
     public FacultyMentorController(FacultyMentorApprovalService facultyMentorApprovalService,
-                                   AcademicPerformanceService academicPerformanceService) {
+                                   AcademicPerformanceService academicPerformanceService,
+                                   FacultyMentorService facultyMentorService) {
         this.facultyMentorApprovalService = facultyMentorApprovalService;
         this.academicPerformanceService = academicPerformanceService;
+        this.facultyMentorService = facultyMentorService;
+    }
+
+    @GetMapping("/profile")
+    public ResponseEntity<MentorProfileResponse> getProfile() {
+        return ResponseEntity.ok(facultyMentorService.getMentorProfile());
+    }
+
+    @PutMapping("/profile")
+    public ResponseEntity<MentorProfileResponse> updateProfile(@Valid @RequestBody MentorProfileUpdateRequest request) {
+        return ResponseEntity.ok(facultyMentorService.updateMentorProfile(request));
     }
 
     @GetMapping("/approvals/pending")

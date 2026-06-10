@@ -10,6 +10,12 @@ import org.example.internshiptrainingplacement.repository.StudentCollegeEmailAut
 import org.example.internshiptrainingplacement.repository.StudentGithubAuthRepository;
 import org.springframework.stereotype.Service;
 
+import org.example.internshiptrainingplacement.entity.ClassSection;
+import org.example.internshiptrainingplacement.exception.BadRequestException;
+import org.example.internshiptrainingplacement.repository.StudentRepository;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.Locale;
+
 @Service
 public class StudentService {
 
@@ -17,18 +23,24 @@ public class StudentService {
     private final LeetCodeAccountRepository leetCodeAccountRepository;
     private final StudentGithubAuthRepository studentGithubAuthRepository;
     private final StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository;
-        private final DepartmentCatalogService departmentCatalogService;
+    private final DepartmentCatalogService departmentCatalogService;
+    private final StudentRepository studentRepository;
+    private final ClassSectionService classSectionService;
 
     public StudentService(AuthenticatedStudentService authenticatedStudentService,
                           LeetCodeAccountRepository leetCodeAccountRepository,
                           StudentGithubAuthRepository studentGithubAuthRepository,
                           StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository,
-                          DepartmentCatalogService departmentCatalogService) {
+                          DepartmentCatalogService departmentCatalogService,
+                          StudentRepository studentRepository,
+                          ClassSectionService classSectionService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.leetCodeAccountRepository = leetCodeAccountRepository;
         this.studentGithubAuthRepository = studentGithubAuthRepository;
         this.studentCollegeEmailAuthRepository = studentCollegeEmailAuthRepository;
         this.departmentCatalogService = departmentCatalogService;
+        this.studentRepository = studentRepository;
+        this.classSectionService = classSectionService;
     }
 
     public StudentProfileResponse getMyProfile() {
@@ -59,6 +71,7 @@ public class StudentService {
                 student.getPhone(),
                 student.getCollegeRollNo(),
                 departmentCatalogService.displayCodeFor(student.getDepartment()),
+                student.getClassSection() != null ? student.getClassSection().getSection() : null,
                 student.getYearOfStudy(),
                 student.getGraduationYear(),
                 student.getCgpa(),
@@ -70,5 +83,31 @@ public class StudentService {
                 account != null ? account.getIsVerified() : null,
                 account != null ? account.getLastSyncedAt() : null
         );
+    }
+
+    @Transactional
+    public StudentProfileResponse updateMySection(String section) {
+        Student student = authenticatedStudentService.getAuthenticatedStudent();
+
+        String studentDepartment = student.getDepartment();
+        if (studentDepartment == null || studentDepartment.trim().isEmpty()) {
+            throw new BadRequestException("Student department must be configured before setting section");
+        }
+
+        Integer graduationYear = student.getGraduationYear();
+        if (graduationYear == null) {
+            throw new BadRequestException("Student graduation year must be configured before setting section");
+        }
+
+        String normalizedDepartment = departmentCatalogService.normalizeToCode(studentDepartment)
+                .orElse(studentDepartment.toUpperCase(Locale.ROOT));
+
+        String normalizedSection = section.trim().toUpperCase(Locale.ROOT);
+
+        ClassSection classSection = classSectionService.getOrCreate(normalizedDepartment, normalizedSection, graduationYear);
+        student.setClassSection(classSection);
+        studentRepository.save(student);
+
+        return getMyProfile();
     }
 }

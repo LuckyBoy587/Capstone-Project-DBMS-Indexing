@@ -34,6 +34,7 @@ const staffNavItems = [
 
 const mentorNavItems = [
   { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/profile',     icon: User,            label: 'Profile'   },
   { to: '/applications',icon: Briefcase,       label: 'Approvals' },
   { to: '/academics',   icon: BookOpen,        label: 'Academics' },
 ];

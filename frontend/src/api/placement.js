@@ -101,6 +101,9 @@ export const getMentorStudentAcademicMatrix = (studentId, {
 export const updateMentorAcademicMatrixRow = (studentId, payload) =>
   api.put(`/v1/faculty-mentor/academics/matrix/students/${studentId}`, payload);
 
+export const getMentorProfile = () => api.get('/v1/faculty-mentor/profile');
+export const updateMentorProfile = (payload) => api.put('/v1/faculty-mentor/profile', payload);
+
 export const assignStudentMentor = (studentId, mentorId) =>
   api.put(`/v1/placement-cell/students/${studentId}/mentor-assignment`, { mentorId });
 

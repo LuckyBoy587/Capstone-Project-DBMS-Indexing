@@ -2,6 +2,7 @@ import api from './axios';
 
 // ─── Profile ───────────────────────────────────────────
 export const getProfile = () => api.get('/student/profile');
+export const updateSection = (section) => api.put('/student/profile/section', { section });
 
 // ─── Progress ──────────────────────────────────────────
 export const getProgress = (page = 0, size = 30) =>

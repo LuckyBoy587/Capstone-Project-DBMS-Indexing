@@ -60,8 +60,8 @@ public class MentorAssignmentService {
         String normalizedDepartment = departmentCatalogService.normalizeToCode(studentDepartment)
                 .orElse(studentDepartment.toUpperCase(Locale.ROOT));
 
-        int year = student.getYearOfStudy() != null ? student.getYearOfStudy() : 3;
-        String section = "A";
+        int year = student.getGraduationYear() != null ? student.getGraduationYear() : 2026;
+        String section = (student.getClassSection() != null) ? student.getClassSection().getSection() : "A";
         org.example.internshiptrainingplacement.entity.ClassSection classSection =
                 classSectionService.getOrCreate(normalizedDepartment, section, year);
 

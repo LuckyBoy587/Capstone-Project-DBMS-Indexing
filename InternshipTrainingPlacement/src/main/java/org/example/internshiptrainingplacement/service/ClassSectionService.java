@@ -16,10 +16,14 @@ public class ClassSectionService {
   }
 
   public ClassSection getOrCreate(String department, String section, int year) {
+    String normDept = department.trim().toUpperCase();
+    String normSec = section.trim().toUpperCase();
     return classSectionRepository
-      .findByDepartmentAndSectionAndYear(department, section, year)
-      .orElseGet(() -> classSectionRepository.save(
-        new ClassSection(department, section, year)
-      ));
+      .findByDepartmentAndSectionAndYear(normDept, normSec, year)
+      .orElseGet(() -> {
+        ClassSection cs = new ClassSection(normDept, normSec, year);
+        cs.setId(String.format("%s-%s-%d", normDept, normSec, year));
+        return classSectionRepository.save(cs);
+      });
   }
 }

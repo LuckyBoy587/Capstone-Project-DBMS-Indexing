@@ -22,7 +22,6 @@ import java.util.Objects;
 @Setter
 public class ClassSection {
   @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
   private String id;
 
   @Column(nullable = false)

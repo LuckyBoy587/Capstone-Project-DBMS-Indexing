@@ -19,4 +19,6 @@ public interface FacultyMentorRepository extends JpaRepository<FacultyMentor, Lo
 
     @Query("SELECT m FROM FacultyMentor m WHERE m.isActive = true AND UPPER(TRIM(m.department)) IN :departments")
     List<FacultyMentor> findAllActiveByDepartmentIn(@Param("departments") Set<String> departments);
+
+    Optional<FacultyMentor> findByClassSection(org.example.internshiptrainingplacement.entity.ClassSection classSection);
 }
