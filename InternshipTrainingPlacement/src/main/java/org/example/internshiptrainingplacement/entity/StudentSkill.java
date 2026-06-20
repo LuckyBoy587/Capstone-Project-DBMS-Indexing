@@ -1,48 +1,64 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "STUDENT_SKILL")
 @Getter
 @Setter
 public class StudentSkill {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "skill_id")
     private Long skillId;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
-
-    @Column(name = "skill_name", nullable = false, length = 80)
+    private Long studentId;
+    @Exclude
+    private Student student; // reference helper
+    
     private String skillName;
-
-    @Column(name = "category", nullable = false, length = 40)
     private String category;
-
-    @Column(name = "proficiency_level", nullable = false)
-    private Integer proficiencyLevel;
-
-    @Column(name = "is_verified", nullable = false)
-    private Boolean isVerified;
-
-    @Column(name = "source", length = 50)
-    private String source;
-
-    @Column(name = "updated_at", insertable = false, updatable = false)
+    private Integer proficiencyLevel = 1;
+    private Boolean isVerified = false;
+    private String source = "self_reported";
+    @Exclude
     private LocalDateTime updatedAt;
+
+    public StudentSkill() {}
+
+    @Exclude
+    public Student getStudent() {
+        if (student == null && studentId != null) {
+            student = new Student();
+            student.setStudentId(studentId);
+        }
+        return student;
+    }
+
+    @Exclude
+    public void setStudent(Student student) {
+        this.student = student;
+        if (student != null) {
+            this.studentId = student.getStudentId();
+        }
+    }
+
+    @Exclude
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    @Exclude
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    @PropertyName("updatedAt")
+    public java.util.Date getUpdatedAtDate() {
+        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
+    }
+
+    @PropertyName("updatedAt")
+    public void setUpdatedAtDate(java.util.Date date) {
+        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }

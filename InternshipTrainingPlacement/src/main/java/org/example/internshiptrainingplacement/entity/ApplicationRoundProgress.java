@@ -1,46 +1,105 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "APPLICATION_ROUND_PROGRESS")
 @Getter
 @Setter
 public class ApplicationRoundProgress {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "progress_id")
     private Long progressId;
+    
+    private Long applicationId;
+    @Exclude
+    private Application application; // reference helper
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "application_id", nullable = false)
-    private Application application;
+    private Long roundId;
+    @Exclude
+    private DriveRound round; // reference helper
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "round_id", nullable = false)
-    private DriveRound round;
-
-    @Column(name = "status", nullable = false, length = 30)
-    private String status = RoundProgressStatus.IN_REVIEW.getValue();
-
-    @Column(name = "notes", columnDefinition = "TEXT")
+    private String status = "in_review";
     private String notes;
-
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime createdAt;
-
-    @Column(name = "updated_at")
+    @Exclude
     private LocalDateTime updatedAt;
+
+    public ApplicationRoundProgress() {}
+
+    @Exclude
+    public Application getApplication() {
+        if (application == null && applicationId != null) {
+            application = new Application();
+            application.setApplicationId(applicationId);
+        }
+        return application;
+    }
+
+    @Exclude
+    public void setApplication(Application application) {
+        this.application = application;
+        if (application != null) {
+            this.applicationId = application.getApplicationId();
+        }
+    }
+
+    @Exclude
+    public DriveRound getRound() {
+        if (round == null && roundId != null) {
+            round = new DriveRound();
+            round.setRoundId(roundId);
+        }
+        return round;
+    }
+
+    @Exclude
+    public void setRound(DriveRound round) {
+        this.round = round;
+        if (round != null) {
+            this.roundId = round.getRoundId();
+        }
+    }
+
+    @Exclude
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @Exclude
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    @Exclude
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    @PropertyName("createdAt")
+    public java.util.Date getCreatedAtDate() {
+        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
+    }
+
+    @PropertyName("createdAt")
+    public void setCreatedAtDate(java.util.Date date) {
+        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
+
+    @PropertyName("updatedAt")
+    public java.util.Date getUpdatedAtDate() {
+        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
+    }
+
+    @PropertyName("updatedAt")
+    public void setUpdatedAtDate(java.util.Date date) {
+        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }

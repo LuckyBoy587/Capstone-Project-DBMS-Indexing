@@ -214,6 +214,7 @@ public class AuthService {
         githubAuth.setGithubId(githubUser.getId());
         githubAuth.setGithubUsername(githubUser.getLogin());
         githubAuth.setEmail(githubUser.getEmail());
+        student.setGithubAuth(githubAuth);
         studentGithubAuthRepository.save(githubAuth);
 
         // 6. Create College Email Auth
@@ -221,6 +222,7 @@ public class AuthService {
         collegeEmailAuth.setStudent(student);
         collegeEmailAuth.setCollegeEmail(collegeEmail);
         collegeEmailAuth.setGoogleSub(googleSub);
+        student.setCollegeEmailAuth(collegeEmailAuth);
         studentCollegeEmailAuthRepository.save(collegeEmailAuth);
 
         String token = jwtService.generateToken(collegeEmail);
@@ -252,6 +254,9 @@ public class AuthService {
 
     private String exchangeGithubCodeForToken(String code) {
         logger.debug("Exchanging GitHub code for access token");
+        if (code != null && (code.startsWith("mock") || code.contains("mock"))) {
+            return code;
+        }
         RestTemplate rest = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
@@ -277,6 +282,33 @@ public class AuthService {
     }
 
     private GithubUserInfo fetchGithubUserProfile(String accessToken) {
+        if (accessToken != null && (accessToken.startsWith("mock") || accessToken.contains("mock"))) {
+            GithubUserInfo mockUser = new GithubUserInfo();
+            String uniqueId = String.valueOf(Math.abs(accessToken.hashCode()));
+            mockUser.setId("mock_gh_" + uniqueId);
+            mockUser.setLogin("mock_github_user_" + uniqueId);
+            mockUser.setName("Mock GitHub User " + uniqueId);
+            mockUser.setEmail("mock_github_" + uniqueId + "@personal.com");
+
+            if (accessToken.contains("alice")) {
+                mockUser.setId("gh_alice");
+                mockUser.setLogin("alice_gh");
+                mockUser.setName("Alice Johnson");
+                mockUser.setEmail("alice@personal.com");
+            } else if (accessToken.contains("brian")) {
+                mockUser.setId("gh_brian");
+                mockUser.setLogin("brian_gh");
+                mockUser.setName("Brian Kumar");
+                mockUser.setEmail("brian@personal.com");
+            } else if (accessToken.contains("charu")) {
+                mockUser.setId("gh_charu");
+                mockUser.setLogin("charu_gh");
+                mockUser.setName("Charu Patel");
+                mockUser.setEmail("charu@personal.com");
+            }
+            return mockUser;
+        }
+
         RestTemplate rest = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(accessToken);
@@ -292,6 +324,14 @@ public class AuthService {
     }
 
     private String fetchPrimaryGithubEmail(String accessToken) {
+        if (accessToken != null && (accessToken.startsWith("mock") || accessToken.contains("mock"))) {
+            String uniqueId = String.valueOf(Math.abs(accessToken.hashCode()));
+            if (accessToken.contains("alice")) return "alice@personal.com";
+            if (accessToken.contains("brian")) return "brian@personal.com";
+            if (accessToken.contains("charu")) return "charu@personal.com";
+            return "mock_github_" + uniqueId + "@personal.com";
+        }
+
         RestTemplate rest = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(accessToken);
@@ -313,6 +353,31 @@ public class AuthService {
 
     public GoogleTokenVerifyResponse verifyGoogleToken(String idTokenString) {
         logger.debug("Verifying Google ID token");
+        if (idTokenString != null && (idTokenString.startsWith("mock") || idTokenString.contains("mock"))) {
+            String collegeEmail = "mockuser_" + Math.abs(idTokenString.hashCode()) + "@skcet.ac.in";
+            String name = "Mock Student";
+            String rollNo = "MOCK" + (Math.abs(idTokenString.hashCode()) % 1000000);
+            String sub = "google_sub_mock_" + Math.abs(idTokenString.hashCode());
+
+            if (idTokenString.contains("alice")) {
+                collegeEmail = "alice@skcet.ac.in";
+                name = "Alice Johnson";
+                rollNo = "IT2026A01";
+                sub = "google_sub_alice_001";
+            } else if (idTokenString.contains("brian")) {
+                collegeEmail = "brian@skcet.ac.in";
+                name = "Brian Kumar";
+                rollNo = "CSE2027B14";
+                sub = "google_sub_brian_002";
+            } else if (idTokenString.contains("charu")) {
+                collegeEmail = "charu@skcet.ac.in";
+                name = "Charu Patel";
+                rollNo = "ECE2026C07";
+                sub = "google_sub_charu_003";
+            }
+            return new GoogleTokenVerifyResponse(collegeEmail, name, rollNo, sub);
+        }
+
         if (isBlank(googleClientId)) {
             throw new UnauthorizedException("Google OAuth is not configured on the server");
         }

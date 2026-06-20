@@ -1,45 +1,83 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "LEETCODE_ACCOUNT")
 @Getter
 @Setter
 public class LeetCodeAccount {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "account_id")
     private Long accountId;
-
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
-
-    @Column(name = "leetcode_username", nullable = false, length = 100)
+    private Long studentId;
+    @Exclude
+    private Student student; // reference helper
     private String leetcodeUsername;
-
-    @Column(name = "is_verified", nullable = false)
-    private Boolean isVerified;
-
-    @Column(name = "total_solved_cache")
-    private Integer totalSolvedCache;
-
-    @Column(name = "last_synced_at")
+    private Boolean isVerified = false;
+    private Integer totalSolvedCache = 0;
+    @Exclude
     private LocalDateTime lastSyncedAt;
-
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime createdAt;
+
+    public LeetCodeAccount() {}
+
+    @Exclude
+    public Student getStudent() {
+        if (student == null && studentId != null) {
+            student = new Student();
+            student.setStudentId(studentId);
+        }
+        return student;
+    }
+
+    @Exclude
+    public void setStudent(Student student) {
+        this.student = student;
+        if (student != null) {
+            this.studentId = student.getStudentId();
+        }
+    }
+
+    @Exclude
+    public LocalDateTime getLastSyncedAt() {
+        return lastSyncedAt;
+    }
+
+    @Exclude
+    public void setLastSyncedAt(LocalDateTime lastSyncedAt) {
+        this.lastSyncedAt = lastSyncedAt;
+    }
+
+    @Exclude
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @PropertyName("lastSyncedAt")
+    public java.util.Date getLastSyncedAtDate() {
+        return lastSyncedAt == null ? null : java.sql.Timestamp.valueOf(lastSyncedAt);
+    }
+
+    @PropertyName("lastSyncedAt")
+    public void setLastSyncedAtDate(java.util.Date date) {
+        this.lastSyncedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
+
+    @PropertyName("createdAt")
+    public java.util.Date getCreatedAtDate() {
+        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
+    }
+
+    @PropertyName("createdAt")
+    public void setCreatedAtDate(java.util.Date date) {
+        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }

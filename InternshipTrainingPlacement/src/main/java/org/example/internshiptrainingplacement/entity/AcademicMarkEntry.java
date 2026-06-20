@@ -1,70 +1,110 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "ACADEMIC_MARK_ENTRY")
 @Getter
 @Setter
 public class AcademicMarkEntry {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "mark_entry_id")
     private Long markEntryId;
+    private Long subjectRecordId;
+    @Exclude
+    private AcademicSubjectRecord subjectRecord; // reference helper
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "subject_record_id", nullable = false)
-    private AcademicSubjectRecord subjectRecord;
+    private Double cia1;
+    private Double cia2;
+    private Double practicalExam;
+    private Double finalExam;
 
-    @Column(name = "cia1", precision = 5, scale = 2)
-    private BigDecimal cia1;
-
-    @Column(name = "cia2", precision = 5, scale = 2)
-    private BigDecimal cia2;
-
-    @Column(name = "practical_exam", precision = 5, scale = 2)
-    private BigDecimal practicalExam;
-
-    @Column(name = "final_exam", precision = 5, scale = 2)
-    private BigDecimal finalExam;
-
-    @Column(name = "absent_cia1", nullable = false)
     private Boolean absentCia1 = false;
-
-    @Column(name = "absent_cia2", nullable = false)
     private Boolean absentCia2 = false;
-
-    @Column(name = "absent_practical", nullable = false)
     private Boolean absentPractical = false;
-
-    @Column(name = "absent_final", nullable = false)
     private Boolean absentFinal = false;
 
-    @Column(name = "remarks", length = 500)
     private String remarks;
-
-    @Column(name = "subject_total", nullable = false, precision = 5, scale = 2)
-    private BigDecimal subjectTotal;
-
-    @Column(name = "entered_by", nullable = false, length = 150)
+    private Double subjectTotal = 0.0;
     private String enteredBy;
-
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime updatedAt;
+
+    public AcademicMarkEntry() {}
+
+    @Exclude
+    public AcademicSubjectRecord getSubjectRecord() {
+        if (subjectRecord == null && subjectRecordId != null) {
+            subjectRecord = new AcademicSubjectRecord();
+            subjectRecord.setSubjectRecordId(subjectRecordId);
+        }
+        return subjectRecord;
+    }
+
+    @Exclude
+    public void setSubjectRecord(AcademicSubjectRecord subjectRecord) {
+        this.subjectRecord = subjectRecord;
+        if (subjectRecord != null) {
+            this.subjectRecordId = subjectRecord.getSubjectRecordId();
+        }
+    }
+
+    public BigDecimal getCia1() { return cia1 == null ? null : BigDecimal.valueOf(cia1); }
+    public void setCia1(BigDecimal val) { this.cia1 = val == null ? null : val.doubleValue(); }
+
+    public BigDecimal getCia2() { return cia2 == null ? null : BigDecimal.valueOf(cia2); }
+    public void setCia2(BigDecimal val) { this.cia2 = val == null ? null : val.doubleValue(); }
+
+    public BigDecimal getPracticalExam() { return practicalExam == null ? null : BigDecimal.valueOf(practicalExam); }
+    public void setPracticalExam(BigDecimal val) { this.practicalExam = val == null ? null : val.doubleValue(); }
+
+    public BigDecimal getFinalExam() { return finalExam == null ? null : BigDecimal.valueOf(finalExam); }
+    public void setFinalExam(BigDecimal val) { this.finalExam = val == null ? null : val.doubleValue(); }
+
+    public BigDecimal getSubjectTotal() { return subjectTotal == null ? null : BigDecimal.valueOf(subjectTotal); }
+    public void setSubjectTotal(BigDecimal val) { this.subjectTotal = val == null ? null : val.doubleValue(); }
+
+    @Exclude
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @Exclude
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    @Exclude
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    @PropertyName("createdAt")
+    public java.util.Date getCreatedAtDate() {
+        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
+    }
+
+    @PropertyName("createdAt")
+    public void setCreatedAtDate(java.util.Date date) {
+        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
+
+    @PropertyName("updatedAt")
+    public java.util.Date getUpdatedAtDate() {
+        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
+    }
+
+    @PropertyName("updatedAt")
+    public void setUpdatedAtDate(java.util.Date date) {
+        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }
