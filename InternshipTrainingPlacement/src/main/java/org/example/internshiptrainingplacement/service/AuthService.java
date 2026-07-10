@@ -67,6 +67,9 @@ public class AuthService {
     @Value("${app.google.client-id:}")
     private String googleClientId;
 
+    @Value("${app.github.redirect-uri}")
+    private String githubRedirectUri;
+
     public AuthService(StudentRepository studentRepository,
                        StudentGithubAuthRepository studentGithubAuthRepository,
                        StudentCollegeEmailAuthRepository studentCollegeEmailAuthRepository,
@@ -266,7 +269,7 @@ public class AuthService {
                 "client_id", githubClientId,
                 "client_secret", githubClientSecret,
                 "code", code,
-                "redirect_uri", "http://localhost:5173/auth/callback"
+                "redirect_uri", githubRedirectUri
         );
 
         ResponseEntity<Map> response = rest.postForEntity(
