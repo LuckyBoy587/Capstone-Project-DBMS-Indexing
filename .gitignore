@@ -1,0 +1,44 @@
+# === IDE / Editor ===
+.idea/
+.vscode/
+.copilot/
+.gemini/
+*.iml
+*.ipr
+*.iws
+
+# === OS ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Environment / Secrets ===
+.env
+.env.*
+!.env.example
+
+# === Java / Maven (backend) ===
+InternshipTrainingPlacement/target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+
+# === Maven wrapper (keep mvnw scripts, ignore downloaded wrapper jar) ===
+InternshipTrainingPlacement/.mvn/wrapper/maven-wrapper.jar
+
+# === Node / React (frontend) ===
+frontend/node_modules/
+frontend/dist/
+frontend/.cache/
+*.tsbuildinfo
+
+# === Logs ===
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+serviceAccountKey.json

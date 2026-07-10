@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary-fixed": "#62fae3",
+                        "surface-container-highest": "#162449",
+                        "on-background": "#dfe4ff",
+                        "tertiary-fixed": "#69f6b8",
+                        "surface-dim": "#070d1f",
+                        "inverse-primary": "#006b60",
+                        "surface": "#070d1f",
+                        "error-container": "#871f21",
+                        "secondary-fixed": "#d5e3fd",
+                        "surface-tint": "#3cddc7",
+                        "primary-fixed-dim": "#50ebd5",
+                        "on-secondary-container": "#b2c0d9",
+                        "on-secondary-fixed": "#324054",
+                        "primary": "#3cddc7",
+                        "background": "#070d1f",
+                        "tertiary-container": "#69f6b8",
+                        "surface-container-high": "#131e3d",
+                        "on-primary-container": "#003a33",
+                        "surface-container": "#0e1834",
+                        "on-primary-fixed": "#004840",
+                        "on-surface-variant": "#9daad6",
+                        "tertiary-fixed-dim": "#58e7ab",
+                        "outline": "#67749e",
+                        "error-dim": "#c54d4a",
+                        "on-tertiary": "#006443",
+                        "on-tertiary-container": "#005a3c",
+                        "secondary-container": "#2e3c50",
+                        "on-error": "#490006",
+                        "error": "#fa746f",
+                        "surface-bright": "#1d2a50",
+                        "inverse-on-surface": "#4f5469",
+                        "on-error-container": "#ff9993",
+                        "on-primary": "#004941",
+                        "outline-variant": "#3a476d",
+                        "surface-container-low": "#09122a",
+                        "primary-dim": "#22cfba",
+                        "secondary": "#b9c7e0",
+                        "on-surface": "#dfe4ff",
+                        "tertiary-dim": "#58e7ab",
+                        "secondary-fixed-dim": "#c7d5ee",
+                        "secondary-dim": "#abbad2",
+                        "on-tertiary-fixed-variant": "#006544",
+                        "surface-container-lowest": "#000000",
+                        "on-secondary": "#334155",
+                        "surface-variant": "#162449",
+                        "tertiary": "#9bffce",
+                        "inverse-surface": "#faf8ff",
+                        "on-primary-fixed-variant": "#00675c",
+                        "on-tertiary-fixed": "#00452d",
+                        "primary-container": "#11c9b4",
+                        "on-secondary-fixed-variant": "#4e5c71"
+                    },
+                    fontFamily: {
+                        "headline": ["Inter"],
+                        "body": ["Inter"],
+                        "label": ["Manrope"]
+                    },
+                    borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" },
+                },
+            },
+        }
+    </script>
+<style>
+        .glass-panel {
+            background: rgba(22, 36, 73, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .text-glow {
+            text-shadow: 0 0 15px rgba(60, 221, 199, 0.3);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #070d1f;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #1d2a50;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body selection:bg-primary-container selection:text-on-primary-container">
+<!-- Modal Backdrop Overlay -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 bg-surface-container-lowest/80 backdrop-blur-md">
+<!-- Main Modal Container -->
+<div class="relative w-full max-w-5xl max-h-[921px] glass-panel rounded-xl shadow-[0px_24px_48px_-12px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col">
+<!-- Header Section -->
+<div class="px-8 pt-8 pb-6 flex justify-between items-start">
+<div class="flex items-center gap-5">
+<div class="w-16 h-16 rounded-xl bg-surface-bright flex items-center justify-center text-primary font-headline font-extrabold text-2xl shadow-inner border border-outline-variant/10">
+<img alt="Asteria Tech Corporate Logo" class="w-10 h-10 object-contain" data-alt="Stylized geometric letter A logo in bright teal and silver tones against a dark corporate tech background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDeohzg8Cd55fHbtQHLHXzs8eGlkYtbk2TXpzrD8dSCTZ-BAxm68fknoJnfF3vS4S5iH2l6PcFrO0KT8zQNfqXoK3TP7oJGdPSUrtrK5yTDyLmp0utslfQ-f8fx66exXxW71bIAAFPvzz_sByKNrSSNoVXe516zQUj08orBNscExKovzzuCkAvnVJ0Md-wT4DyQVIVcCAf4l9r7N47svbfU-qZcfzfV86_zkxA7L5vIibfGchC4V9jXhyM3QqZitrJYmiPrNwML4e8"/>
+</div>
+<div>
+<div class="flex items-center gap-3">
+<h2 class="text-on-surface font-headline font-bold text-2xl tracking-tight">Asteria Tech</h2>
+<span class="px-3 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-[10px] uppercase tracking-widest border border-outline-variant/20">Technology Company</span>
+</div>
+<p class="text-on-surface-variant font-label text-sm mt-1">Coimbatore, India • Established 2012</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<!-- Match Score Badge -->
+<div class="flex items-center gap-2 px-4 py-2 rounded-full bg-tertiary-container/10 border border-tertiary/20">
+<span class="material-symbols-outlined text-tertiary text-sm" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-tertiary font-label font-bold text-sm tracking-wide">100% Match</span>
+</div>
+<!-- Close Button -->
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-bright hover:text-on-surface transition-all duration-300">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+</div>
+<!-- Content Canvas (Scrollable) -->
+<div class="flex-1 overflow-y-auto px-8 custom-scrollbar">
+<!-- Hero Summary Asymmetric Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
+<div class="lg:col-span-7">
+<h1 class="text-on-surface font-headline font-extrabold text-4xl md:text-5xl leading-tight mb-4">
+                            Asteria Tech - Mega Drive 2026
+                        </h1>
+<p class="text-on-surface-variant text-lg max-w-xl font-label leading-relaxed">
+                            A premier early-career opportunity to join our global engineering team in Coimbatore. Accelerate your career in full-stack development with real-world impact.
+                        </p>
+</div>
+<div class="lg:col-span-5 flex flex-col gap-4">
+<div class="p-6 rounded-xl bg-surface-container-low border border-outline-variant/10">
+<div class="flex justify-between items-center mb-6">
+<div>
+<p class="text-on-surface-variant font-label text-xs uppercase tracking-widest mb-1">Monthly Stipend</p>
+<p class="text-primary font-headline font-bold text-2xl">₹25k - 35k</p>
+</div>
+<div class="text-right">
+<p class="text-on-surface-variant font-label text-xs uppercase tracking-widest mb-1">Deadline</p>
+<p class="text-on-surface font-headline font-bold text-lg">Jan 4, 2026</p>
+</div>
+</div>
+<div class="space-y-3">
+<div class="flex items-center gap-3 text-sm text-on-secondary-container">
+<span class="material-symbols-outlined text-sm">schedule</span>
+<span>Closes in: 05:29:00</span>
+</div>
+<div class="w-full bg-surface-container-high h-1 rounded-full overflow-hidden">
+<div class="bg-primary h-full w-2/3 shadow-[0_0_8px_rgba(60,221,199,0.5)]"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Eligibility Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+<div class="p-5 rounded-xl bg-surface-container-low flex flex-col gap-2">
+<span class="material-symbols-outlined text-primary text-2xl">bar_chart</span>
+<span class="text-on-surface-variant font-label text-xs uppercase tracking-widest">Readiness Required</span>
+<span class="text-on-surface font-headline font-bold text-xl">70% Score</span>
+</div>
+<div class="p-5 rounded-xl bg-surface-container-low flex flex-col gap-2">
+<span class="material-symbols-outlined text-primary text-2xl">school</span>
+<span class="text-on-surface-variant font-label text-xs uppercase tracking-widest">Minimum CGPA</span>
+<span class="text-on-surface font-headline font-bold text-xl">7.0+ Overall</span>
+</div>
+<div class="p-5 rounded-xl bg-surface-container-low flex flex-col gap-2">
+<span class="material-symbols-outlined text-primary text-2xl">calendar_today</span>
+<span class="text-on-surface-variant font-label text-xs uppercase tracking-widest">Graduation Year</span>
+<span class="text-on-surface font-headline font-bold text-xl">Batch of 2027</span>
+</div>
+</div>
+<!-- Detail Blocks -->
+<div class="space-y-12 mb-12">
+<!-- Departments -->
+<section>
+<h3 class="text-on-surface font-headline font-bold text-lg mb-4 flex items-center gap-2">
+<span class="w-1 h-6 bg-primary rounded-full"></span>
+                            Eligible Departments
+                        </h3>
+<div class="flex flex-wrap gap-4">
+<div class="px-6 py-3 rounded-lg bg-surface-bright border border-outline-variant/10 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-lg">memory</span>
+<span class="text-on-surface font-label font-medium">Information Technology</span>
+</div>
+<div class="px-6 py-3 rounded-lg bg-surface-bright border border-outline-variant/10 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-fixed-dim text-lg">code</span>
+<span class="text-on-surface font-label font-medium">Computer Science and Engineering</span>
+</div>
+</div>
+</section>
+<!-- Skills -->
+<section>
+<h3 class="text-on-surface font-headline font-bold text-lg mb-4 flex items-center gap-2">
+<span class="w-1 h-6 bg-primary rounded-full"></span>
+                            Technical Stack
+                        </h3>
+<div class="flex flex-wrap gap-3">
+<span class="px-5 py-2.5 bg-surface-container-highest text-on-surface font-label text-sm rounded-md border border-outline-variant/10 transition-colors hover:border-primary/40">Java</span>
+<span class="px-5 py-2.5 bg-surface-container-highest text-on-surface font-label text-sm rounded-md border border-outline-variant/10 transition-colors hover:border-primary/40">Spring Boot</span>
+<span class="px-5 py-2.5 bg-surface-container-highest text-on-surface font-label text-sm rounded-md border border-outline-variant/10 transition-colors hover:border-primary/40">SQL</span>
+<span class="px-5 py-2.5 bg-surface-container-highest text-on-surface font-label text-sm rounded-md border border-outline-variant/10 transition-colors hover:border-primary/40">Microservices</span>
+<span class="px-5 py-2.5 bg-surface-container-highest text-on-surface font-label text-sm rounded-md border border-outline-variant/10 transition-colors hover:border-primary/40">Docker</span>
+</div>
+</section>
+<!-- Job Description -->
+<section>
+<h3 class="text-on-surface font-headline font-bold text-lg mb-4 flex items-center gap-2">
+<span class="w-1 h-6 bg-primary rounded-full"></span>
+                            Internship Mission
+                        </h3>
+<div class="p-8 rounded-xl bg-surface-container-low border border-outline-variant/5">
+<p class="text-on-surface font-body text-lg leading-relaxed text-justify">
+                                Build scalable Java backend services that power Asteria’s core platform infrastructure. You will work alongside senior architects to design and implement RESTful APIs, optimize database performance, and participate in high-level system design sessions. Our 2026 drive focuses on candidates who are passionate about clean code, test-driven development, and the future of distributed computing.
+                            </p>
+</div>
+</section>
+</div>
+</div>
+<!-- Footer Actions -->
+<div class="px-8 py-8 bg-surface-container-high/50 flex flex-col sm:flex-row justify-between items-center gap-6 border-t border-outline-variant/10">
+<div class="flex items-center gap-6">
+<div class="flex -space-x-3">
+<img alt="Student Profile" class="w-10 h-10 rounded-full border-2 border-surface" data-alt="Close up avatar of a young student professional with a modern hairstyle" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD-IE0N9F3tS9kHl0STGdCymySV4go_fhGlxgkV5IpsEfQ1_SKAZRaeHnuVR1gPRx-zeU_r76o9wsVaGGFUKtPJowgzfIhS-kMYTLj8EzdzUzQIEOe8ZZ67NC2gfC9MhyzYlRdtwn_b6IYI3OHzyFPzcC1SilWsCsHsAGxZWG8fxxWFsp9fDUFGg_GgRM2zxrz2TQkeu5TILcWZpgvtkUf-YCDUxraWzyXsbDiVdUd3D5aF_74JGak_5ysizVtf3DCt_8Ptgn2tDdk"/>
+<img alt="Student Profile" class="w-10 h-10 rounded-full border-2 border-surface" data-alt="Close up avatar of a professional young woman with glasses" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCfp6gisbZg6_tTstTCUyPfPK8om3Yb216JllJlpWNq7_hUZsDNGN9ULsDIWTktvS3WB6BYOI1BoXJtMVKZ0n49hJLNonAT8s8ngPqk-yb3ZY6EGsltB0_nUwf4fAw2Sk0DdEv-vbvpgWS8ggP7BcZCgWCcmRq8KE3DDnr30pLGqoVHlv5bsNdrkk8d0eMx4OPRtiZXX1U5ZfoER-8gFZIfupQMHC95dqJOY5PpnjEtxu4lo7StraHJlf9St8ilj8UFDiP-gEJ2vOQ"/>
+<div class="w-10 h-10 rounded-full bg-surface-bright flex items-center justify-center text-xs font-label font-bold text-primary border-2 border-surface">+42</div>
+</div>
+<p class="text-on-surface-variant text-sm font-label">Your classmates already applied</p>
+</div>
+<div class="flex gap-4 w-full sm:w-auto">
+<button class="flex-1 sm:flex-initial px-8 py-4 rounded-xl text-primary font-headline font-bold border border-outline-variant/30 hover:bg-surface-bright transition-all duration-300">
+                        Save for Later
+                    </button>
+<button class="flex-1 sm:flex-initial px-10 py-4 rounded-xl bg-primary text-on-primary font-headline font-extrabold shadow-[0_0_20px_rgba(60,221,199,0.3)] hover:bg-primary-dim hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
+                        Apply Now
+                    </button>
+</div>
+</div>
+</div>
+<!-- Decorative Background Element -->
+<div class="absolute -z-10 top-0 left-0 w-full h-full opacity-10 pointer-events-none overflow-hidden">
+<div class="absolute -top-1/4 -right-1/4 w-[800px] h-[800px] bg-primary rounded-full blur-[150px]"></div>
+<div class="absolute -bottom-1/4 -left-1/4 w-[600px] h-[600px] bg-surface-container-highest rounded-full blur-[150px]"></div>
+</div>
+</div>
+</body></html>
