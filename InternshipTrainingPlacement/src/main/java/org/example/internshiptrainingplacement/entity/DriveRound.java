@@ -1,57 +1,110 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "DRIVE_ROUND")
 @Getter
 @Setter
 public class DriveRound {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "round_id")
     private Long roundId;
+    private Long driveId;
+    @Exclude
+    private PlacementDrive drive; // reference helper
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "drive_id", nullable = false)
-    private PlacementDrive drive;
-
-    @Column(name = "round_name", nullable = false, length = 100)
     private String roundName;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "round_type", nullable = false, length = 50)
     private RoundType roundType;
+    private Integer roundOrder = 0;
 
-    @Column(name = "round_order")
-    private Integer roundOrder;
-
-    @Column(name = "scheduled_at")
+    @Exclude
     private LocalDateTime scheduledAt;
-
-    @Column(name = "venue_or_link", length = 255)
     private String venueOrLink;
-
-    @Column(name = "instructions", columnDefinition = "TEXT")
     private String instructions;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime createdAt;
-
-    @Column(name = "updated_at")
+    @Exclude
     private LocalDateTime updatedAt;
+
+    public DriveRound() {}
+
+    @Exclude
+    public PlacementDrive getDrive() {
+        if (drive == null && driveId != null) {
+            drive = new PlacementDrive();
+            drive.setDriveId(driveId);
+        }
+        return drive;
+    }
+
+    @Exclude
+    public void setDrive(PlacementDrive drive) {
+        this.drive = drive;
+        if (drive != null) {
+            this.driveId = drive.getDriveId();
+        }
+    }
+
+    @Exclude
+    public LocalDateTime getScheduledAt() {
+        return scheduledAt;
+    }
+
+    @Exclude
+    public void setScheduledAt(LocalDateTime scheduledAt) {
+        this.scheduledAt = scheduledAt;
+    }
+
+    @Exclude
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @Exclude
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    @Exclude
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    @PropertyName("scheduledAt")
+    public java.util.Date getScheduledAtDate() {
+        return scheduledAt == null ? null : java.sql.Timestamp.valueOf(scheduledAt);
+    }
+
+    @PropertyName("scheduledAt")
+    public void setScheduledAtDate(java.util.Date date) {
+        this.scheduledAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
+
+    @PropertyName("createdAt")
+    public java.util.Date getCreatedAtDate() {
+        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
+    }
+
+    @PropertyName("createdAt")
+    public void setCreatedAtDate(java.util.Date date) {
+        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
+
+    @PropertyName("updatedAt")
+    public java.util.Date getUpdatedAtDate() {
+        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
+    }
+
+    @PropertyName("updatedAt")
+    public void setUpdatedAtDate(java.util.Date date) {
+        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }

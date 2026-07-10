@@ -1,39 +1,42 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "COMPANY")
 @Getter
 @Setter
 public class Company {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "company_id")
     private Long companyId;
-
-    @Column(name = "company_name", nullable = false, length = 100)
     private String companyName;
-
-    @Column(name = "industry", length = 60)
     private String industry;
-
-    @Column(name = "website_url", length = 255)
     private String websiteUrl;
-
-    @Column(name = "recruiter_email", length = 150)
     private String recruiterEmail;
-
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime createdAt;
+
+    public Company() {}
+
+    @Exclude
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @PropertyName("createdAt")
+    public java.util.Date getCreatedAtDate() {
+        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
+    }
+
+    @PropertyName("createdAt")
+    public void setCreatedAtDate(java.util.Date date) {
+        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }

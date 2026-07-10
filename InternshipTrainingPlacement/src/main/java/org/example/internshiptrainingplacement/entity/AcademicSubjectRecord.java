@@ -1,51 +1,89 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "ACADEMIC_SUBJECT_RECORD")
 @Getter
 @Setter
 public class AcademicSubjectRecord {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "subject_record_id")
     private Long subjectRecordId;
+    private Long semesterRecordId;
+    @Exclude
+    private AcademicSemesterRecord semesterRecord; // reference helper
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "semester_record_id", nullable = false)
-    private AcademicSemesterRecord semesterRecord;
-
-    @Column(name = "subject_code", nullable = false, length = 30)
     private String subjectCode;
-
-    @Column(name = "subject_name", nullable = false, length = 150)
     private String subjectName;
-
-    @Column(name = "subject_type", nullable = false, length = 30)
     private String subjectType;
-
-    @Column(name = "credits", nullable = false)
     private Integer credits;
-
-    @Column(name = "scheme_name", nullable = false, length = 80)
     private String schemeName;
-
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime updatedAt;
+
+    // Embedded 1:1 structure
+    private AcademicMarkEntry markEntry;
+
+    public AcademicSubjectRecord() {}
+
+    @Exclude
+    public AcademicSemesterRecord getSemesterRecord() {
+        if (semesterRecord == null && semesterRecordId != null) {
+            semesterRecord = new AcademicSemesterRecord();
+            semesterRecord.setSemesterRecordId(semesterRecordId);
+        }
+        return semesterRecord;
+    }
+
+    @Exclude
+    public void setSemesterRecord(AcademicSemesterRecord semesterRecord) {
+        this.semesterRecord = semesterRecord;
+        if (semesterRecord != null) {
+            this.semesterRecordId = semesterRecord.getSemesterRecordId();
+        }
+    }
+
+    @Exclude
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @Exclude
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    @Exclude
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    @PropertyName("createdAt")
+    public java.util.Date getCreatedAtDate() {
+        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
+    }
+
+    @PropertyName("createdAt")
+    public void setCreatedAtDate(java.util.Date date) {
+        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
+
+    @PropertyName("updatedAt")
+    public java.util.Date getUpdatedAtDate() {
+        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
+    }
+
+    @PropertyName("updatedAt")
+    public void setUpdatedAtDate(java.util.Date date) {
+        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }

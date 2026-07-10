@@ -1,32 +1,239 @@
 package org.example.internshiptrainingplacement.repository;
 
-import java.util.Optional;
+import com.google.cloud.firestore.*;
+import org.example.internshiptrainingplacement.config.FirestoreConfig.FirestoreIdGenerator;
 import org.example.internshiptrainingplacement.entity.Application;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
-public interface ApplicationRepository extends JpaRepository<Application, Long> {
+@Repository
+public class ApplicationRepository {
 
-    Page<Application> findByStudentStudentId(Long studentId, Pageable pageable);
+    private final Firestore db;
+    private final FirestoreIdGenerator idGenerator;
 
-    Page<Application> findByPlacementDriveDriveId(Long driveId, Pageable pageable);
+    public ApplicationRepository(Firestore db, FirestoreIdGenerator idGenerator) {
+        this.db = db;
+        this.idGenerator = idGenerator;
+    }
 
-    List<Application> findByPlacementDriveDriveIdOrderByAppliedAtDesc(Long driveId);
+    public List<Application> findAll() {
+        List<Application> list = new ArrayList<>();
+        try {
+            QuerySnapshot snap = db.collection("applications").get().get();
+            for (QueryDocumentSnapshot doc : snap) {
+                Application app = doc.toObject(Application.class);
+                app.setApplicationId(Long.valueOf(doc.getId()));
+                list.add(app);
+            }
+        } catch (Exception ignored) {}
+        return list;
+    }
 
-    Page<Application> findByPlacementDriveDriveIdAndStatus(Long driveId, String status, Pageable pageable);
+    public List<Application> findAllById(Iterable<Long> ids) {
+        List<Application> list = new ArrayList<>();
+        if (ids == null) return list;
+        for (Long id : ids) {
+            findById(id).ifPresent(list::add);
+        }
+        return list;
+    }
 
-    boolean existsByStudentStudentIdAndPlacementDriveDriveId(Long studentId, Long driveId);
+    public Optional<Application> findById(Long id) {
+        if (id == null) return Optional.empty();
+        try {
+            DocumentSnapshot doc = db.collection("applications").document(String.valueOf(id)).get().get();
+            if (doc.exists()) {
+                Application app = doc.toObject(Application.class);
+                app.setApplicationId(Long.valueOf(doc.getId()));
+                return Optional.of(app);
+            }
+        } catch (Exception ignored) {}
+        return Optional.empty();
+    }
 
-    Optional<Application> findByApplicationIdAndStudentStudentId(Long applicationId, Long studentId);
+    public Page<Application> findByStudentStudentId(Long studentId, Pageable pageable) {
+        List<Application> list = new ArrayList<>();
+        if (studentId != null) {
+            try {
+                QuerySnapshot snap = db.collection("applications")
+                        .whereEqualTo("studentId", studentId)
+                        .get().get();
+                for (QueryDocumentSnapshot doc : snap) {
+                    Application app = doc.toObject(Application.class);
+                    app.setApplicationId(Long.valueOf(doc.getId()));
+                    list.add(app);
+                }
+            } catch (Exception ignored) {}
+        }
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), list.size());
+        List<Application> subList = (start <= list.size()) ? list.subList(start, end) : Collections.emptyList();
+        return new PageImpl<>(subList, pageable, list.size());
+    }
 
-    long countByStatus(String status);
+    public Page<Application> findByPlacementDriveDriveId(Long driveId, Pageable pageable) {
+        List<Application> list = new ArrayList<>();
+        if (driveId != null) {
+            try {
+                QuerySnapshot snap = db.collection("applications")
+                        .whereEqualTo("driveId", driveId)
+                        .get().get();
+                for (QueryDocumentSnapshot doc : snap) {
+                    Application app = doc.toObject(Application.class);
+                    app.setApplicationId(Long.valueOf(doc.getId()));
+                    list.add(app);
+                }
+            } catch (Exception ignored) {}
+        }
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), list.size());
+        List<Application> subList = (start <= list.size()) ? list.subList(start, end) : Collections.emptyList();
+        return new PageImpl<>(subList, pageable, list.size());
+    }
 
-    @Modifying
-    @Query("UPDATE Application a SET a.status = 'rejected' WHERE a.placementDrive.driveId = :driveId AND a.status = 'pending_mentor_approval'")
-    int bulkRejectPendingForDrive(@Param("driveId") Long driveId);
+    public List<Application> findByPlacementDriveDriveIdOrderByAppliedAtDesc(Long driveId) {
+        List<Application> list = new ArrayList<>();
+        if (driveId == null) return list;
+        try {
+            QuerySnapshot snap = db.collection("applications")
+                    .whereEqualTo("driveId", driveId)
+                    .orderBy("appliedAt", Query.Direction.DESCENDING)
+                    .get().get();
+            for (QueryDocumentSnapshot doc : snap) {
+                Application app = doc.toObject(Application.class);
+                app.setApplicationId(Long.valueOf(doc.getId()));
+                list.add(app);
+            }
+        } catch (Exception ignored) {}
+        return list;
+    }
+
+    public Page<Application> findByPlacementDriveDriveIdAndStatus(Long driveId, String status, Pageable pageable) {
+        List<Application> list = new ArrayList<>();
+        if (driveId != null && status != null) {
+            try {
+                QuerySnapshot snap = db.collection("applications")
+                        .whereEqualTo("driveId", driveId)
+                        .whereEqualTo("status", status)
+                        .get().get();
+                for (QueryDocumentSnapshot doc : snap) {
+                    Application app = doc.toObject(Application.class);
+                    app.setApplicationId(Long.valueOf(doc.getId()));
+                    list.add(app);
+                }
+            } catch (Exception ignored) {}
+        }
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), list.size());
+        List<Application> subList = (start <= list.size()) ? list.subList(start, end) : Collections.emptyList();
+        return new PageImpl<>(subList, pageable, list.size());
+    }
+
+    public boolean existsByStudentStudentIdAndPlacementDriveDriveId(Long studentId, Long driveId) {
+        if (studentId == null || driveId == null) return false;
+        try {
+            QuerySnapshot snap = db.collection("applications")
+                    .whereEqualTo("studentId", studentId)
+                    .whereEqualTo("driveId", driveId)
+                    .limit(1)
+                    .get().get();
+            return !snap.isEmpty();
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    public Optional<Application> findByApplicationIdAndStudentStudentId(Long applicationId, Long studentId) {
+        if (applicationId == null || studentId == null) return Optional.empty();
+        return findById(applicationId).filter(app -> studentId.equals(app.getStudentId()));
+    }
+
+    public long countByStatus(String status) {
+        if (status == null) return 0;
+        try {
+            AggregateQuerySnapshot snap = db.collection("applications")
+                    .whereEqualTo("status", status).count().get().get();
+            return snap.getCount();
+        } catch (Exception ignored) {}
+        return 0;
+    }
+
+    public long count() {
+        try {
+            return db.collection("applications").count().get().get().getCount();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    public int bulkRejectPendingForDrive(Long driveId) {
+        if (driveId == null) return 0;
+        int count = 0;
+        try {
+            QuerySnapshot snap = db.collection("applications")
+                    .whereEqualTo("driveId", driveId)
+                    .whereEqualTo("status", "pending_mentor_approval")
+                    .get().get();
+            
+            WriteBatch batch = db.batch();
+            for (QueryDocumentSnapshot doc : snap) {
+                batch.update(doc.getReference(), "status", "rejected");
+                count++;
+            }
+            batch.commit().get();
+        } catch (Exception ignored) {}
+        return count;
+    }
+
+    public Application save(Application app) {
+        if (app == null) return null;
+        if (app.getStudentId() == null && app.getStudent() != null) {
+            app.setStudentId(app.getStudent().getStudentId());
+        }
+        if (app.getCompanyId() == null && app.getCompany() != null) {
+            app.setCompanyId(app.getCompany().getCompanyId());
+        }
+        if (app.getDriveId() == null && app.getPlacementDrive() != null) {
+            app.setDriveId(app.getPlacementDrive().getDriveId());
+        }
+        if (app.getCurrentRoundId() == null && app.getCurrentRound() != null) {
+            app.setCurrentRoundId(app.getCurrentRound().getRoundId());
+        }
+        if (app.getApplicationId() == null) {
+            if (app.getStudentId() != null && app.getDriveId() != null &&
+                existsByStudentStudentIdAndPlacementDriveDriveId(app.getStudentId(), app.getDriveId())) {
+                throw new IllegalArgumentException("Student has already applied to this drive!");
+            }
+            app.setApplicationId(idGenerator.getNextId("applications"));
+        }
+        db.collection("applications").document(String.valueOf(app.getApplicationId())).set(app);
+        return app;
+    }
+
+    public void delete(Application app) {
+        if (app != null && app.getApplicationId() != null) {
+            deleteById(app.getApplicationId());
+        }
+    }
+
+    public void deleteById(Long id) {
+        if (id == null) return;
+        DocumentReference ref = db.collection("applications").document(String.valueOf(id));
+        
+        try {
+            Iterable<DocumentReference> progresses = ref.collection("roundProgress").listDocuments();
+            for (DocumentReference prog : progresses) {
+                prog.delete();
+            }
+        } catch (Exception ignored) {}
+        
+        ref.delete();
+    }
 }

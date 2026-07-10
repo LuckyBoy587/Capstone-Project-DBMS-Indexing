@@ -1,49 +1,65 @@
 package org.example.internshiptrainingplacement.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import java.time.LocalDateTime;
+import com.google.cloud.firestore.annotation.Exclude;
+import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "FACULTY_MENTOR")
 @Getter
 @Setter
 public class FacultyMentor {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "mentor_id")
     private Long mentorId;
-
-    @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
+    private String department = "GEN";
 
-    @Column(name = "department", length = 60)
-    private String department;
+    private String classSectionId;
+    @Exclude
+    private ClassSection classSection; // reference helper
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "class_section_id", nullable = true, unique = true)
-    private ClassSection classSection;
-
-    @Column(name = "email", nullable = false, unique = true, length = 150)
     private String email;
-
-
-    @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
-
-    @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
-
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Exclude
     private LocalDateTime createdAt;
+
+    public FacultyMentor() {}
+
+    @Exclude
+    public ClassSection getClassSection() {
+        if (classSection == null && classSectionId != null) {
+            classSection = new ClassSection();
+            classSection.setId(classSectionId);
+        }
+        return classSection;
+    }
+
+    @Exclude
+    public void setClassSection(ClassSection classSection) {
+        this.classSection = classSection;
+        if (classSection != null) {
+            this.classSectionId = classSection.getId();
+        }
+    }
+
+    @Exclude
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    @PropertyName("createdAt")
+    public java.util.Date getCreatedAtDate() {
+        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
+    }
+
+    @PropertyName("createdAt")
+    public void setCreatedAtDate(java.util.Date date) {
+        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    }
 }
