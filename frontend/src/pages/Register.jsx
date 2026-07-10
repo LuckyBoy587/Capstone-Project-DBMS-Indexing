@@ -111,8 +111,9 @@ export default function Register() {
     cgpa: "8.0",
   });
 
-  const GITHUB_AUTH_URL =
-    "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=register";
+  const githubClientId = import.meta.env.VITE_GITHUB_CLIENT_ID || 'Ov23li7BykP39q8BY0gC';
+  const redirectUri = window.location.origin + window.location.pathname;
+  const GITHUB_AUTH_URL = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&scope=read:user,user:email&redirect_uri=${encodeURIComponent(redirectUri)}&state=register`;
 
   useEffect(() => {
     const code = searchParams.get("code");

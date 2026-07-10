@@ -17,7 +17,9 @@ export default function Login() {
   const [staffForm, setStaffForm] = useState({ email: '', password: '', type: 'placement' });
   const googleButtonTheme = theme === 'dark' ? 'filled_black' : 'outline';
 
-  const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=login";
+  const githubClientId = import.meta.env.VITE_GITHUB_CLIENT_ID || 'Ov23li7BykP39q8BY0gC';
+  const redirectUri = window.location.origin + window.location.pathname;
+  const GITHUB_AUTH_URL = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&scope=read:user,user:email&redirect_uri=${encodeURIComponent(redirectUri)}&state=login`;
 
   useEffect(() => {
     const urlError = searchParams.get('error');
