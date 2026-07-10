@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { GraduationCap, ArrowRight, AlertCircle, Github, Mail, UserCheck, Briefcase, Users, Moon, Sun } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
@@ -201,7 +201,7 @@ export default function Login() {
                 </div>
 
                 <p className="login-help-text" style={{ marginTop: '1rem' }}>
-                  Don't have an account? <a href="/register">Register here</a>
+                  Don't have an account? <Link to="/register">Register here</Link>
                 </p>
               </div>
             ) : (

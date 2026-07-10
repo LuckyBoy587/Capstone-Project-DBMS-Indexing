@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { GraduationCap, ArrowRight, AlertCircle, Github } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
@@ -237,7 +237,7 @@ export default function Register() {
                   <ArrowRight size={18} />
                 </button>
                 <p className="login-help-text mt-3 text-center">
-                  Already have an account? <a href="/login">Login here</a>
+                  Already have an account? <Link to="/login">Login here</Link>
                 </p>
               </div>
             )}
