@@ -55,7 +55,7 @@ export default function CellPlacement() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({
-    companyId: "",
+    companyName: "",
     title: "",
     jobRole: "",
     description: "",
@@ -184,8 +184,8 @@ export default function CellPlacement() {
 
   const handleCreateDrive = async (event) => {
     event.preventDefault();
-    if (!form.companyId || !form.title.trim()) {
-      setMessage({ type: "danger", text: "Company and title are required." });
+    if (!form.companyName.trim() || !form.title.trim()) {
+      setMessage({ type: "danger", text: "Company name and title are required." });
       return;
     }
 
@@ -193,7 +193,7 @@ export default function CellPlacement() {
     setMessage(null);
     try {
       const payload = {
-        companyId: Number(form.companyId),
+        companyName: form.companyName.trim(),
         title: form.title.trim(),
         jobRole: nullableString(form.jobRole),
         description: nullableString(form.description),
@@ -219,7 +219,7 @@ export default function CellPlacement() {
       });
       setShowCreateModal(false);
       setForm({
-        companyId: "",
+        companyName: "",
         title: "",
         jobRole: "",
         description: "",
@@ -503,12 +503,14 @@ export default function CellPlacement() {
               >
                 <div className="form-group">
                   <label className="form-label">Company</label>
-                  <ModernSelect
-                    value={form.companyId}
-                    onChange={(value) =>
-                      setForm((prev) => ({ ...prev, companyId: value }))
+                  <input
+                    className="form-input"
+                    value={form.companyName}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, companyName: e.target.value }))
                     }
-                    options={companyOptions}
+                    placeholder="e.g. Google, Microsoft, Accenture"
+                    required
                   />
                 </div>
 

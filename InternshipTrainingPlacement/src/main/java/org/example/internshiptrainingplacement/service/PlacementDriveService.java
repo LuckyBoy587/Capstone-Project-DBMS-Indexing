@@ -65,8 +65,24 @@ public class PlacementDriveService {
         PlacementCellUser user = userRepository.findByEmailIgnoreCaseAndIsActiveTrue(userEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Placement cell user not found"));
 
-        Company company = companyRepository.findById(request.getCompanyId())
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+        Company company = null;
+        if (request.getCompanyName() != null && !request.getCompanyName().trim().isEmpty()) {
+            String companyName = request.getCompanyName().trim();
+            company = companyRepository.findByCompanyNameIgnoreCase(companyName)
+                    .orElseGet(() -> {
+                        Company newCompany = new Company();
+                        newCompany.setCompanyName(companyName);
+                        newCompany.setIndustry("Technology");
+                        newCompany.setRecruiterEmail("");
+                        newCompany.setCreatedAt(LocalDateTime.now());
+                        return companyRepository.save(newCompany);
+                    });
+        } else if (request.getCompanyId() != null) {
+            company = companyRepository.findById(request.getCompanyId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+        } else {
+            throw new BadRequestException("Company name is required");
+        }
 
         PlacementDrive drive = new PlacementDrive();
         drive.setCompany(company);
@@ -100,6 +116,24 @@ public class PlacementDriveService {
 
         if (drive.getStatus() == DriveStatus.CLOSED || drive.getStatus() == DriveStatus.CANCELLED) {
             throw new IllegalStateException("Cannot update closed or cancelled drive");
+        }
+
+        if (request.getCompanyName() != null && !request.getCompanyName().trim().isEmpty()) {
+            String companyName = request.getCompanyName().trim();
+            Company company = companyRepository.findByCompanyNameIgnoreCase(companyName)
+                    .orElseGet(() -> {
+                        Company newCompany = new Company();
+                        newCompany.setCompanyName(companyName);
+                        newCompany.setIndustry("Technology");
+                        newCompany.setRecruiterEmail("");
+                        newCompany.setCreatedAt(LocalDateTime.now());
+                        return companyRepository.save(newCompany);
+                    });
+            drive.setCompany(company);
+        } else if (request.getCompanyId() != null) {
+            Company company = companyRepository.findById(request.getCompanyId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+            drive.setCompany(company);
         }
 
         drive.setTitle(request.getTitle());

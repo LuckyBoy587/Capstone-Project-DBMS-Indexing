@@ -12,8 +12,10 @@ import org.example.internshiptrainingplacement.entity.JobType;
 @Setter
 public class PlacementDriveCreateRequest {
 
-    @NotNull(message = "Company ID is required")
     private Long companyId;
+
+    @NotBlank(message = "Company name is required")
+    private String companyName;
 
     @NotBlank(message = "Title is required")
     private String title;
