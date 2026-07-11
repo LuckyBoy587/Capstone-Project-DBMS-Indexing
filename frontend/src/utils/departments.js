@@ -21,7 +21,7 @@ export async function loadDepartmentCatalog() {
         // Fall back to static file when backend endpoint is unavailable.
       }
 
-      const staticResponse = await fetch('/departments.json');
+      const staticResponse = await fetch(`${import.meta.env.BASE_URL}departments.json`);
       if (!staticResponse.ok) {
         throw new Error('Failed to load departments catalog');
       }
