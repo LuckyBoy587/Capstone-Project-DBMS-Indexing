@@ -16,10 +16,17 @@ public class ApplicationMentorApprovalRepository {
 
     private final Firestore db;
     private final ApplicationRepository applicationRepository;
+    private final StudentRepository studentRepository;
+    private final FacultyMentorRepository facultyMentorRepository;
 
-    public ApplicationMentorApprovalRepository(Firestore db, ApplicationRepository applicationRepository) {
+    public ApplicationMentorApprovalRepository(Firestore db,
+                                               ApplicationRepository applicationRepository,
+                                               StudentRepository studentRepository,
+                                               FacultyMentorRepository facultyMentorRepository) {
         this.db = db;
         this.applicationRepository = applicationRepository;
+        this.studentRepository = studentRepository;
+        this.facultyMentorRepository = facultyMentorRepository;
     }
 
     public Optional<ApplicationMentorApproval> findById(Long approvalId) {
@@ -31,19 +38,51 @@ public class ApplicationMentorApprovalRepository {
                     .get().get();
             if (!snap.isEmpty()) {
                 Application app = snap.getDocuments().get(0).toObject(Application.class);
-                return Optional.ofNullable(app.getMentorApproval());
+                return Optional.ofNullable(app.getMentorApproval())
+                        .map(approval -> hydrateApproval(approval, app));
             }
         } catch (Exception ignored) {}
         return Optional.empty();
     }
 
     public Optional<ApplicationMentorApproval> findByApplicationApplicationId(Long applicationId) {
-        return applicationRepository.findById(applicationId).map(Application::getMentorApproval);
+        return applicationRepository.findById(applicationId)
+                .flatMap(app -> Optional.ofNullable(app.getMentorApproval())
+                        .map(approval -> hydrateApproval(approval, app)));
     }
 
-    public Optional<ApplicationMentorApproval> findByApplicationApplicationIdAndMentorMentorId(Long applicationId, Long mentorId) {
-        return findByApplicationApplicationId(applicationId)
-                .filter(approval -> mentorId.equals(approval.getMentorId()));
+    /**
+     * Finds the mentor approval for an application and validates that the requesting
+     * mentor is actually the mentor assigned to the student who submitted the application.
+     * Resolution order:
+     *  1. Load the application from Firestore.
+     *  2. Find the student who made the application (via StudentRepository).
+     *  3. Find the FacultyMentor assigned to that student's class section
+     *     (via FacultyMentorRepository).
+     *  4. If the resolved mentorId matches the supplied mentorId, return the approval.
+     *  5. Fall back to the mentorId stored on the approval document for backwards
+     *     compatibility with records created before this fix.
+     */
+    public Optional<ApplicationMentorApproval> findByApplicationApplicationIdAndMentorMentorId(
+            Long applicationId, Long mentorId) {
+
+        return applicationRepository.findById(applicationId)
+                .flatMap(app -> {
+                    ApplicationMentorApproval approval = app.getMentorApproval();
+                    if (approval == null) return Optional.empty();
+
+                    // Derive the mentor from: application → student → classSection → mentor
+                    Long resolvedMentorId = resolveMentorIdForApplication(app);
+
+                    boolean matchesDerived   = resolvedMentorId != null && resolvedMentorId.equals(mentorId);
+                    boolean matchesStored    = mentorId.equals(approval.getMentorId());
+
+                    if (!matchesDerived && !matchesStored) {
+                        return Optional.empty();
+                    }
+
+                    return Optional.of(hydrateApproval(approval, app));
+                });
     }
 
     public List<ApplicationMentorApproval> findApprovalsByMentorAndDecisionAndApplicationStatus(
@@ -57,9 +96,10 @@ public class ApplicationMentorApprovalRepository {
                     .get().get();
             for (DocumentSnapshot doc : snap.getDocuments()) {
                 Application app = doc.toObject(Application.class);
-                if (app != null && app.getStatus() != null && app.getStatus().equalsIgnoreCase(applicationStatus)) {
+                if (app != null && app.getStatus() != null
+                        && app.getStatus().equalsIgnoreCase(applicationStatus)) {
                     if (app.getMentorApproval() != null) {
-                        list.add(app.getMentorApproval());
+                        list.add(hydrateApproval(app.getMentorApproval(), app));
                     }
                 }
             }
@@ -69,9 +109,19 @@ public class ApplicationMentorApprovalRepository {
 
     public ApplicationMentorApproval save(ApplicationMentorApproval approval) {
         if (approval == null || approval.getApplicationId() == null) return approval;
-        
+
         if (approval.getApprovalId() == null) {
             approval.setApprovalId(java.util.concurrent.ThreadLocalRandom.current().nextLong(1000, 999999));
+        }
+
+        // If no mentorId is stored yet, derive it from the student's class section assignment.
+        if (approval.getMentorId() == null) {
+            applicationRepository.findById(approval.getApplicationId()).ifPresent(app -> {
+                Long resolved = resolveMentorIdForApplication(app);
+                if (resolved != null) {
+                    approval.setMentorId(resolved);
+                }
+            });
         }
 
         applicationRepository.findById(approval.getApplicationId()).ifPresent(app -> {
@@ -87,5 +137,39 @@ public class ApplicationMentorApprovalRepository {
             app.setMentorApproval(null);
             applicationRepository.save(app);
         });
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────────
+
+    /**
+     * Sets the full Application object back on the approval so callers can access
+     * student / company / drive fields without hitting null stubs.
+     */
+    private ApplicationMentorApproval hydrateApproval(ApplicationMentorApproval approval, Application app) {
+        approval.setApplication(app);
+        return approval;
+    }
+
+    /**
+     * Resolves the mentor for an application using the correct chain:
+     *   application.studentId → Student → Student.classSection → FacultyMentor
+     * <p>
+     * Returns null if any step in the chain cannot be resolved.
+     */
+    private Long resolveMentorIdForApplication(Application app) {
+        if (app == null || app.getStudentId() == null) return null;
+
+        // Step 1 – find the student who made the application
+        return studentRepository.findById(app.getStudentId())
+                .flatMap(student -> {
+                    // Step 2 – find the FacultyMentor assigned to the student's class section
+                    if (student.getClassSection() == null
+                            || student.getClassSection().getId() == null) {
+                        return Optional.empty();
+                    }
+                    return facultyMentorRepository.findByClassSection(student.getClassSection());
+                })
+                .map(mentor -> mentor.getMentorId())
+                .orElse(null);
     }
 }

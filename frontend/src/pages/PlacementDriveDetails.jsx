@@ -27,6 +27,7 @@ import {
   getPlacementDrive,
   getApplicationsByDrive,
   listDriveRounds,
+  publishPlacementDrive,
 } from '../api/placement';
 import ShortlistWorkspaceModal from '../components/ShortlistWorkspaceModal';
 import { useAuth } from '../context/AuthContext';
@@ -79,6 +80,7 @@ export default function PlacementDriveDetails() {
   const [error, setError] = useState('');
   const [showAddRound, setShowAddRound] = useState(false);
   const [savingRound, setSavingRound] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 const [showShortlistWorkspace, setShowShortlistWorkspace] = useState(false);
   const [shortlistRoundId, setShortlistRoundId] = useState(null);
   const [shortlistSearch, setShortlistSearch] = useState('');
@@ -301,6 +303,21 @@ const [showShortlistWorkspace, setShowShortlistWorkspace] = useState(false);
     if (!appStats.total) return '0';
     return ((appStats.placed / appStats.total) * 100).toFixed(0);
   }, [appStats]);
+
+  async function handlePublishDrive() {
+    if (!window.confirm('Publish this drive? Students will be able to see and apply for it.')) return;
+    setPublishing(true);
+    setError('');
+    try {
+      await publishPlacementDrive(id);
+      const snapshot = await fetchDriveSnapshot();
+      applyDriveSnapshot(snapshot);
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Failed to publish drive.');
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   async function handleAddRound(e) {
     e.preventDefault();
@@ -539,6 +556,18 @@ const [showShortlistWorkspace, setShowShortlistWorkspace] = useState(false);
           <div className="drive-hero-actions">
             <button className="btn btn-outline btn-sm" onClick={() => setShowAddRound(true)}>
               <Plus size={14} /> Add Round
+            </button>
+          </div>
+        )}
+        {driveStatusNormalized === 'draft' && (
+          <div className="drive-hero-actions">
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={handlePublishDrive}
+              disabled={publishing}
+            >
+              <Megaphone size={14} />
+              {publishing ? 'Publishing…' : 'Publish Drive'}
             </button>
           </div>
         )}

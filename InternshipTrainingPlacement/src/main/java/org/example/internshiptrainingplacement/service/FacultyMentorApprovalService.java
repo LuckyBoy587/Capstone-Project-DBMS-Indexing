@@ -84,7 +84,7 @@ public class FacultyMentorApprovalService {
             application.setStatus(ApplicationStatus.REJECTED.getValue());
         }
 
-        if (decision == MentorApprovalDecisionStatus.REJECTED && remarks != null && !remarks.isBlank()) {
+        if (decision == MentorApprovalDecisionStatus.REJECTED && !remarks.isBlank()) {
             String existingNotes = application.getNotes();
             if (existingNotes == null || existingNotes.isBlank()) {
                 application.setNotes(remarks);

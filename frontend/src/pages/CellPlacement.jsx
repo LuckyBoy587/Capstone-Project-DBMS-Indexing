@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronDown,
   MapPin,
+  Megaphone,
   Plus,
   Eye,
   RefreshCw,
@@ -19,6 +20,7 @@ import {
   listPlacementDrives,
   listCompanies,
   createPlacementDrive,
+  publishPlacementDrive,
 } from "../api/placement";
 import { loadSkillCatalog } from "../utils/skillCatalog";
 import {
@@ -54,6 +56,7 @@ export default function CellPlacement() {
   const [selectedRequiredSkills, setSelectedRequiredSkills] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [publishingId, setPublishingId] = useState(null);
   const [form, setForm] = useState({
     companyName: "",
     title: "",
@@ -246,6 +249,25 @@ export default function CellPlacement() {
       });
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handlePublishDrive = async (driveId) => {
+    if (!window.confirm("Publish this drive? Students will be able to see and apply for it.")) return;
+    setPublishingId(driveId);
+    setMessage(null);
+    try {
+      await publishPlacementDrive(driveId);
+      setMessage({ type: "success", text: "Drive published successfully. Students can now apply." });
+      fetchAll(false);
+    } catch (err) {
+      console.error(err);
+      setMessage({
+        type: "danger",
+        text: extractError(err, "Failed to publish placement drive."),
+      });
+    } finally {
+      setPublishingId(null);
     }
   };
 
@@ -455,13 +477,26 @@ export default function CellPlacement() {
                       <Timer size={12} />
                       {formatTimeRemaining(item.applicationDeadline)}
                     </span>
-                    <button
-                      className="btn btn-sm btn-outline drive-view-btn"
-                      onClick={() => navigate(`/placement/${item.driveId}`)}
-                    >
-                      <Eye size={13} />
-                      Details
-                    </button>
+                    <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                      {!isPublished && (
+                        <button
+                          className="btn btn-sm btn-primary drive-view-btn"
+                          onClick={() => handlePublishDrive(item.driveId)}
+                          disabled={publishingId === item.driveId}
+                          title="Publish this drive so students can apply"
+                        >
+                          <Megaphone size={13} />
+                          {publishingId === item.driveId ? "Publishing…" : "Publish"}
+                        </button>
+                      )}
+                      <button
+                        className="btn btn-sm btn-outline drive-view-btn"
+                        onClick={() => navigate(`/placement/${item.driveId}`)}
+                      >
+                        <Eye size={13} />
+                        Details
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

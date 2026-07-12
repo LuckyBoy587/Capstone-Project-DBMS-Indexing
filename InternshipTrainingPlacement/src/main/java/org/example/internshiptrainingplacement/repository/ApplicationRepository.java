@@ -3,6 +3,10 @@ package org.example.internshiptrainingplacement.repository;
 import com.google.cloud.firestore.*;
 import org.example.internshiptrainingplacement.config.FirestoreConfig.FirestoreIdGenerator;
 import org.example.internshiptrainingplacement.entity.Application;
+import org.example.internshiptrainingplacement.entity.Company;
+import org.example.internshiptrainingplacement.entity.PlacementDrive;
+import org.example.internshiptrainingplacement.entity.Student;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -18,10 +22,20 @@ public class ApplicationRepository {
 
     private final Firestore db;
     private final FirestoreIdGenerator idGenerator;
+    private final StudentRepository studentRepository;
+    private final CompanyRepository companyRepository;
+    private final PlacementDriveRepository placementDriveRepository;
 
-    public ApplicationRepository(Firestore db, FirestoreIdGenerator idGenerator) {
+    public ApplicationRepository(Firestore db,
+                                 FirestoreIdGenerator idGenerator,
+                                 StudentRepository studentRepository,
+                                 CompanyRepository companyRepository,
+                                 @Lazy PlacementDriveRepository placementDriveRepository) {
         this.db = db;
         this.idGenerator = idGenerator;
+        this.studentRepository = studentRepository;
+        this.companyRepository = companyRepository;
+        this.placementDriveRepository = placementDriveRepository;
     }
 
     public List<Application> findAll() {
@@ -31,7 +45,7 @@ public class ApplicationRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 Application app = doc.toObject(Application.class);
                 app.setApplicationId(Long.valueOf(doc.getId()));
-                list.add(app);
+                list.add(hydrate(app));
             }
         } catch (Exception ignored) {}
         return list;
@@ -53,7 +67,7 @@ public class ApplicationRepository {
             if (doc.exists()) {
                 Application app = doc.toObject(Application.class);
                 app.setApplicationId(Long.valueOf(doc.getId()));
-                return Optional.of(app);
+                return Optional.of(hydrate(app));
             }
         } catch (Exception ignored) {}
         return Optional.empty();
@@ -69,7 +83,7 @@ public class ApplicationRepository {
                 for (QueryDocumentSnapshot doc : snap) {
                     Application app = doc.toObject(Application.class);
                     app.setApplicationId(Long.valueOf(doc.getId()));
-                    list.add(app);
+                    list.add(hydrate(app));
                 }
             } catch (Exception ignored) {}
         }
@@ -89,7 +103,7 @@ public class ApplicationRepository {
                 for (QueryDocumentSnapshot doc : snap) {
                     Application app = doc.toObject(Application.class);
                     app.setApplicationId(Long.valueOf(doc.getId()));
-                    list.add(app);
+                    list.add(hydrate(app));
                 }
             } catch (Exception ignored) {}
         }
@@ -110,7 +124,7 @@ public class ApplicationRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 Application app = doc.toObject(Application.class);
                 app.setApplicationId(Long.valueOf(doc.getId()));
-                list.add(app);
+                list.add(hydrate(app));
             }
         } catch (Exception ignored) {}
         return list;
@@ -127,7 +141,7 @@ public class ApplicationRepository {
                 for (QueryDocumentSnapshot doc : snap) {
                     Application app = doc.toObject(Application.class);
                     app.setApplicationId(Long.valueOf(doc.getId()));
-                    list.add(app);
+                    list.add(hydrate(app));
                 }
             } catch (Exception ignored) {}
         }
@@ -181,7 +195,7 @@ public class ApplicationRepository {
                     .whereEqualTo("driveId", driveId)
                     .whereEqualTo("status", "pending_mentor_approval")
                     .get().get();
-            
+
             WriteBatch batch = db.batch();
             for (QueryDocumentSnapshot doc : snap) {
                 batch.update(doc.getReference(), "status", "rejected");
@@ -226,14 +240,54 @@ public class ApplicationRepository {
     public void deleteById(Long id) {
         if (id == null) return;
         DocumentReference ref = db.collection("applications").document(String.valueOf(id));
-        
+
         try {
             Iterable<DocumentReference> progresses = ref.collection("roundProgress").listDocuments();
             for (DocumentReference prog : progresses) {
                 prog.delete();
             }
         } catch (Exception ignored) {}
-        
+
         ref.delete();
+    }
+
+    // ── Private helpers ───────────────────────────────────────────────────────
+
+    /**
+     * Populates the @Exclude reference fields (student, company, placementDrive)
+     * that Firestore cannot deserialise automatically because they are not stored
+     * in the document — only their scalar ID counterparts are.
+     *
+     * Called on every Application returned from a read operation so that the
+     * service layer can safely call app.getStudent().getFullName() etc.
+     */
+    private Application hydrate(Application app) {
+        if (app == null) return null;
+
+        // Hydrate Student
+        if (app.getStudent() == null && app.getStudentId() != null) {
+            Student student = studentRepository.findById(app.getStudentId()).orElse(null);
+            if (student != null) {
+                app.setStudent(student);
+            }
+        }
+
+        // Hydrate Company
+        if (app.getCompany() == null && app.getCompanyId() != null) {
+            Company company = companyRepository.findById(app.getCompanyId()).orElse(null);
+            if (company != null) {
+                app.setCompany(company);
+            }
+        }
+
+        // Hydrate PlacementDrive (already hydrates its own Company internally)
+        if (app.getPlacementDrive() == null && app.getDriveId() != null) {
+            PlacementDrive drive = placementDriveRepository.findById(app.getDriveId()).orElse(null);
+            if (drive != null) {
+                app.setPlacementDrive(drive);
+            }
+        }
+
+        return app;
     }
 }
