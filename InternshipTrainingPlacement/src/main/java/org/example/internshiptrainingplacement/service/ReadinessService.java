@@ -113,9 +113,8 @@ public class ReadinessService {
         // --- SSS: Skill Score (max 15) ---
         SkillScoreResult skillResult = computeSkillScore(input.skills());
         double skillScore = skillResult.score();
-        double academicScore = Math.min(input.cgpa * 2.0, 20.0);
         // --- Final PRI ---
-        double totalScore = dsaScore + css + skillScore + academicScore;
+        double totalScore = dsaScore + css + skillScore + input.academicScore;
 
         LocalDate today = LocalDate.now();
         ReadinessScore score = readinessScoreRepository
@@ -130,10 +129,12 @@ public class ReadinessService {
         score.setDsaScore(scale(dsaScore)); // Mapping PSS, DBS, VS, SES to DSA field
         score.setConsistencyScore(scale(css));
         score.setSkillScore(scale(skillScore));
-        score.setAcademicScore(scale(academicScore));
+        score.setAcademicScore(scale(input.academicScore));
         score.setTotalScore(scale(totalScore));
         score.setScoreFormulaVersion("v1.5 (PRI)");
         score.setComputedAt(LocalDateTime.now());
+
+        student.setTotalScore(score.getTotalScore());
 
         return readinessScoreRepository.save(score);
     }
@@ -326,14 +327,16 @@ public class ReadinessService {
         double easyBeats = latestProgress != null ? safeDouble(latestProgress.getEasyBeatsPercentage()) : 0;
         double mediumBeats = latestProgress != null ? safeDouble(latestProgress.getMediumBeatsPercentage()) : 0;
         double hardBeats = latestProgress != null ? safeDouble(latestProgress.getHardBeatsPercentage()) : 0;
-        double cgpa = academicCgpaService.resolveCgpaForStudent(student.getStudentId()).doubleValue();
+        AcademicCgpaResponse cgpaResponse = academicCgpaService.calculateForStudent(student.getStudentId());
+        double cgpa = cgpaResponse.cgpa().doubleValue();
+        double academicScore = cgpaResponse.academicScore().doubleValue();
 
         List<StudentSkill> skills = studentSkillRepository.findByStudentStudentIdOrderByUpdatedAtDescSkillIdDesc(student.getStudentId());
 
         return new CalculationInput(easy, medium, hard, totalAccepted, totalSubmissions,
                 streak, maxStreak, activeDays365, activeDays30,
                 totalActiveDays, totalDaysSpan, averageGap, totalProblemsSolved,
-                easyBeats, mediumBeats, hardBeats, cgpa, skills);
+                easyBeats, mediumBeats, hardBeats, cgpa, academicScore, skills);
     }
 
     private ReadinessScoreResponse toResponse(ReadinessScore score) {
@@ -381,7 +384,7 @@ public class ReadinessService {
         double vs = Math.min(totalSolved / 300.0, 1.0) * formulaConfig.getWeight().getVs();
         double dsaScore = getDSAScore(pss, dbs, vs, ses);
         SkillScoreResult skillResult = computeSkillScore(input.skills());
-        double academicScore = Math.min(input.cgpa * 2.0, 20.0);
+        double academicScore = input.academicScore();
         double totalScore = dsaScore + css + skillResult.score() + academicScore;
 
         ReadinessScore score = new ReadinessScore();
@@ -413,6 +416,7 @@ public class ReadinessService {
                                     double mediumBeats,
                                     double hardBeats,
                                     double cgpa,
+                                    double academicScore,
                                     List<StudentSkill> skills) {
     }
 
