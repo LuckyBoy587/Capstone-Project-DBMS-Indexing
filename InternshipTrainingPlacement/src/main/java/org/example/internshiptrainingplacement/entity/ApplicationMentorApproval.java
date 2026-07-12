@@ -1,45 +1,65 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.data.domain.Persistable;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
-public class ApplicationMentorApproval {
+@Entity
+@Table(name = "application_mentor_approvals")
+public class ApplicationMentorApproval implements Persistable<Long> {
+
+    @Id
+    private Long applicationId;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @MapsId
+    @JoinColumn(name = "application_id")
+    private Application application;
 
     private Long approvalId;
-    private Long applicationId;
-    @Exclude
-    private Application application; // reference helper
 
+    @Column(name = "mentor_id", insertable = false, updatable = false)
     private Long mentorId;
-    @Exclude
-    private FacultyMentor mentor; // reference helper
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "mentor_id")
+    private FacultyMentor mentor;
 
     private String decisionStatus = "pending";
     private String remarks;
-    @Exclude
     private LocalDateTime decidedAt;
-    @Exclude
     private LocalDateTime createdAt;
-    @Exclude
     private LocalDateTime updatedAt;
+
+    @Transient
+    private boolean isNewEntry = true;
 
     public ApplicationMentorApproval() {}
 
-    @Exclude
+    @Override
+    public Long getId() {
+        return applicationId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNewEntry;
+    }
+
+    @PostLoad
+    @PrePersist
+    public void markNotNew() {
+        this.isNewEntry = false;
+    }
+
     public Application getApplication() {
-        if (application == null && applicationId != null) {
-            application = new Application();
-            application.setApplicationId(applicationId);
-        }
         return application;
     }
 
-    @Exclude
     public void setApplication(Application application) {
         this.application = application;
         if (application != null) {
@@ -47,7 +67,6 @@ public class ApplicationMentorApproval {
         }
     }
 
-    @Exclude
     public FacultyMentor getMentor() {
         if (mentor == null && mentorId != null) {
             mentor = new FacultyMentor();
@@ -56,71 +75,10 @@ public class ApplicationMentorApproval {
         return mentor;
     }
 
-    @Exclude
     public void setMentor(FacultyMentor mentor) {
         this.mentor = mentor;
         if (mentor != null) {
             this.mentorId = mentor.getMentorId();
         }
-    }
-
-    @Exclude
-    public LocalDateTime getDecidedAt() {
-        return decidedAt;
-    }
-
-    @Exclude
-    public void setDecidedAt(LocalDateTime decidedAt) {
-        this.decidedAt = decidedAt;
-    }
-
-    @Exclude
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    @Exclude
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @Exclude
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    @Exclude
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    @PropertyName("decidedAt")
-    public java.util.Date getDecidedAtDate() {
-        return decidedAt == null ? null : java.sql.Timestamp.valueOf(decidedAt);
-    }
-
-    @PropertyName("decidedAt")
-    public void setDecidedAtDate(java.util.Date date) {
-        this.decidedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("createdAt")
-    public java.util.Date getCreatedAtDate() {
-        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
-    }
-
-    @PropertyName("createdAt")
-    public void setCreatedAtDate(java.util.Date date) {
-        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("updatedAt")
-    public java.util.Date getUpdatedAtDate() {
-        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
-    }
-
-    @PropertyName("updatedAt")
-    public void setUpdatedAtDate(java.util.Date date) {
-        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }

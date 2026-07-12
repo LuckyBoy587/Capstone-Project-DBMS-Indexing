@@ -1,7 +1,6 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.math.BigDecimal;
@@ -9,24 +8,37 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "placement_drives")
 public class PlacementDrive {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long driveId;
 
+    @Column(name = "company_id", insertable = false, updatable = false)
     private Long companyId;
-    @Exclude
-    private Company company; // reference helper
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
+
+    @Column(name = "created_by_user_id", insertable = false, updatable = false)
     private Long createdByUserId;
-    @Exclude
-    private PlacementCellUser createdBy; // reference helper
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_user_id", nullable = false)
+    private PlacementCellUser createdBy;
 
     private String title;
     private String jobRole;
+    @Column(length = 2000)
     private String description;
+    @Column(length = 2000)
     private String companyExpectations;
     private String location;
 
+    @Enumerated(EnumType.STRING)
     private JobType jobType;
     private String stipendRange;
 
@@ -38,23 +50,19 @@ public class PlacementDrive {
     private String requiredSkills;
     private String requiredSkillsCsv;
 
-    @Exclude
     private LocalDateTime applicationDeadline;
-    @Exclude
     private LocalDateTime driveDate;
 
+    @Enumerated(EnumType.STRING)
     private DriveStatus status = DriveStatus.DRAFT;
     private Boolean isPublished = false;
     private Boolean mentorApprovalRequired = true;
 
-    @Exclude
     private LocalDateTime createdAt;
-    @Exclude
     private LocalDateTime updatedAt;
 
     public PlacementDrive() {}
 
-    @Exclude
     public Company getCompany() {
         if (company == null && companyId != null) {
             company = new Company();
@@ -63,7 +71,6 @@ public class PlacementDrive {
         return company;
     }
 
-    @Exclude
     public void setCompany(Company company) {
         this.company = company;
         if (company != null) {
@@ -71,7 +78,6 @@ public class PlacementDrive {
         }
     }
 
-    @Exclude
     public PlacementCellUser getCreatedBy() {
         if (createdBy == null && createdByUserId != null) {
             createdBy = new PlacementCellUser();
@@ -80,7 +86,6 @@ public class PlacementDrive {
         return createdBy;
     }
 
-    @Exclude
     public void setCreatedBy(PlacementCellUser createdBy) {
         this.createdBy = createdBy;
         if (createdBy != null) {
@@ -102,85 +107,5 @@ public class PlacementDrive {
 
     public void setMinReadinessScore(BigDecimal val) {
         this.minReadinessScore = val == null ? null : val.doubleValue();
-    }
-
-    @Exclude
-    public LocalDateTime getApplicationDeadline() {
-        return applicationDeadline;
-    }
-
-    @Exclude
-    public void setApplicationDeadline(LocalDateTime applicationDeadline) {
-        this.applicationDeadline = applicationDeadline;
-    }
-
-    @Exclude
-    public LocalDateTime getDriveDate() {
-        return driveDate;
-    }
-
-    @Exclude
-    public void setDriveDate(LocalDateTime driveDate) {
-        this.driveDate = driveDate;
-    }
-
-    @Exclude
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    @Exclude
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @Exclude
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    @Exclude
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    @PropertyName("applicationDeadline")
-    public java.util.Date getApplicationDeadlineDate() {
-        return applicationDeadline == null ? null : java.sql.Timestamp.valueOf(applicationDeadline);
-    }
-
-    @PropertyName("applicationDeadline")
-    public void setApplicationDeadlineDate(java.util.Date date) {
-        this.applicationDeadline = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("driveDate")
-    public java.util.Date getDriveDateDate() {
-        return driveDate == null ? null : java.sql.Timestamp.valueOf(driveDate);
-    }
-
-    @PropertyName("driveDate")
-    public void setDriveDateDate(java.util.Date date) {
-        this.driveDate = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("createdAt")
-    public java.util.Date getCreatedAtDate() {
-        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
-    }
-
-    @PropertyName("createdAt")
-    public void setCreatedAtDate(java.util.Date date) {
-        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("updatedAt")
-    public java.util.Date getUpdatedAtDate() {
-        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
-    }
-
-    @PropertyName("updatedAt")
-    public void setUpdatedAtDate(java.util.Date date) {
-        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }

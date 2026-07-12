@@ -77,7 +77,7 @@ class AcademicCgpaServiceTest {
         AcademicCgpaResponse response = service.calculateForStudent(10L);
 
         assertThat(response.cgpa()).isEqualByComparingTo("9.00");
-        assertThat(response.academicScore()).isEqualByComparingTo("18.00");
+        assertThat(response.academicScore()).isEqualByComparingTo("16.50");
         assertThat(response.totalSubjectsConsidered()).isEqualTo(4);
         assertThat(response.totalSubjectsPassed()).isEqualTo(1);
         assertThat(response.totalSubjectsFailed()).isEqualTo(1);

@@ -120,7 +120,10 @@ public class AcademicCgpaService {
         BigDecimal cgpa = totalCreditsCounted > 0
                 ? weightedGradePoints.divide(BigDecimal.valueOf(totalCreditsCounted), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
+        BigDecimal penalty = BigDecimal.valueOf(totalSubjectsFailed).multiply(BigDecimal.valueOf(1.5));
         BigDecimal academicScore = cgpa.multiply(CGPA_TO_ACADEMIC_MULTIPLIER)
+                .subtract(penalty)
+                .max(BigDecimal.ZERO)
                 .min(ACADEMIC_SCORE_CAP)
                 .setScale(2, RoundingMode.HALF_UP);
 

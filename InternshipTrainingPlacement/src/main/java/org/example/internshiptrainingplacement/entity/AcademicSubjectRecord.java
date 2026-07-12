@@ -1,36 +1,41 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "academic_subject_records")
 public class AcademicSubjectRecord {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long subjectRecordId;
+
+    @Column(name = "semester_record_id", insertable = false, updatable = false)
     private Long semesterRecordId;
-    @Exclude
-    private AcademicSemesterRecord semesterRecord; // reference helper
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_record_id", nullable = false)
+    private AcademicSemesterRecord semesterRecord;
 
     private String subjectCode;
     private String subjectName;
     private String subjectType;
     private Integer credits;
     private String schemeName;
-    @Exclude
+    
     private LocalDateTime createdAt;
-    @Exclude
     private LocalDateTime updatedAt;
 
-    // Embedded 1:1 structure
+    @OneToOne(mappedBy = "subjectRecord", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private AcademicMarkEntry markEntry;
 
     public AcademicSubjectRecord() {}
 
-    @Exclude
     public AcademicSemesterRecord getSemesterRecord() {
         if (semesterRecord == null && semesterRecordId != null) {
             semesterRecord = new AcademicSemesterRecord();
@@ -39,51 +44,10 @@ public class AcademicSubjectRecord {
         return semesterRecord;
     }
 
-    @Exclude
     public void setSemesterRecord(AcademicSemesterRecord semesterRecord) {
         this.semesterRecord = semesterRecord;
         if (semesterRecord != null) {
             this.semesterRecordId = semesterRecord.getSemesterRecordId();
         }
-    }
-
-    @Exclude
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    @Exclude
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @Exclude
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    @Exclude
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    @PropertyName("createdAt")
-    public java.util.Date getCreatedAtDate() {
-        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
-    }
-
-    @PropertyName("createdAt")
-    public void setCreatedAtDate(java.util.Date date) {
-        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("updatedAt")
-    public java.util.Date getUpdatedAtDate() {
-        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
-    }
-
-    @PropertyName("updatedAt")
-    public void setUpdatedAtDate(java.util.Date date) {
-        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }

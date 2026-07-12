@@ -1,26 +1,31 @@
 package org.example.internshiptrainingplacement.entity;
 
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "students")
 public class Student {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long studentId;
     private String fullName;
     private String phone;
     private String collegeRollNo;
     private String department;
     
-    // Stored as ClassSection object or reference
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_section_id")
     private ClassSection classSection;
+    
     private Integer yearOfStudy;
     private Integer graduationYear;
     
-    // BigDecimal cgpa mapped to double for Firestore compatibility
     private Double cgpa;
     
     private String onboardingStatus = "GUEST";
@@ -29,12 +34,15 @@ public class Student {
     private String createdAt;
     private String updatedAt;
 
-    // Embedded 1:1 structures
+    @OneToOne(mappedBy = "student", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private StudentGithubAuth githubAuth;
+
+    @OneToOne(mappedBy = "student", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private StudentCollegeEmailAuth collegeEmailAuth;
+
+    @OneToOne(mappedBy = "student", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private StudentResume resume;
     
-    // Denormalized latest readiness score
     private Double totalScore;
 
     public Student() {}

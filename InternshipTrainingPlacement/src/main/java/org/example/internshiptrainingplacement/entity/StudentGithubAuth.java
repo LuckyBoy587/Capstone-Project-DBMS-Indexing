@@ -1,29 +1,55 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.data.domain.Persistable;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
-public class StudentGithubAuth {
+@Entity
+@Table(name = "student_github_auths")
+public class StudentGithubAuth implements Persistable<Long> {
 
+    @Id
     private Long studentId;
-    @Exclude
-    private Student student; // reference helper
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @MapsId
+    @JoinColumn(name = "student_id")
+    private Student student;
+
     private String githubId;
     private String githubUsername;
     private String email;
-    private String updatedAt;
+
+    private LocalDateTime updatedAt;
+
+    @Transient
+    private boolean isNewEntry = true;
 
     public StudentGithubAuth() {}
 
-    @Exclude
+    @Override
+    public Long getId() {
+        return studentId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNewEntry;
+    }
+
+    @PostLoad
+    @PrePersist
+    public void markNotNew() {
+        this.isNewEntry = false;
+    }
+
     public Student getStudent() {
-        if (student == null && studentId != null) {
-            student = new Student();
-            student.setStudentId(studentId);
-        }
         return student;
     }
 

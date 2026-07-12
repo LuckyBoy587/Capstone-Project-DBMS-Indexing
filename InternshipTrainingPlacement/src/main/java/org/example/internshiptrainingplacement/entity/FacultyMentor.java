@@ -1,32 +1,36 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "faculty_mentors")
 public class FacultyMentor {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long mentorId;
     private String fullName;
     private String department = "GEN";
 
+    @Column(name = "class_section_id", insertable = false, updatable = false)
     private String classSectionId;
-    @Exclude
-    private ClassSection classSection; // reference helper
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_section_id")
+    private ClassSection classSection;
 
     private String email;
     private String passwordHash;
     private Boolean isActive = true;
-    @Exclude
     private LocalDateTime createdAt;
 
     public FacultyMentor() {}
 
-    @Exclude
     public ClassSection getClassSection() {
         if (classSection == null && classSectionId != null) {
             classSection = new ClassSection();
@@ -35,31 +39,10 @@ public class FacultyMentor {
         return classSection;
     }
 
-    @Exclude
     public void setClassSection(ClassSection classSection) {
         this.classSection = classSection;
         if (classSection != null) {
             this.classSectionId = classSection.getId();
         }
-    }
-
-    @Exclude
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    @Exclude
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @PropertyName("createdAt")
-    public java.util.Date getCreatedAtDate() {
-        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
-    }
-
-    @PropertyName("createdAt")
-    public void setCreatedAtDate(java.util.Date date) {
-        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }
