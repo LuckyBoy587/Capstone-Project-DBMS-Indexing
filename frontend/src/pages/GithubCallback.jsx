@@ -32,7 +32,9 @@ export default function GithubCallback() {
 
     const handleCallback = async () => {
       try {
-        const { data } = await loginWithGithub(code);
+        const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+        const redirectUri = `${window.location.origin}${base}auth/callback`;
+        const { data } = await loginWithGithub(code, redirectUri);
         console.log('GitHub login successful:', data);
         login(data.token, data.student);
         navigate('/', { replace: true });

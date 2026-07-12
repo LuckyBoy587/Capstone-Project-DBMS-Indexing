@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { GraduationCap, ArrowRight, AlertCircle, Github, Mail, UserCheck, Briefcase, Users, Moon, Sun } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
@@ -17,7 +17,10 @@ export default function Login() {
   const [staffForm, setStaffForm] = useState({ email: '', password: '', type: 'placement' });
   const googleButtonTheme = theme === 'dark' ? 'filled_black' : 'outline';
 
-  const GITHUB_AUTH_URL = "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=login";
+  const githubClientId = import.meta.env.VITE_GITHUB_CLIENT_ID || 'Ov23li7BykP39q8BY0gC';
+  const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+  const redirectUri = `${window.location.origin}${base}auth/callback`;
+  const GITHUB_AUTH_URL = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&scope=read:user,user:email&redirect_uri=${encodeURIComponent(redirectUri)}&state=login`;
 
   useEffect(() => {
     const urlError = searchParams.get('error');
@@ -199,7 +202,7 @@ export default function Login() {
                 </div>
 
                 <p className="login-help-text" style={{ marginTop: '1rem' }}>
-                  Don't have an account? <a href="/register">Register here</a>
+                  Don't have an account? <Link to="/register">Register here</Link>
                 </p>
               </div>
             ) : (

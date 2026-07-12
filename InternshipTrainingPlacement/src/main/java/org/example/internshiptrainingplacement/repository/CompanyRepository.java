@@ -66,6 +66,17 @@ public class CompanyRepository {
         return findByRecruiterEmailIgnoreCase(recruiterEmail).isPresent();
     }
 
+    public Optional<Company> findByCompanyNameIgnoreCase(String name) {
+        if (name == null || name.trim().isEmpty()) return Optional.empty();
+        for (Company company : findAll()) {
+            if (company.getCompanyName() != null && company.getCompanyName().equalsIgnoreCase(name.trim())) {
+                return Optional.of(company);
+            }
+        }
+        return Optional.empty();
+    }
+
+
     public long count() {
         try {
             return db.collection("companies").count().get().get().getCount();

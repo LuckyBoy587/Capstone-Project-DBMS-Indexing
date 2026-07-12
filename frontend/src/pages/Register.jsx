@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { GraduationCap, ArrowRight, AlertCircle, Github } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
@@ -111,8 +111,10 @@ export default function Register() {
     cgpa: "8.0",
   });
 
-  const GITHUB_AUTH_URL =
-    "https://github.com/login/oauth/authorize?client_id=Ov23li7BykP39q8BY0gC&scope=read:user,user:email&redirect_uri=http://localhost:5173/auth/callback&state=register";
+  const githubClientId = import.meta.env.VITE_GITHUB_CLIENT_ID || 'Ov23li7BykP39q8BY0gC';
+  const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+  const redirectUri = `${window.location.origin}${base}auth/callback`;
+  const GITHUB_AUTH_URL = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&scope=read:user,user:email&redirect_uri=${encodeURIComponent(redirectUri)}&state=register`;
 
   useEffect(() => {
     const code = searchParams.get("code");
@@ -165,9 +167,12 @@ export default function Register() {
     setLoading(true);
     setError("");
     try {
+      const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+      const currentRedirectUri = `${window.location.origin}${base}auth/callback`;
       const { data } = await registerStudent({
         githubCode,
         googleToken,
+        redirectUri: currentRedirectUri,
         ...formData,
       });
       login(data.token, data.student);
@@ -236,7 +241,7 @@ export default function Register() {
                   <ArrowRight size={18} />
                 </button>
                 <p className="login-help-text mt-3 text-center">
-                  Already have an account? <a href="/login">Login here</a>
+                  Already have an account? <Link to="/login">Login here</Link>
                 </p>
               </div>
             )}

@@ -4,6 +4,7 @@ import com.google.cloud.firestore.*;
 import org.example.internshiptrainingplacement.config.FirestoreConfig.FirestoreIdGenerator;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
 import org.example.internshiptrainingplacement.entity.PlacementDrive;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -22,10 +23,12 @@ public class PlacementDriveRepository {
 
     private final Firestore db;
     private final FirestoreIdGenerator idGenerator;
+    private final CompanyRepository companyRepository;
 
-    public PlacementDriveRepository(Firestore db, FirestoreIdGenerator idGenerator) {
+    public PlacementDriveRepository(Firestore db, FirestoreIdGenerator idGenerator, CompanyRepository companyRepository) {
         this.db = db;
         this.idGenerator = idGenerator;
+        this.companyRepository = companyRepository;
     }
 
     public List<PlacementDrive> findAll() {
@@ -35,6 +38,7 @@ public class PlacementDriveRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 PlacementDrive d = doc.toObject(PlacementDrive.class);
                 d.setDriveId(Long.valueOf(doc.getId()));
+                d.setCompany(companyRepository.findById(d.getCompanyId()).orElse(null));
                 list.add(d);
             }
         } catch (Exception ignored) {}
@@ -43,6 +47,11 @@ public class PlacementDriveRepository {
 
     public Page<PlacementDrive> findAll(Pageable pageable) {
         List<PlacementDrive> list = findAll();
+        return getPlacementDrives(pageable, list);
+    }
+
+    @NonNull
+    private Page<PlacementDrive> getPlacementDrives(Pageable pageable, List<PlacementDrive> list) {
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), list.size());
         List<PlacementDrive> subList = (start <= list.size()) ? list.subList(start, end) : Collections.emptyList();
@@ -56,6 +65,7 @@ public class PlacementDriveRepository {
             if (doc.exists()) {
                 PlacementDrive d = doc.toObject(PlacementDrive.class);
                 d.setDriveId(Long.valueOf(doc.getId()));
+                d.setCompany(companyRepository.findById(d.getCompanyId()).orElse(null));
                 return Optional.of(d);
             }
         } catch (Exception ignored) {}
@@ -72,14 +82,12 @@ public class PlacementDriveRepository {
                 for (QueryDocumentSnapshot doc : snap) {
                     PlacementDrive d = doc.toObject(PlacementDrive.class);
                     d.setDriveId(Long.valueOf(doc.getId()));
+                    d.setCompany(companyRepository.findById(d.getCompanyId()).orElse(null));
                     list.add(d);
                 }
             } catch (Exception ignored) {}
         }
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), list.size());
-        List<PlacementDrive> subList = (start <= list.size()) ? list.subList(start, end) : Collections.emptyList();
-        return new PageImpl<>(subList, pageable, list.size());
+        return getPlacementDrives(pageable, list);
     }
 
     public Page<PlacementDrive> findByCompanyCompanyId(Long companyId, Pageable pageable) {
@@ -92,14 +100,12 @@ public class PlacementDriveRepository {
                 for (QueryDocumentSnapshot doc : snap) {
                     PlacementDrive d = doc.toObject(PlacementDrive.class);
                     d.setDriveId(Long.valueOf(doc.getId()));
+                    d.setCompany(companyRepository.findById(d.getCompanyId()).orElse(null));
                     list.add(d);
                 }
             } catch (Exception ignored) {}
         }
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), list.size());
-        List<PlacementDrive> subList = (start <= list.size()) ? list.subList(start, end) : Collections.emptyList();
-        return new PageImpl<>(subList, pageable, list.size());
+        return getPlacementDrives(pageable, list);
     }
 
     public Page<PlacementDrive> findActivePublishedDrives(Pageable pageable) {
@@ -113,7 +119,7 @@ public class PlacementDriveRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 PlacementDrive d = doc.toObject(PlacementDrive.class);
                 d.setDriveId(Long.valueOf(doc.getId()));
-                
+                d.setCompany(companyRepository.findById(d.getCompanyId()).orElse(null));
                 boolean deadlineOk = d.getApplicationDeadline() == null || 
                         Date.from(d.getApplicationDeadline().atZone(ZoneId.systemDefault()).toInstant()).after(now);
                 if (deadlineOk) {
@@ -121,11 +127,8 @@ public class PlacementDriveRepository {
                 }
             }
         } catch (Exception ignored) {}
-        
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), list.size());
-        List<PlacementDrive> subList = (start <= list.size()) ? list.subList(start, end) : Collections.emptyList();
-        return new PageImpl<>(subList, pageable, list.size());
+
+        return getPlacementDrives(pageable, list);
     }
 
     public List<PlacementDrive> findOpenStudentEligibleDriveCandidates() {
@@ -139,7 +142,8 @@ public class PlacementDriveRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 PlacementDrive d = doc.toObject(PlacementDrive.class);
                 d.setDriveId(Long.valueOf(doc.getId()));
-                
+                d.setCompany(companyRepository.findById(d.getCompanyId()).orElse(null));
+
                 boolean deadlineOk = d.getApplicationDeadline() == null || 
                         Date.from(d.getApplicationDeadline().atZone(ZoneId.systemDefault()).toInstant()).after(now);
                 

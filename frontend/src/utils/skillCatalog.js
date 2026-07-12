@@ -1,5 +1,5 @@
 export async function loadSkillCatalog() {
-  const response = await fetch('/internship_skills.json');
+  const response = await fetch(`${import.meta.env.BASE_URL}internship_skills.json`);
   if (!response.ok) {
     throw new Error('Failed to load internship skill catalog');
   }

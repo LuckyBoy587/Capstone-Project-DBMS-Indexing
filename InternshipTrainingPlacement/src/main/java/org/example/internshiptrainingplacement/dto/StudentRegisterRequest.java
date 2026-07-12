@@ -14,4 +14,5 @@ public class StudentRegisterRequest {
     private Integer yearOfStudy;
     private Integer graduationYear;
     private BigDecimal cgpa;
+    private String redirectUri;
 }
