@@ -8,6 +8,8 @@ import org.example.internshiptrainingplacement.repository.FacultyMentorRepositor
 import org.example.internshiptrainingplacement.repository.CompanyRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +25,9 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final CompanyRepository companyRepository;
     private final org.example.internshiptrainingplacement.repository.AssessmentSchemeRepository assessmentSchemeRepository;
 
+    @Value("${app.seed-data.enabled}")
+    private boolean seedDataEnabled;
+
     public DatabaseSeeder(PlacementCellUserRepository placementCellUserRepository,
                           FacultyMentorRepository facultyMentorRepository,
                           CompanyRepository companyRepository,
@@ -34,7 +39,8 @@ public class DatabaseSeeder implements CommandLineRunner {
     }
 
     @Override
-    public void run(String... args) throws Exception {
+    public void run(String... args) {
+        if (!seedDataEnabled) return;
         seedPlacementUsers();
         seedMentors();
         seedCompanies();
