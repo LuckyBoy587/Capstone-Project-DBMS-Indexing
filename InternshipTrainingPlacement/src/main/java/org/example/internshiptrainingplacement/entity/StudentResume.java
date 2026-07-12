@@ -1,66 +1,67 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.data.domain.Persistable;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
-public class StudentResume {
+@Entity
+@Table(name = "student_resumes")
+public class StudentResume implements Persistable<Long> {
+
+    @Id
+    private Long studentId;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @MapsId
+    @JoinColumn(name = "student_id")
+    private Student student;
 
     private Long id;
-    private Long studentId;
     private String fileName;
     private String fileType;
     private Long fileSize;
     private String resumeDriveUrl;
     
-    @Exclude
     private LocalDateTime uploadedAt;
-    @Exclude
     private LocalDateTime updatedAt;
+
+    @Transient
+    private boolean isNewEntry = true;
 
     public StudentResume() {}
 
-    @Exclude
-    public LocalDateTime getUploadedAt() {
-        return uploadedAt;
+    @Override
+    public Long getId() {
+        return studentId;
     }
 
-    @Exclude
-    public void setUploadedAt(LocalDateTime uploadedAt) {
-        this.uploadedAt = uploadedAt;
+    @Override
+    public boolean isNew() {
+        return isNewEntry;
     }
 
-    @Exclude
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
+    @PostLoad
+    @PrePersist
+    public void markNotNew() {
+        this.isNewEntry = false;
     }
 
-    @Exclude
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
+    public Student getStudent() {
+        if (student == null && studentId != null) {
+            student = new Student();
+            student.setStudentId(studentId);
+        }
+        return student;
     }
 
-    @PropertyName("uploadedAt")
-    public java.util.Date getUploadedAtDate() {
-        return uploadedAt == null ? null : java.sql.Timestamp.valueOf(uploadedAt);
-    }
-
-    @PropertyName("uploadedAt")
-    public void setUploadedAtDate(java.util.Date date) {
-        this.uploadedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("updatedAt")
-    public java.util.Date getUpdatedAtDate() {
-        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
-    }
-
-    @PropertyName("updatedAt")
-    public void setUpdatedAtDate(java.util.Date date) {
-        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
+    public void setStudent(Student student) {
+        this.student = student;
+        if (student != null) {
+            this.studentId = student.getStudentId();
+        }
     }
 }

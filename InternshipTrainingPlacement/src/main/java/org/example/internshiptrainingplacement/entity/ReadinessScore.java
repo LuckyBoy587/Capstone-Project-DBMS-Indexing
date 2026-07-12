@@ -1,7 +1,6 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.math.BigDecimal;
@@ -9,12 +8,20 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "readiness_scores")
 public class ReadinessScore {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long scoreId;
+
+    @Column(name = "student_id", insertable = false, updatable = false)
     private Long studentId;
-    @Exclude
-    private Student student; // reference helper
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
 
     private Double totalScore;
     private Double dsaScore;
@@ -22,12 +29,10 @@ public class ReadinessScore {
     private Double academicScore;
     private Double skillScore;
     private String scoreFormulaVersion = "v1.3 (PRI)";
-    @Exclude
     private LocalDateTime computedAt;
 
     public ReadinessScore() {}
 
-    @Exclude
     public Student getStudent() {
         if (student == null && studentId != null) {
             student = new Student();
@@ -36,7 +41,6 @@ public class ReadinessScore {
         return student;
     }
 
-    @Exclude
     public void setStudent(Student student) {
         this.student = student;
         if (student != null) {
@@ -82,25 +86,5 @@ public class ReadinessScore {
 
     public void setSkillScore(BigDecimal score) {
         this.skillScore = score == null ? null : score.doubleValue();
-    }
-
-    @Exclude
-    public LocalDateTime getComputedAt() {
-        return computedAt;
-    }
-
-    @Exclude
-    public void setComputedAt(LocalDateTime computedAt) {
-        this.computedAt = computedAt;
-    }
-
-    @PropertyName("computedAt")
-    public java.util.Date getComputedAtDate() {
-        return computedAt == null ? null : java.sql.Timestamp.valueOf(computedAt);
-    }
-
-    @PropertyName("computedAt")
-    public void setComputedAtDate(java.util.Date date) {
-        this.computedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }

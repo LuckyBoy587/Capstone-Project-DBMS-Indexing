@@ -1,7 +1,6 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.math.BigDecimal;
@@ -9,8 +8,12 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "assessment_schemes")
 public class AssessmentScheme {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long schemeId;
     private String schemeName;
     private String subjectType;
@@ -27,52 +30,10 @@ public class AssessmentScheme {
 
     private String passRules;
     private Boolean isActive = true;
-    @Exclude
     private LocalDateTime createdAt;
-    @Exclude
     private LocalDateTime updatedAt;
 
     public AssessmentScheme() {}
-
-    @Exclude
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    @Exclude
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @Exclude
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    @Exclude
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    @PropertyName("createdAt")
-    public java.util.Date getCreatedAtDate() {
-        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
-    }
-
-    @PropertyName("createdAt")
-    public void setCreatedAtDate(java.util.Date date) {
-        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("updatedAt")
-    public java.util.Date getUpdatedAtDate() {
-        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
-    }
-
-    @PropertyName("updatedAt")
-    public void setUpdatedAtDate(java.util.Date date) {
-        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
 
     public BigDecimal getCia1Max() { return cia1Max == null ? null : BigDecimal.valueOf(cia1Max); }
     public void setCia1Max(BigDecimal val) { this.cia1Max = val == null ? null : val.doubleValue(); }

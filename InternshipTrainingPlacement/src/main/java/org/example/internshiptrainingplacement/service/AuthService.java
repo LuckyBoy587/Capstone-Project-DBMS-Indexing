@@ -1,6 +1,7 @@
 package org.example.internshiptrainingplacement.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -222,7 +223,6 @@ public class AuthService {
         student.setCgpa(request.getCgpa());
         student.setOnboardingStatus("ACTIVE");
         student.setIsActive(true);
-        student = studentRepository.save(student);
 
         // 5. Create GitHub Auth
         StudentGithubAuth githubAuth = new StudentGithubAuth();
@@ -230,8 +230,8 @@ public class AuthService {
         githubAuth.setGithubId(githubUser.getId());
         githubAuth.setGithubUsername(githubUser.getLogin());
         githubAuth.setEmail(githubUser.getEmail());
+        githubAuth.setUpdatedAt(LocalDateTime.now());
         student.setGithubAuth(githubAuth);
-        studentGithubAuthRepository.save(githubAuth);
 
         // 6. Create College Email Auth
         StudentCollegeEmailAuth collegeEmailAuth = new StudentCollegeEmailAuth();
@@ -239,7 +239,9 @@ public class AuthService {
         collegeEmailAuth.setCollegeEmail(collegeEmail);
         collegeEmailAuth.setGoogleSub(googleSub);
         student.setCollegeEmailAuth(collegeEmailAuth);
-        studentCollegeEmailAuthRepository.save(collegeEmailAuth);
+
+        // Save Student (which cascades and saves githubAuth and collegeEmailAuth)
+        student = studentRepository.save(student);
 
         String token = jwtService.generateToken(collegeEmail);
         return new AuthLoginResponse(token, toStudentBasicDto(student));

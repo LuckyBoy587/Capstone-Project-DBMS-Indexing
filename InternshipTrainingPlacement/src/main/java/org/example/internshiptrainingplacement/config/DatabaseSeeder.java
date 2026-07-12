@@ -49,7 +49,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             admin.setFullName("Placement Cell Admin");
             admin.setEmail("placement@skcet.ac.in");
             // password is "password"
-            admin.setPasswordHash("{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS");
+            admin.setPasswordHash("{bcrypt}$2a$12$pdnZJhoVC9xl5TBxPSbrg.VTKmkZYtpoxTF8CbWoQ7I584ePW5y1K");
             admin.setIsActive(true);
             placementCellUserRepository.save(admin);
             logger.info("Placement cell user seeded successfully.");
@@ -65,7 +65,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             mentor.setEmail("mentor1@skcet.ac.in");
             mentor.setDepartment("IT");
             // password is "password"
-            mentor.setPasswordHash("{bcrypt}$2a$10$ZX4HDcj4JIOCycBzN0NNvOUPE6N.X5Awde6eMwveT9zALD1tmfXIS");
+            mentor.setPasswordHash("{bcrypt}$2a$12$pdnZJhoVC9xl5TBxPSbrg.VTKmkZYtpoxTF8CbWoQ7I584ePW5y1K");
             mentor.setIsActive(true);
             facultyMentorRepository.save(mentor);
             logger.info("Faculty mentor seeded successfully.");

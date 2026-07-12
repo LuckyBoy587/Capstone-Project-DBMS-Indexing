@@ -33,9 +33,15 @@ public class ResumeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
 
         StudentResume resume = studentResumeRepository.findByStudentStudentId(studentId)
-                .orElseGet(StudentResume::new);
+                .orElseGet(() -> {
+                    StudentResume r = new StudentResume();
+                    r.setStudent(student);
+                    return r;
+                });
 
-        resume.setStudentId(studentId);
+        if (resume.getStudent() == null) {
+            resume.setStudent(student);
+        }
         resume.setFileName("Google Drive Resume");
         resume.setFileType("application/pdf");
         resume.setFileSize(0L);

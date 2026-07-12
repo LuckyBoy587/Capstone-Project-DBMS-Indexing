@@ -1,7 +1,6 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.math.BigDecimal;
@@ -9,42 +8,57 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "applications")
 public class Application {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long applicationId;
 
+    @Column(name = "student_id", insertable = false, updatable = false)
     private Long studentId;
-    @Exclude
-    private Student student; // reference helper
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
+
+    @Column(name = "company_id", insertable = false, updatable = false)
     private Long companyId;
-    @Exclude
-    private Company company; // reference helper
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
+
+    @Column(name = "drive_id", insertable = false, updatable = false)
     private Long driveId;
-    @Exclude
-    private PlacementDrive placementDrive; // reference helper
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "drive_id", nullable = false)
+    private PlacementDrive placementDrive;
 
     private String status;
     private Double readinessScoreAtApply;
 
-    @Exclude
     private LocalDateTime appliedAt;
-    @Exclude
     private LocalDateTime updatedAt;
     private String notes;
 
+    @Column(name = "current_round_id", insertable = false, updatable = false)
     private Long currentRoundId;
-    @Exclude
-    private DriveRound currentRound; // reference helper
 
-    // Embedded 1:1 structures
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_round_id", nullable = true)
+    private DriveRound currentRound;
+
+    @OneToOne(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private ApplicationMentorApproval mentorApproval;
+
+    @OneToOne(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private SupervisorFeedback supervisorFeedback;
 
     public Application() {}
 
-    @Exclude
     public Student getStudent() {
         if (student == null && studentId != null) {
             student = new Student();
@@ -53,7 +67,6 @@ public class Application {
         return student;
     }
 
-    @Exclude
     public void setStudent(Student student) {
         this.student = student;
         if (student != null) {
@@ -61,7 +74,6 @@ public class Application {
         }
     }
 
-    @Exclude
     public Company getCompany() {
         if (company == null && companyId != null) {
             company = new Company();
@@ -70,7 +82,6 @@ public class Application {
         return company;
     }
 
-    @Exclude
     public void setCompany(Company company) {
         this.company = company;
         if (company != null) {
@@ -78,7 +89,6 @@ public class Application {
         }
     }
 
-    @Exclude
     public PlacementDrive getPlacementDrive() {
         if (placementDrive == null && driveId != null) {
             placementDrive = new PlacementDrive();
@@ -87,7 +97,6 @@ public class Application {
         return placementDrive;
     }
 
-    @Exclude
     public void setPlacementDrive(PlacementDrive placementDrive) {
         this.placementDrive = placementDrive;
         if (placementDrive != null) {
@@ -95,7 +104,6 @@ public class Application {
         }
     }
 
-    @Exclude
     public DriveRound getCurrentRound() {
         if (currentRound == null && currentRoundId != null) {
             currentRound = new DriveRound();
@@ -104,7 +112,6 @@ public class Application {
         return currentRound;
     }
 
-    @Exclude
     public void setCurrentRound(DriveRound currentRound) {
         this.currentRound = currentRound;
         if (currentRound != null) {
@@ -118,45 +125,5 @@ public class Application {
 
     public void setReadinessScoreAtApply(BigDecimal val) {
         this.readinessScoreAtApply = val == null ? null : val.doubleValue();
-    }
-
-    @Exclude
-    public LocalDateTime getAppliedAt() {
-        return appliedAt;
-    }
-
-    @Exclude
-    public void setAppliedAt(LocalDateTime appliedAt) {
-        this.appliedAt = appliedAt;
-    }
-
-    @Exclude
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    @Exclude
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    @PropertyName("appliedAt")
-    public java.util.Date getAppliedAtDate() {
-        return appliedAt == null ? null : java.sql.Timestamp.valueOf(appliedAt);
-    }
-
-    @PropertyName("appliedAt")
-    public void setAppliedAtDate(java.util.Date date) {
-        this.appliedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
-    }
-
-    @PropertyName("updatedAt")
-    public java.util.Date getUpdatedAtDate() {
-        return updatedAt == null ? null : java.sql.Timestamp.valueOf(updatedAt);
-    }
-
-    @PropertyName("updatedAt")
-    public void setUpdatedAtDate(java.util.Date date) {
-        this.updatedAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }
