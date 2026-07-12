@@ -1,7 +1,6 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.time.LocalDate;
@@ -9,21 +8,28 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "daily_coding_progresses")
 public class DailyCodingProgress {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long progressId;
     
-    // IDs for Firestore storage
+    @Column(name = "account_id", insertable = false, updatable = false)
     private Long accountId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "account_id", nullable = true)
+    private LeetCodeAccount account;
+
+    @Column(name = "student_id", insertable = false, updatable = false)
     private Long studentId;
     
-    // Parent references for service layer compatibility
-    @Exclude
-    private LeetCodeAccount account;
-    @Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id", nullable = false)
     private Student student;
 
-    @Exclude
     private LocalDate progressDate;
     private Integer problemsSolvedToday = 0;
     private Integer easySolvedTotal = 0;
@@ -43,13 +49,10 @@ public class DailyCodingProgress {
     private Double mediumBeatsPercentage = 0.0;
     private Double hardBeatsPercentage = 0.0;
     private Integer contestRating;
-    @Exclude
     private LocalDateTime createdAt;
 
     public DailyCodingProgress() {}
 
-    // Helpers to support getStudent() and getAccount() safely
-    @Exclude
     public Student getStudent() {
         if (student == null && studentId != null) {
             student = new Student();
@@ -58,7 +61,6 @@ public class DailyCodingProgress {
         return student;
     }
 
-    @Exclude
     public void setStudent(Student student) {
         this.student = student;
         if (student != null) {
@@ -66,7 +68,6 @@ public class DailyCodingProgress {
         }
     }
 
-    @Exclude
     public LeetCodeAccount getAccount() {
         if (account == null && accountId != null) {
             account = new LeetCodeAccount();
@@ -75,7 +76,6 @@ public class DailyCodingProgress {
         return account;
     }
 
-    @Exclude
     public void setAccount(LeetCodeAccount account) {
         this.account = account;
         if (account != null) {
@@ -83,43 +83,11 @@ public class DailyCodingProgress {
         }
     }
 
-    @Exclude
-    public LocalDate getProgressDate() {
-        return progressDate;
-    }
-
-    @Exclude
-    public void setProgressDate(LocalDate progressDate) {
-        this.progressDate = progressDate;
-    }
-
-    @Exclude
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    @Exclude
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @PropertyName("progressDate")
     public String getProgressDateStr() {
         return progressDate == null ? null : progressDate.toString();
     }
 
-    @PropertyName("progressDate")
     public void setProgressDateStr(String str) {
         this.progressDate = str == null ? null : LocalDate.parse(str);
-    }
-
-    @PropertyName("createdAt")
-    public java.util.Date getCreatedAtDate() {
-        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
-    }
-
-    @PropertyName("createdAt")
-    public void setCreatedAtDate(java.util.Date date) {
-        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }

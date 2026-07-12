@@ -1,35 +1,55 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.data.domain.Persistable;
 
 @Getter
 @Setter
-public class SupervisorFeedback {
+@Entity
+@Table(name = "supervisor_feedbacks")
+public class SupervisorFeedback implements Persistable<Long> {
+
+    @Id
+    private Long applicationId;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @MapsId
+    @JoinColumn(name = "application_id")
+    private Application application;
 
     private Long feedbackId;
-    private Long applicationId;
-    @Exclude
-    private Application application; // reference helper
-
     private Integer technicalRating;
     private Integer softSkillsRating;
     private String comments;
     private Boolean isVerified = false;
 
+    @Transient
+    private boolean isNewEntry = true;
+
     public SupervisorFeedback() {}
 
-    @Exclude
+    @Override
+    public Long getId() {
+        return applicationId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNewEntry;
+    }
+
+    @PostLoad
+    @PrePersist
+    public void markNotNew() {
+        this.isNewEntry = false;
+    }
+
     public Application getApplication() {
-        if (application == null && applicationId != null) {
-            application = new Application();
-            application.setApplicationId(applicationId);
-        }
         return application;
     }
 
-    @Exclude
     public void setApplication(Application application) {
         this.application = application;
         if (application != null) {

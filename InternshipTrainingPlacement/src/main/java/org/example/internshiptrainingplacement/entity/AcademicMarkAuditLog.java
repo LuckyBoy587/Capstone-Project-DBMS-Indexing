@@ -1,37 +1,47 @@
 package org.example.internshiptrainingplacement.entity;
 
-import com.google.cloud.firestore.annotation.Exclude;
-import com.google.cloud.firestore.annotation.PropertyName;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "academic_mark_audit_logs")
 public class AcademicMarkAuditLog {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long auditId;
-    private Long semesterRecordId;
-    @Exclude
-    private AcademicSemesterRecord semesterRecord; // reference helper
 
+    @Column(name = "semester_record_id", insertable = false, updatable = false)
+    private Long semesterRecordId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semester_record_id")
+    private AcademicSemesterRecord semesterRecord;
+
+    @Column(name = "subject_record_id", insertable = false, updatable = false)
     private Long subjectRecordId;
-    @Exclude
-    private AcademicSubjectRecord subjectRecord; // reference helper
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subject_record_id")
+    private AcademicSubjectRecord subjectRecord;
 
     private String action;
     private String actorEmail;
     
     // Store JSON as String payload
+    @Column(length = 2000)
     private String oldPayload;
+    @Column(length = 2000)
     private String newPayload;
     
-    @Exclude
     private LocalDateTime createdAt;
 
     public AcademicMarkAuditLog() {}
 
-    @Exclude
     public AcademicSemesterRecord getSemesterRecord() {
         if (semesterRecord == null && semesterRecordId != null) {
             semesterRecord = new AcademicSemesterRecord();
@@ -40,7 +50,6 @@ public class AcademicMarkAuditLog {
         return semesterRecord;
     }
 
-    @Exclude
     public void setSemesterRecord(AcademicSemesterRecord record) {
         this.semesterRecord = record;
         if (record != null) {
@@ -48,7 +57,6 @@ public class AcademicMarkAuditLog {
         }
     }
 
-    @Exclude
     public AcademicSubjectRecord getSubjectRecord() {
         if (subjectRecord == null && subjectRecordId != null) {
             subjectRecord = new AcademicSubjectRecord();
@@ -57,31 +65,10 @@ public class AcademicMarkAuditLog {
         return subjectRecord;
     }
 
-    @Exclude
     public void setSubjectRecord(AcademicSubjectRecord record) {
         this.subjectRecord = record;
         if (record != null) {
             this.subjectRecordId = record.getSubjectRecordId();
         }
-    }
-
-    @Exclude
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    @Exclude
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    @PropertyName("createdAt")
-    public java.util.Date getCreatedAtDate() {
-        return createdAt == null ? null : java.sql.Timestamp.valueOf(createdAt);
-    }
-
-    @PropertyName("createdAt")
-    public void setCreatedAtDate(java.util.Date date) {
-        this.createdAt = date == null ? null : new java.sql.Timestamp(date.getTime()).toLocalDateTime();
     }
 }

@@ -123,7 +123,8 @@ export default function Register() {
       setGithubCode(code);
       setStep(2);
       // Clean up URL
-      window.history.replaceState({}, document.title, "/register");
+      const cleanPath = window.location.pathname + window.location.hash.split("?")[0];
+      window.history.replaceState({}, document.title, cleanPath);
     }
   }, [searchParams]);
 

@@ -257,10 +257,138 @@ public class AcademicPerformanceService {
                     pageable);
         }
 
-        Integer finalAcademicYear = academicYear;
+        List<Student> studentList = students.getContent();
+        if (studentList.isEmpty()) {
+            return students.map(student -> null);
+        }
+
+        // Group students by their academic year to query semesters efficiently
+        Map<Integer, List<Long>> studentIdsByYear = studentList.stream()
+                .collect(Collectors.groupingBy(
+                        student -> academicYear != null ? academicYear : (student.getGraduationYear() != null ? student.getGraduationYear() : 2026),
+                        Collectors.mapping(Student::getStudentId, Collectors.toList())
+                ));
+
+        List<AcademicSemesterRecord> existingSemesters = new ArrayList<>();
+        for (Map.Entry<Integer, List<Long>> entry : studentIdsByYear.entrySet()) {
+            existingSemesters.addAll(semesterRecordRepository.findByStudent_StudentIdInAndSemesterNoAndAcademicYear(
+                    entry.getValue(), semesterNo, entry.getKey()));
+        }
+
+        Map<Long, AcademicSemesterRecord> semesterMap = existingSemesters.stream()
+                .collect(Collectors.toMap(r -> r.getStudent().getStudentId(), Function.identity()));
+
+        // Create missing semester records in bulk
+        List<AcademicSemesterRecord> toSaveSemesters = new ArrayList<>();
+        for (Student student : studentList) {
+            if (!semesterMap.containsKey(student.getStudentId())) {
+                Integer yearToUse = academicYear != null ? academicYear : (student.getGraduationYear() != null ? student.getGraduationYear() : 2026);
+                AcademicSemesterRecord created = new AcademicSemesterRecord();
+                created.setStudent(student);
+                created.setSemesterNo(semesterNo);
+                created.setAcademicYear(yearToUse);
+                created.setRegulation(DEFAULT_REGULATION);
+                created.setSchemeName(DEFAULT_SCHEME_NAME);
+                created.setStatus(AcademicRecordStatus.DRAFT.getValue());
+                created.setTotalMarks(BigDecimal.ZERO);
+                created.setTotalCredits(0);
+                created.setAcademicScore(BigDecimal.ZERO);
+                toSaveSemesters.add(created);
+            }
+        }
+        if (!toSaveSemesters.isEmpty()) {
+            List<AcademicSemesterRecord> saved = semesterRecordRepository.saveAll(toSaveSemesters);
+            for (AcademicSemesterRecord r : saved) {
+                semesterMap.put(r.getStudent().getStudentId(), r);
+            }
+        }
+
+        // 2. Bulk load existing subject records
+        List<Long> semesterIds = semesterMap.values().stream().map(AcademicSemesterRecord::getSemesterRecordId).collect(Collectors.toList());
+        List<AcademicSubjectRecord> existingSubjects = subjectRecordRepository.findBySemesterRecord_SemesterRecordIdIn(semesterIds);
+
+        Map<Long, List<AcademicSubjectRecord>> subjectsBySemester = existingSubjects.stream()
+                .collect(Collectors.groupingBy(s -> s.getSemesterRecord().getSemesterRecordId()));
+
+        // Ensure every semester record has the template subjects created
+        List<AcademicSubjectRecord> toSaveSubjects = new ArrayList<>();
+        for (AcademicSemesterRecord sem : semesterMap.values()) {
+            List<AcademicSubjectRecord> semSubjects = subjectsBySemester.computeIfAbsent(sem.getSemesterRecordId(), k -> new ArrayList<>());
+            Map<String, AcademicSubjectRecord> subjectByCode = semSubjects.stream()
+                    .collect(Collectors.toMap(s -> s.getSubjectCode().toUpperCase(Locale.ROOT), Function.identity(), (a, b) -> a));
+
+            for (SemesterSubjectTemplate template : templates) {
+                String templateCode = template.subjectCode().toUpperCase(Locale.ROOT);
+                if (!subjectByCode.containsKey(templateCode)) {
+                    AcademicSubjectRecord created = new AcademicSubjectRecord();
+                    created.setSemesterRecord(sem);
+                    created.setSubjectCode(templateCode);
+                    created.setSubjectName(template.subjectName());
+                    created.setSubjectType(template.subjectType().name());
+                    created.setCredits(template.credits());
+                    created.setSchemeName(sem.getSchemeName());
+                    toSaveSubjects.add(created);
+                }
+            }
+        }
+        if (!toSaveSubjects.isEmpty()) {
+            List<AcademicSubjectRecord> savedSubjects = subjectRecordRepository.saveAll(toSaveSubjects);
+            for (AcademicSubjectRecord s : savedSubjects) {
+                subjectsBySemester.get(s.getSemesterRecord().getSemesterRecordId()).add(s);
+            }
+        }
+
+        // 3. Bulk load mark entries
+        List<Long> allSubjectIds = subjectsBySemester.values().stream()
+                .flatMap(List::stream)
+                .map(AcademicSubjectRecord::getSubjectRecordId)
+                .collect(Collectors.toList());
+
+        List<AcademicMarkEntry> existingMarks = markEntryRepository.findBySubjectRecord_SubjectRecordIdIn(allSubjectIds);
+        Map<Long, AcademicMarkEntry> marksBySubjectId = existingMarks.stream()
+                .collect(Collectors.toMap(m -> m.getSubjectRecord().getSubjectRecordId(), Function.identity()));
+
         return students.map(student -> {
-            Integer yearToUse = finalAcademicYear != null ? finalAcademicYear : (student.getGraduationYear() != null ? student.getGraduationYear() : 2026);
-            return buildMentorMatrixRow(student, semesterNo, yearToUse, templates);
+            AcademicSemesterRecord semesterRecord = semesterMap.get(student.getStudentId());
+            List<AcademicSubjectRecord> semSubjects = subjectsBySemester.getOrDefault(semesterRecord.getSemesterRecordId(), List.of());
+            Map<String, AcademicSubjectRecord> subjectByCode = semSubjects.stream()
+                    .collect(Collectors.toMap(s -> s.getSubjectCode().toUpperCase(Locale.ROOT), Function.identity(), (a, b) -> a));
+
+            List<MentorAcademicMatrixSubjectResponse> subjectsList = new ArrayList<>();
+            for (SemesterSubjectTemplate template : templates) {
+                String templateCode = template.subjectCode().toUpperCase(Locale.ROOT);
+                AcademicSubjectRecord subjectRecord = subjectByCode.get(templateCode);
+                AcademicMarkEntry markEntry = marksBySubjectId.get(subjectRecord.getSubjectRecordId());
+
+                subjectsList.add(new MentorAcademicMatrixSubjectResponse(
+                        subjectRecord.getSubjectRecordId(),
+                        subjectRecord.getSubjectCode(),
+                        subjectRecord.getSubjectName(),
+                        subjectRecord.getSubjectType(),
+                        subjectRecord.getCredits(),
+                        markEntry != null ? nullableScale(markEntry.getCia1()) : null,
+                        markEntry != null ? nullableScale(markEntry.getCia2()) : null,
+                        markEntry != null ? nullableScale(markEntry.getPracticalExam()) : null,
+                        markEntry != null ? nullableScale(markEntry.getFinalExam()) : null,
+                        markEntry != null && Boolean.TRUE.equals(markEntry.getAbsentCia1()),
+                        markEntry != null && Boolean.TRUE.equals(markEntry.getAbsentCia2()),
+                        markEntry != null && Boolean.TRUE.equals(markEntry.getAbsentPractical()),
+                        markEntry != null && Boolean.TRUE.equals(markEntry.getAbsentFinal()),
+                        markEntry != null ? markEntry.getRemarks() : null,
+                        markEntry != null ? safeScale(markEntry.getSubjectTotal()) : BigDecimal.ZERO
+                ));
+            }
+
+            return new MentorAcademicMatrixRowResponse(
+                    student.getStudentId(),
+                    student.getFullName(),
+                    student.getCollegeRollNo(),
+                    normalizeDepartmentCode(student.getDepartment()),
+                    student.getGraduationYear(),
+                    semesterRecord.getSemesterRecordId(),
+                    semesterRecord.getStatus(),
+                    subjectsList
+            );
         });
     }
 
