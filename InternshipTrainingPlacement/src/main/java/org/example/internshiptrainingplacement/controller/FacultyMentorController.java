@@ -130,6 +130,14 @@ public class FacultyMentorController {
         return ResponseEntity.ok(academicPerformanceService.publishSemester(semesterRecordId));
     }
 
+    @PatchMapping("/academics/publish-all")
+    public ResponseEntity<Void> publishAllSemesterAcademics(
+            @RequestParam(required = false) Integer academicYear,
+            @RequestParam Integer semesterNo) {
+        academicPerformanceService.publishAllSemestersForMentor(academicYear, semesterNo);
+        return ResponseEntity.ok().build();
+    }
+
     @PatchMapping("/academics/{semesterRecordId}/lock")
     public ResponseEntity<AcademicSemesterSummaryResponse> lockAcademicSemester(
             @PathVariable Long semesterRecordId) {

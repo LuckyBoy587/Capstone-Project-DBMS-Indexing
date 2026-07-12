@@ -4,7 +4,6 @@ import com.google.cloud.firestore.*;
 import org.example.internshiptrainingplacement.config.FirestoreConfig.FirestoreIdGenerator;
 import org.example.internshiptrainingplacement.entity.DriveStatus;
 import org.example.internshiptrainingplacement.entity.PlacementDrive;
-import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -50,7 +49,6 @@ public class PlacementDriveRepository {
         return getPlacementDrives(pageable, list);
     }
 
-    @NonNull
     private Page<PlacementDrive> getPlacementDrives(Pageable pageable, List<PlacementDrive> list) {
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), list.size());

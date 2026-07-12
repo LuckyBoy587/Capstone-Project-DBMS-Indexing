@@ -18,7 +18,8 @@ import {
   getMyAcademicSemester,
 } from '../api/student';
 import {
-  getMentorAcademicStudents,
+  getMentorAcademicMatrix,
+  publishAllMentorSemesterAcademics,
   getPlacementCellStudentAcademicAggregate,
 } from '../api/placement';
 import './Academics.css';
@@ -387,6 +388,8 @@ function MarkCell({ value }) {
 
 function MentorAcademics() {
   const navigate = useNavigate();
+  const [academicYear, setAcademicYear] = useState(2027);
+  const [semesterNo, setSemesterNo] = useState(6);
   const [students, setStudents] = useState([]);
   const [page, setPage] = useState(0);
   const [size] = useState(10);
@@ -395,13 +398,16 @@ function MentorAcademics() {
   const [hasLoaded, setHasLoaded] = useState(false);
 
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [publishingAll, setPublishingAll] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  async function fetchStudents(targetPage = page) {
+  async function fetchStudents(targetPage = page, year = academicYear, sem = semesterNo) {
     setLoadingStudents(true);
     setMsg(null);
     try {
-      const { data } = await getMentorAcademicStudents({
+      const { data } = await getMentorAcademicMatrix({
+        academicYear: year,
+        semesterNo: sem,
         page: targetPage,
         size,
       });
@@ -424,17 +430,44 @@ function MentorAcademics() {
   }
 
   useEffect(() => {
-    fetchStudents(0);
-  }, []);
+    fetchStudents(0, academicYear, semesterNo);
+  }, [academicYear, semesterNo]);
 
   function onPageChange(nextPage) {
     if (nextPage < 0 || nextPage >= totalPages) return;
-    fetchStudents(nextPage);
+    fetchStudents(nextPage, academicYear, semesterNo);
   }
 
   function goToEdit(student) {
-    const year = student.graduationYear || new Date().getFullYear();
-    navigate(`/academics/students/${student.studentId}?academicYear=${year}&semesterNo=6`);
+    navigate(`/academics/students/${student.studentId}?academicYear=${academicYear}&semesterNo=${semesterNo}`);
+  }
+
+  async function handlePublishAll() {
+    if (
+      !window.confirm(
+        `Are you sure you want to publish marks for all students for Semester ${semesterNo} (Academic Year ${academicYear})? This will lock all saved marks and update their Placement Readiness Index (PRI) calculations.`
+      )
+    ) {
+      return;
+    }
+
+    setPublishingAll(true);
+    setMsg(null);
+    try {
+      await publishAllMentorSemesterAcademics({ academicYear, semesterNo });
+      setMsg({
+        type: 'success',
+        text: `Successfully published marks and recalculated PRI scores for all students for Semester ${semesterNo}.`,
+      });
+      fetchStudents(0, academicYear, semesterNo);
+    } catch (err) {
+      setMsg({
+        type: 'danger',
+        text: err.response?.data?.message || 'Failed to publish results for all students. Please make sure all draft marks are complete.',
+      });
+    } finally {
+      setPublishingAll(false);
+    }
   }
 
   return (
@@ -442,18 +475,69 @@ function MentorAcademics() {
       <div className="page-header academics-header">
         <div>
           <h1>Mentor Academics</h1>
-          <p>View and edit academic details for your assigned students.</p>
+          <p>View, edit, and publish academic details for your assigned students.</p>
         </div>
       </div>
 
       {msg && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
 
       <section className="card">
-        <div className="card-header-row">
-          <h3>Students ({totalElements})</h3>
+        <div className="card-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
+          <h3 style={{ margin: 0 }}>Students ({totalElements})</h3>
+          
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Academic Year:</label>
+              <select
+                value={academicYear}
+                onChange={(e) => setAcademicYear(Number(e.target.value))}
+                className="form-input"
+                style={{ padding: '0.4rem 0.6rem', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input, transparent)', color: 'var(--text-color)' }}
+              >
+                <option value={2026}>2026</option>
+                <option value={2027}>2027</option>
+                <option value={2028}>2028</option>
+                <option value={2029}>2029</option>
+              </select>
+            </div>
+            
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Semester:</label>
+              <select
+                value={semesterNo}
+                onChange={(e) => setSemesterNo(Number(e.target.value))}
+                className="form-input"
+                style={{ padding: '0.4rem 0.6rem', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input, transparent)', color: 'var(--text-color)' }}
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
+                  <option key={num} value={num}>Sem {num}</option>
+                ))}
+              </select>
+            </div>
+
+            {students.length > 0 && students.some((s) => String(s.semesterStatus || 'draft').toLowerCase() === 'draft') ? (
+              <button
+                className="btn btn-primary"
+                onClick={handlePublishAll}
+                disabled={publishingAll || loadingStudents}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                {publishingAll ? (
+                  <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
+                ) : (
+                  <ClipboardList size={15} />
+                )}
+                {publishingAll ? 'Publishing...' : 'Publish Results'}
+              </button>
+            ) : students.length > 0 ? (
+              <span className="badge badge-success" style={{ padding: '0.5rem 0.75rem', fontSize: '0.85rem' }}>
+                All Published
+              </span>
+            ) : null}
+          </div>
         </div>
 
-        <div className="table-wrap">
+        <div className="table-wrap" style={{ marginTop: '1rem' }}>
           <table>
             <thead>
               <tr>
@@ -461,6 +545,7 @@ function MentorAcademics() {
                 <th>Register No</th>
                 <th>Department</th>
                 <th>Graduation Year</th>
+                <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -472,16 +557,21 @@ function MentorAcademics() {
                   <td>{student.department || '-'}</td>
                   <td>{student.graduationYear || '-'}</td>
                   <td>
+                    <span className={`badge ${statusBadgeClass(student.semesterStatus || 'draft')}`}>
+                      {student.semesterStatus || 'draft'}
+                    </span>
+                  </td>
+                  <td>
                     <button className="btn btn-primary btn-sm" onClick={() => goToEdit(student)}>
-                      <Pencil size={14} /> Edit Academic Details
+                      <Pencil size={14} /> Edit Marks
                     </button>
                   </td>
                 </tr>
               ))}
               {!students.length && hasLoaded && (
                 <tr>
-                  <td colSpan={5} className="text-muted" style={{ textAlign: 'center' }}>
-                    No students found.
+                  <td colSpan={6} className="text-muted" style={{ textAlign: 'center', padding: '2rem' }}>
+                    No students found for Semester {semesterNo} (Academic Year {academicYear}).
                   </td>
                 </tr>
               )}
@@ -490,7 +580,7 @@ function MentorAcademics() {
         </div>
 
         {totalPages > 1 && (
-          <div className="pagination">
+          <div className="pagination" style={{ marginTop: '1rem' }}>
             <button onClick={() => onPageChange(page - 1)} disabled={page === 0 || loadingStudents}>
               <ChevronLeft size={16} />
             </button>

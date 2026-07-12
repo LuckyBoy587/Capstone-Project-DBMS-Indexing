@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Lock, Save, CheckCircle2, BookOpen, FlaskConical } from 'lucide-react';
+import { ArrowLeft, Lock, Save, CheckCircle2, BookOpen, FlaskConical, Dices } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   getMentorStudentAcademicMatrix,
   publishMentorSemesterAcademics,
   updateMentorAcademicMatrixRow,
+  upsertMentorSemesterAcademics,
 } from '../api/placement';
 import './Academics.css';
 
@@ -158,6 +159,79 @@ export default function MentorAcademicEdit() {
     }
   }
 
+  const fillRandomMarks = async () => {
+    if (!studentId || !student) return;
+
+    const generatedSubjects = (student.subjects || []).map((subject) => {
+      const isLab = subject.subjectType !== 'THEORY';
+      return {
+        ...subject,
+        cia1: String(Math.floor(Math.random() * (CIA_EXAM_MAX + 1))),
+        cia2: String(Math.floor(Math.random() * (CIA_EXAM_MAX + 1))),
+        practicalExam: isLab ? String(Math.floor(Math.random() * (PRACTICAL_EXAM_MAX + 1))) : '',
+        finalExam: String(Math.floor(Math.random() * (FINAL_EXAM_MAX + 1))),
+        remarks: 'Demo auto-filled marks',
+      };
+    });
+
+    // Set UI state immediately for rapid feedback
+    setStudent((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        subjects: generatedSubjects,
+      };
+    });
+
+    setLoading(true);
+    setMsg(null);
+
+    try {
+      const payload = {
+        academicYear: Number(academicYear),
+        regulation: 'R2021',
+        schemeName: 'SKCET_DEFAULT_2026',
+        subjects: generatedSubjects.map((sub) => ({
+          subjectCode: sub.subjectCode,
+          subjectName: sub.subjectName,
+          subjectType: sub.subjectType,
+          credits: Number(sub.credits),
+          cia1: toNullableNumber(sub.cia1),
+          cia2: toNullableNumber(sub.cia2),
+          practicalExam: sub.subjectType === 'THEORY' ? null : toNullableNumber(sub.practicalExam),
+          finalExam: toNullableNumber(sub.finalExam),
+          absentCia1: false,
+          absentCia2: false,
+          absentPractical: false,
+          absentFinal: false,
+          remarks: sub.remarks || null,
+        })),
+      };
+
+      // Save all marks in a single transaction bulk request
+      const { data } = await upsertMentorSemesterAcademics(studentId, semesterNo, payload);
+
+      // Publish directly using the returned semester record ID
+      if (data && data.semester && data.semester.semesterRecordId) {
+        await publishMentorSemesterAcademics(data.semester.semesterRecordId);
+        
+        // Reload to get the "PUBLISHED" status and updated matrix
+        const { data: finalData } = await getMentorStudentAcademicMatrix(studentId, {
+          academicYear,
+          semesterNo,
+        });
+        setStudent(normalizeStudentRow(finalData));
+        setMsg({ type: 'success', text: 'Successfully filled, saved, and published random marks directly!' });
+      } else {
+        setMsg({ type: 'success', text: 'Saved random draft marks (semester record ID not found to publish).' });
+      }
+    } catch (err) {
+      setMsg({ type: 'danger', text: err.response?.data?.message || 'Failed to save or publish random marks.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   async function publishSemesterForStudentView() {
     if (!student?.semesterRecordId) {
       setMsg({ type: 'danger', text: 'Semester record is not ready to publish yet.' });
@@ -205,19 +279,17 @@ export default function MentorAcademicEdit() {
             Academic Year <strong>{academicYear}</strong> &nbsp;·&nbsp; Semester <strong>{semesterNo}</strong>
           </p>
         </div>
-        <div className="mentor-edit-hero-actions">
+        <div className="mentor-edit-hero-actions" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
           {student && semesterStatus === 'draft' && (
             <button
-              className="btn btn-primary mentor-edit-publish-btn"
-              disabled={!canPublish}
-              onClick={publishSemesterForStudentView}
+              className="btn btn-outline"
+              onClick={fillRandomMarks}
+              disabled={loading}
+              type="button"
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
             >
-              {publishing ? (
-                <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
-              ) : (
-                <CheckCircle2 size={15} />
-              )}
-              {publishing ? 'Publishing...' : 'Publish For Student'}
+              <Dices size={15} />
+              Fill Random Marks
             </button>
           )}
           {student && semesterStatus !== 'draft' && (

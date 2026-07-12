@@ -429,6 +429,11 @@ public class AuthService {
                 name = "Charu Patel";
                 rollNo = "ECE2026C07";
                 sub = "google_sub_charu_003";
+            } else if (idTokenString.contains("kowshik")) {
+                collegeEmail = "727723euit108@skcet.ac.in";
+                name = "Kowshik B";
+                rollNo = "727723EUIT108";
+                sub = "google_sub_kowshik_108";
             }
             return new GoogleTokenVerifyResponse(collegeEmail, name, rollNo, sub);
         }

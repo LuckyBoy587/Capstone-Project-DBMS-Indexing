@@ -93,8 +93,10 @@ public class ReadinessScoreRepository {
         }
         
         // Save to subcollection
-        db.collection("students").document(String.valueOf(score.getStudentId()))
-                .collection("readinessScores").document(String.valueOf(score.getScoreId())).set(score);
+        try {
+            db.collection("students").document(String.valueOf(score.getStudentId()))
+                    .collection("readinessScores").document(String.valueOf(score.getScoreId())).set(score).get();
+        } catch (Exception ignored) {}
         
         // Denormalize the latest score onto the Student document
         studentRepository.findById(score.getStudentId()).ifPresent(student -> {

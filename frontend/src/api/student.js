@@ -59,14 +59,9 @@ export const deleteSkill = (id) => api.delete(`/student/skills/${id}`);
 export const extractSkillsFromResume = () => api.post('/student/skills/from-resume');
 
 // ─── Resume ───────────────────────────────────────────
-export const uploadResume = (file) => {
-  const formData = new FormData();
-  formData.append('file', file);
-
+export const uploadResume = (resumeDriveUrl) => {
   return api
-    .post('/v1/students/me/resume', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    .post('/v1/students/me/resume', { resumeDriveUrl })
     .catch((error) => {
       console.log(
         'Resume upload error:',
@@ -80,5 +75,5 @@ export const uploadResume = (file) => {
 
 export const downloadResume = () =>
   api
-    .get('/v1/students/me/resume', { responseType: 'blob' })
+    .get('/v1/students/me/resume')
     .then((res) => res.data);
