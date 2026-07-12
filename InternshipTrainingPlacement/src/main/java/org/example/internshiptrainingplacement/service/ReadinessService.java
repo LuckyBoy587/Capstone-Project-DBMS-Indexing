@@ -133,6 +133,7 @@ public class ReadinessService {
         score.setAcademicScore(scale(academicScore));
         score.setTotalScore(scale(totalScore));
         score.setScoreFormulaVersion("v1.5 (PRI)");
+        score.setComputedAt(LocalDateTime.now());
 
         return readinessScoreRepository.save(score);
     }

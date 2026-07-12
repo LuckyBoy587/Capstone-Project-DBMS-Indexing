@@ -36,18 +36,18 @@ public class StudentSkillService {
     private final AuthenticatedStudentService authenticatedStudentService;
     private final StudentSkillRepository studentSkillRepository;
     private final ReadinessService readinessService;
-    private final GeminiService geminiService;
+    private final ResumeParserService resumeParserService;
     private final ResumeService resumeService;
 
     public StudentSkillService(AuthenticatedStudentService authenticatedStudentService,
                                StudentSkillRepository studentSkillRepository,
                                ReadinessService readinessService,
-                               GeminiService geminiService,
+                               ResumeParserService resumeParserService,
                                ResumeService resumeService) {
         this.authenticatedStudentService = authenticatedStudentService;
         this.studentSkillRepository = studentSkillRepository;
         this.readinessService = readinessService;
-        this.geminiService = geminiService;
+        this.resumeParserService = resumeParserService;
         this.resumeService = resumeService;
     }
 
@@ -111,12 +111,16 @@ public class StudentSkillService {
 
         enforceGeminiRateLimit(student.getStudentId());
 
-        ResumeDownloadResponse resume = resumeService.getResume(student.getStudentId());
-        log.info("[SkillService] Resume fetched — fileName={}, fileType={}, size={} bytes",
-                resume.fileName(), resume.fileType(), resume.fileData() != null ? resume.fileData().length : 0);
+        ResumeDownloadResponse resume = resumeService.getResume(student.getStudentId(), false);
+        log.info("[SkillService] Resume metadata fetched — fileName={}, resumeDriveUrl={}",
+                resume.fileName(), resume.resumeDriveUrl());
 
-        List<ResumeSkillSuggestion> suggestions = geminiService.extractSkillsFromResume(resume.fileData(), resume.fileType());
-        log.info("[SkillService] Gemini returned {} suggestions", suggestions.size());
+        if (resume.resumeDriveUrl() == null || resume.resumeDriveUrl().trim().isEmpty()) {
+            throw new BadRequestException("Please set your public resume URL before extracting skills.");
+        }
+
+        List<ResumeSkillSuggestion> suggestions = resumeParserService.extractSkillsFromResume(resume.resumeDriveUrl());
+        log.info("[SkillService] Parser returned {} suggestions", suggestions.size());
 
         lastResumeExtractionByStudent.put(student.getStudentId(), LocalDateTime.now());
         return suggestions;

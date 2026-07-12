@@ -7,6 +7,7 @@ public record ResumeDownloadResponse(
         String fileType,
         byte[] fileData,
         Long fileSize,
-        LocalDateTime uploadedAt
+        LocalDateTime uploadedAt,
+        String resumeDriveUrl
 ) {
 }

@@ -59,6 +59,14 @@ export const publishMentorSemesterAcademics = (semesterRecordId) =>
 export const lockMentorSemesterAcademics = (semesterRecordId) =>
   api.patch(`/v1/faculty-mentor/academics/${semesterRecordId}/lock`);
 
+export const publishAllMentorSemesterAcademics = ({ academicYear, semesterNo }) =>
+  api.patch('/v1/faculty-mentor/academics/publish-all', null, {
+    params: {
+      academicYear,
+      semesterNo,
+    },
+  });
+
 export const getMentorAcademicMatrix = ({
   academicYear,
   semesterNo,

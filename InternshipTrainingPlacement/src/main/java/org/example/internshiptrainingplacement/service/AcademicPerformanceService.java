@@ -296,8 +296,8 @@ public class AcademicPerformanceService {
 
         AcademicSemesterRecord savedSemester = semesterRecordRepository.save(semesterRecord);
 
-        markEntryRepository.deleteBySubjectRecordSemesterRecordSemesterRecordId(savedSemester.getSemesterRecordId());
-        subjectRecordRepository.deleteBySemesterRecordSemesterRecordId(savedSemester.getSemesterRecordId());
+        markEntryRepository.deleteBySubjectRecordSemesterRecordSemesterRecordId(savedSemester.getStudentId(), savedSemester.getSemesterRecordId());
+        subjectRecordRepository.deleteBySemesterRecordSemesterRecordId(savedSemester.getStudentId(), savedSemester.getSemesterRecordId());
 
         for (AcademicSubjectUpsertRequest subjectRequest : request.subjects()) {
             AcademicSubjectType subjectType = parseSubjectType(subjectRequest.subjectType());
@@ -478,9 +478,16 @@ public class AcademicPerformanceService {
     }
 
     public AcademicSemesterSummaryResponse publishSemester(Long semesterRecordId) {
+        return publishSemester(semesterRecordId, null);
+    }
+
+    public AcademicSemesterSummaryResponse publishSemester(Long semesterRecordId, AcademicSemesterRecord preloadedRecord) {
         FacultyMentor mentor = authenticatedFacultyMentorService.getAuthenticatedMentor();
-        AcademicSemesterRecord semesterRecord = semesterRecordRepository.findById(semesterRecordId)
-                .orElseThrow(() -> new ResourceNotFoundException("Academic semester record not found"));
+        AcademicSemesterRecord semesterRecord = preloadedRecord;
+        if (semesterRecord == null) {
+            semesterRecord = semesterRecordRepository.findById(semesterRecordId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Academic semester record not found"));
+        }
 
         ensureMentorCanAccessStudent(mentor, semesterRecord.getStudent().getStudentId());
         assertStatus(semesterRecord, AcademicRecordStatus.DRAFT, "Only draft records can be published");
@@ -491,14 +498,19 @@ public class AcademicPerformanceService {
         }
 
         Map<Long, AcademicMarkEntry> markEntries = markEntryRepository
-                .findBySubjectRecordSemesterRecordSemesterRecordId(semesterRecordId)
+                .findBySubjectRecordSemesterRecordSemesterRecordId(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId())
                 .stream()
                 .collect(Collectors.toMap(m -> m.getSubjectRecord().getSubjectRecordId(), Function.identity()));
 
         for (AcademicSubjectRecord subject : subjects) {
             AcademicMarkEntry markEntry = markEntries.get(subject.getSubjectRecordId());
             if (markEntry == null) {
-                throw new BadRequestException("Missing mark entry for subject " + subject.getSubjectCode());
+                markEntry = new AcademicMarkEntry();
+                markEntry.setSubjectRecord(subject);
+                setMarkFields(markEntry, null, null, null, null, false, false, false, false, "Auto-initialized", mentor.getEmail());
+                markEntry.setSubjectTotal(BigDecimal.ZERO);
+                markEntryRepository.save(markEntry);
+                markEntries.put(subject.getSubjectRecordId(), markEntry);
             }
             AssessmentScheme scheme = getActiveScheme(subject.getSchemeName(), parseSubjectType(subject.getSubjectType()));
             validateMarkEntry(subject, markEntry, scheme, true);
@@ -527,9 +539,61 @@ public class AcademicPerformanceService {
         return toSummary(saved);
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    public void publishAllSemestersForMentor(Integer academicYear, Integer semesterNo) {
+        FacultyMentor mentor = authenticatedFacultyMentorService.getAuthenticatedMentor();
+        
+        if (semesterNo == null || semesterNo < 1 || semesterNo > 12) {
+            throw new BadRequestException("Semester must be between 1 and 12");
+        }
+
+        List<Student> students;
+        if (mentor.getClassSection() != null) {
+            students = studentRepository.findByClassSection(mentor.getClassSection());
+            if (academicYear != null) {
+                students = students.stream()
+                        .filter(s -> academicYear.equals(s.getGraduationYear()))
+                        .collect(Collectors.toList());
+            }
+        } else {
+            String mentorDepartmentCode = requireMentorDepartment(mentor);
+            students = studentRepository.findStudentsByDepartmentValuesAndAcademicYear(
+                departmentCatalogService.mentorDepartmentSearchValues(mentorDepartmentCode),
+                    academicYear,
+                    org.springframework.data.domain.Pageable.unpaged()).getContent();
+        }
+
+        if (students.isEmpty()) {
+            throw new BadRequestException("No students assigned to this mentor");
+        }
+
+        List<AcademicSemesterRecord> recordsToPublish = new ArrayList<>();
+        for (Student student : students) {
+            java.util.Optional<AcademicSemesterRecord> recordOpt = semesterRecordRepository
+                    .findByStudentStudentIdAndSemesterNoAndAcademicYear(student.getStudentId(), semesterNo, academicYear);
+            
+            if (recordOpt.isEmpty()) {
+                throw new BadRequestException("Cannot publish: Student " + student.getFullName() + " does not have academic records saved yet.");
+            }
+            
+            AcademicSemesterRecord record = recordOpt.get();
+            if (AcademicRecordStatus.fromValue(record.getStatus()) == AcademicRecordStatus.DRAFT) {
+                recordsToPublish.add(record);
+            }
+        }
+
+        if (recordsToPublish.isEmpty()) {
+            throw new BadRequestException("All academic records are already published or no draft records found.");
+        }
+
+        for (AcademicSemesterRecord record : recordsToPublish) {
+            publishSemester(record.getSemesterRecordId(), record);
+        }
+    }
+
     private List<AcademicSubjectRecord> alignSemesterSubjectsToConfiguredTemplate(AcademicSemesterRecord semesterRecord) {
         List<AcademicSubjectRecord> existingSubjects = subjectRecordRepository
-                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getSemesterRecordId());
+                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId());
 
         List<SemesterSubjectTemplate> templates = SEMESTER_SUBJECT_TEMPLATES.get(semesterRecord.getSemesterNo());
         if (templates == null || templates.isEmpty()) {
@@ -544,13 +608,35 @@ public class AcademicPerformanceService {
                 .filter(subject -> !allowedSubjectCodes.contains(subject.getSubjectCode().toUpperCase(Locale.ROOT)))
                 .toList();
 
-        if (staleSubjects.isEmpty()) {
-            return existingSubjects;
+        if (!staleSubjects.isEmpty()) {
+            subjectRecordRepository.deleteAll(staleSubjects);
         }
 
-        subjectRecordRepository.deleteAll(staleSubjects);
-        return subjectRecordRepository
-                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getSemesterRecordId());
+        // Refetch and build lookup map
+        existingSubjects = subjectRecordRepository
+                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId());
+
+        Map<String, AcademicSubjectRecord> subjectByCode = existingSubjects.stream()
+                .collect(Collectors.toMap(
+                        subject -> subject.getSubjectCode().toUpperCase(Locale.ROOT),
+                        Function.identity(),
+                        (left, right) -> left));
+
+        boolean updated = false;
+        for (SemesterSubjectTemplate template : templates) {
+            String templateCode = template.subjectCode().toUpperCase(Locale.ROOT);
+            if (!subjectByCode.containsKey(templateCode)) {
+                getOrCreateSubjectRecord(semesterRecord, template);
+                updated = true;
+            }
+        }
+
+        if (updated) {
+            existingSubjects = subjectRecordRepository
+                    .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId());
+        }
+
+        return existingSubjects;
     }
 
     public AcademicSemesterSummaryResponse lockSemester(Long semesterRecordId) {
@@ -670,7 +756,7 @@ public class AcademicPerformanceService {
         AcademicSemesterRecord semesterRecord = getOrCreateSemesterRecord(student, semesterNo, academicYear);
 
         List<AcademicSubjectRecord> existingSubjects = subjectRecordRepository
-                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getSemesterRecordId());
+                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId());
         Map<String, AcademicSubjectRecord> subjectByCode = existingSubjects.stream()
                 .collect(Collectors.toMap(
                         subject -> subject.getSubjectCode().toUpperCase(Locale.ROOT),
@@ -920,7 +1006,7 @@ public class AcademicPerformanceService {
 
     private void recomputeSemesterMetrics(AcademicSemesterRecord semesterRecord) {
         List<AcademicSubjectRecord> subjects = subjectRecordRepository
-                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getSemesterRecordId());
+                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId());
         if (subjects.isEmpty()) {
             semesterRecord.setTotalCredits(0);
             semesterRecord.setTotalMarks(BigDecimal.ZERO);
@@ -929,7 +1015,7 @@ public class AcademicPerformanceService {
         }
 
         Map<Long, AcademicMarkEntry> marksBySubjectId = markEntryRepository
-                .findBySubjectRecordSemesterRecordSemesterRecordId(semesterRecord.getSemesterRecordId())
+                .findBySubjectRecordSemesterRecordSemesterRecordId(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId())
                 .stream()
                 .collect(Collectors.toMap(m -> m.getSubjectRecord().getSubjectRecordId(), Function.identity()));
 
@@ -1003,9 +1089,9 @@ public class AcademicPerformanceService {
 
     private AcademicSemesterDetailResponse toDetail(AcademicSemesterRecord semesterRecord) {
         List<AcademicSubjectRecord> subjects = subjectRecordRepository
-                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getSemesterRecordId());
+                .findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId());
         List<AcademicMarkEntry> markEntries = markEntryRepository
-                .findBySubjectRecordSemesterRecordSemesterRecordId(semesterRecord.getSemesterRecordId());
+                .findBySubjectRecordSemesterRecordSemesterRecordId(semesterRecord.getStudentId(), semesterRecord.getSemesterRecordId());
 
         Map<Long, AcademicMarkEntry> marksBySubjectId = markEntries.stream()
                 .collect(Collectors.toMap(m -> m.getSubjectRecord().getSubjectRecordId(), Function.identity()));

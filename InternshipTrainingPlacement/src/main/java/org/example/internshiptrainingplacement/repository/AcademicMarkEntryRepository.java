@@ -37,9 +37,13 @@ public class AcademicMarkEntryRepository {
     }
 
     public List<AcademicMarkEntry> findBySubjectRecordSemesterRecordSemesterRecordId(Long semesterRecordId) {
+        return findBySubjectRecordSemesterRecordSemesterRecordId(null, semesterRecordId);
+    }
+
+    public List<AcademicMarkEntry> findBySubjectRecordSemesterRecordSemesterRecordId(Long studentId, Long semesterRecordId) {
         List<AcademicMarkEntry> list = new ArrayList<>();
         if (semesterRecordId == null) return list;
-        List<AcademicSubjectRecord> subjects = subjectRepository.findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecordId);
+        List<AcademicSubjectRecord> subjects = subjectRepository.findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(studentId, semesterRecordId);
         for (AcademicSubjectRecord sub : subjects) {
             if (sub.getMarkEntry() != null) {
                 list.add(sub.getMarkEntry());
@@ -49,8 +53,12 @@ public class AcademicMarkEntryRepository {
     }
 
     public void deleteBySubjectRecordSemesterRecordSemesterRecordId(Long semesterRecordId) {
+        deleteBySubjectRecordSemesterRecordSemesterRecordId(null, semesterRecordId);
+    }
+
+    public void deleteBySubjectRecordSemesterRecordSemesterRecordId(Long studentId, Long semesterRecordId) {
         if (semesterRecordId == null) return;
-        List<AcademicSubjectRecord> subjects = subjectRepository.findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(semesterRecordId);
+        List<AcademicSubjectRecord> subjects = subjectRepository.findBySemesterRecordSemesterRecordIdOrderBySubjectCodeAsc(studentId, semesterRecordId);
         for (AcademicSubjectRecord sub : subjects) {
             if (sub.getMarkEntry() != null) {
                 sub.setMarkEntry(null);
@@ -70,10 +78,16 @@ public class AcademicMarkEntryRepository {
             entry.setMarkEntryId(java.util.concurrent.ThreadLocalRandom.current().nextLong(1000, 999999));
         }
         
-        subjectRepository.findById(entry.getSubjectRecordId()).ifPresent(sub -> {
+        if (entry.getSubjectRecord() != null) {
+            AcademicSubjectRecord sub = entry.getSubjectRecord();
             sub.setMarkEntry(entry);
             subjectRepository.save(sub);
-        });
+        } else {
+            subjectRepository.findById(entry.getSubjectRecordId()).ifPresent(sub -> {
+                sub.setMarkEntry(entry);
+                subjectRepository.save(sub);
+            });
+        }
         return entry;
     }
 

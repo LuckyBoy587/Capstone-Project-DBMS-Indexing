@@ -14,6 +14,7 @@ import org.example.internshiptrainingplacement.dto.PlacementDriveResponse;
 import org.example.internshiptrainingplacement.dto.ProgressSyncResponse;
 import org.example.internshiptrainingplacement.dto.ResumeDownloadResponse;
 import org.example.internshiptrainingplacement.dto.ResumeUploadResponse;
+import org.example.internshiptrainingplacement.dto.ResumeUploadRequest;
 import org.example.internshiptrainingplacement.dto.ReadinessBreakdownResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessHistoryItemResponse;
 import org.example.internshiptrainingplacement.dto.ReadinessScoreResponse;
@@ -219,25 +220,15 @@ public class StudentController {
         return studentSkillService.suggestSkillsFromResume();
     }
 
-    @PostMapping(value = "/resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResumeUploadResponse uploadResume(@RequestParam("file") MultipartFile file) {
+    @PostMapping(value = "/resume")
+    public ResumeUploadResponse uploadResume(@Valid @RequestBody ResumeUploadRequest request) {
         Long studentId = authenticatedStudentService.getAuthenticatedStudent().getStudentId();
-        return resumeService.saveResume(studentId, file);
+        return resumeService.saveResume(studentId, request.resumeDriveUrl());
     }
 
     @GetMapping("/resume")
-    public ResponseEntity<byte[]> downloadResume() {
+    public ResumeDownloadResponse downloadResume() {
         Long studentId = authenticatedStudentService.getAuthenticatedStudent().getStudentId();
-        ResumeDownloadResponse resume = resumeService.getResume(studentId);
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDisposition(
-                ContentDisposition.attachment().filename(resume.fileName()).build()
-        );
-
-        return ResponseEntity.ok()
-                .headers(headers)
-                .body(resume.fileData());
+        return resumeService.getResume(studentId, false);
     }
 }

@@ -30,9 +30,30 @@ public class AcademicSemesterRecordRepository {
                 DocumentSnapshot doc = snap.getDocuments().get(0);
                 AcademicSemesterRecord r = doc.toObject(AcademicSemesterRecord.class);
                 r.setSemesterRecordId(Long.valueOf(doc.getId()));
+                try {
+                    String parentStudentIdStr = doc.getReference().getParent().getParent().getId();
+                    r.setStudentId(Long.valueOf(parentStudentIdStr));
+                } catch (Exception ignored) {}
                 return Optional.of(r);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            // In-memory fallback if index is not created yet
+            try {
+                QuerySnapshot snap = db.collectionGroup("semesters").get().get();
+                for (QueryDocumentSnapshot doc : snap) {
+                    Long semId = doc.getLong("semesterRecordId");
+                    if (id.equals(semId) || id.toString().equals(doc.getId())) {
+                        AcademicSemesterRecord r = doc.toObject(AcademicSemesterRecord.class);
+                        r.setSemesterRecordId(Long.valueOf(doc.getId()));
+                        try {
+                            String parentStudentIdStr = doc.getReference().getParent().getParent().getId();
+                            r.setStudentId(Long.valueOf(parentStudentIdStr));
+                        } catch (Exception ignored) {}
+                        return Optional.of(r);
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
         return Optional.empty();
     }
 
@@ -50,6 +71,7 @@ public class AcademicSemesterRecordRepository {
                 DocumentSnapshot doc = snap.getDocuments().get(0);
                 AcademicSemesterRecord r = doc.toObject(AcademicSemesterRecord.class);
                 r.setSemesterRecordId(Long.valueOf(doc.getId()));
+                r.setStudentId(studentId);
                 return Optional.of(r);
             }
         } catch (Exception ignored) {}
@@ -66,11 +88,12 @@ public class AcademicSemesterRecordRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 AcademicSemesterRecord r = doc.toObject(AcademicSemesterRecord.class);
                 r.setSemesterRecordId(Long.valueOf(doc.getId()));
+                r.setStudentId(studentId);
                 list.add(r);
             }
             list.sort((r1, r2) -> {
                 int y = Integer.compare(r2.getAcademicYear() != null ? r2.getAcademicYear() : 0,
-                                        r1.getAcademicYear() != null ? r1.getAcademicYear() : 0);
+                                         r1.getAcademicYear() != null ? r1.getAcademicYear() : 0);
                 if (y != 0) return y;
                 return Integer.compare(r2.getSemesterNo() != null ? r2.getSemesterNo() : 0,
                                        r1.getSemesterNo() != null ? r1.getSemesterNo() : 0);
@@ -91,11 +114,12 @@ public class AcademicSemesterRecordRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 AcademicSemesterRecord r = doc.toObject(AcademicSemesterRecord.class);
                 r.setSemesterRecordId(Long.valueOf(doc.getId()));
+                r.setStudentId(studentId);
                 list.add(r);
             }
             list.sort((r1, r2) -> {
                 int y = Integer.compare(r2.getAcademicYear() != null ? r2.getAcademicYear() : 0,
-                                        r1.getAcademicYear() != null ? r1.getAcademicYear() : 0);
+                                         r1.getAcademicYear() != null ? r1.getAcademicYear() : 0);
                 if (y != 0) return y;
                 return Integer.compare(r2.getSemesterNo() != null ? r2.getSemesterNo() : 0,
                                        r1.getSemesterNo() != null ? r1.getSemesterNo() : 0);
@@ -121,6 +145,7 @@ public class AcademicSemesterRecordRepository {
                 DocumentSnapshot doc = snap.getDocuments().get(0);
                 AcademicSemesterRecord r = doc.toObject(AcademicSemesterRecord.class);
                 r.setSemesterRecordId(Long.valueOf(doc.getId()));
+                r.setStudentId(studentId);
                 return Optional.of(r);
             }
         } catch (Exception ignored) {}
@@ -141,6 +166,7 @@ public class AcademicSemesterRecordRepository {
             for (QueryDocumentSnapshot doc : snap) {
                 AcademicSemesterRecord r = doc.toObject(AcademicSemesterRecord.class);
                 r.setSemesterRecordId(Long.valueOf(doc.getId()));
+                r.setStudentId(studentId);
                 matches.add(r);
             }
             if (!matches.isEmpty()) {
@@ -166,8 +192,10 @@ public class AcademicSemesterRecordRepository {
         if (record.getSemesterRecordId() == null) {
             record.setSemesterRecordId(idGenerator.getNextId("semesters"));
         }
-        db.collection("students").document(String.valueOf(record.getStudentId()))
-                .collection("semesters").document(String.valueOf(record.getSemesterRecordId())).set(record);
+        try {
+            db.collection("students").document(String.valueOf(record.getStudentId()))
+                    .collection("semesters").document(String.valueOf(record.getSemesterRecordId())).set(record).get();
+        } catch (Exception ignored) {}
         return record;
     }
 

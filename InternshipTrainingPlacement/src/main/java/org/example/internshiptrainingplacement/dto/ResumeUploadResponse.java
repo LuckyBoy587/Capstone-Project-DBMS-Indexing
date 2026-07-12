@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 public record ResumeUploadResponse(
         String message,
         String fileName,
-        Long fileSize,
+        String resumeDriveUrl,
         LocalDateTime uploadedAt
 ) {
 }
