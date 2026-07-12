@@ -245,7 +245,7 @@ public class PlacementDriveService {
     private PlacementDriveResponse mapToResponse(PlacementDrive drive) {
         PlacementDriveResponse response = new PlacementDriveResponse();
         response.setDriveId(drive.getDriveId());
-        response.setCompanyId(drive.getCompany().getCompanyId());
+        response.setCompanyId(drive.getCompanyId());
         response.setCompanyName(drive.getCompany().getCompanyName());
         response.setTitle(drive.getTitle());
         response.setJobRole(drive.getJobRole());

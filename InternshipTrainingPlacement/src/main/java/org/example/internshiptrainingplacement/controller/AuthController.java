@@ -39,7 +39,8 @@ public class AuthController {
     public AuthLoginResponse githubLogin(@RequestBody Map<String, String> request) {
         logger.debug("Processing GitHub login request");
         String code = request.get("code");
-        return authService.loginWithGithub(code);
+        String redirectUri = request.get("redirectUri");
+        return authService.loginWithGithub(code, redirectUri);
     }
 
     @PostMapping("/verify-google")

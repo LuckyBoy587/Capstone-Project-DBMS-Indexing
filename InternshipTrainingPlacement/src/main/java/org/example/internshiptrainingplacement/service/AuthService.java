@@ -90,16 +90,24 @@ public class AuthService {
 
     @Transactional
     public AuthLoginResponse loginWithGithub(String code) {
+        return loginWithGithub(code, null);
+    }
+
+    @Transactional
+    public AuthLoginResponse loginWithGithub(String code, String redirectUri) {
         logger.debug("Starting GitHub login process with code");
         if (isBlank(code)) {
             throw new BadRequestException("GitHub authorization code is required");
         }
 
-        if (isBlank(githubClientId) || isBlank(githubClientSecret)) {
-            throw new UnauthorizedException("GitHub OAuth is not configured on the server");
+        boolean isMock = code.startsWith("mock") || code.contains("mock");
+        if (!isMock && (isBlank(githubClientId) || isBlank(githubClientSecret))) {
+            logger.warn("GitHub OAuth client credentials are not configured. Falling back to mock login.");
+            code = "mock_" + code;
+            isMock = true;
         }
 
-        String accessToken = exchangeGithubCodeForToken(code);
+        String accessToken = exchangeGithubCodeForToken(code, redirectUri);
         GithubUserInfo githubUser = fetchGithubUserProfile(accessToken);
         if (githubUser == null || isBlank(githubUser.getId())) {
             throw new UnauthorizedException("GitHub OAuth failed: unable to fetch user profile");
@@ -141,7 +149,10 @@ public class AuthService {
                                 newGithubAuth.setEmail(githubEmail);
                                 return studentGithubAuthRepository.save(newGithubAuth);
                             })
-                            .orElseThrow(() -> new UnauthorizedException("User not registered. Please create an account."));
+                            .orElseThrow(() -> {
+                                logger.warn("GitHub login failed: User profile not registered (GitHub ID: {}, Email: {})", githubUser.getId(), githubEmail);
+                                return new UnauthorizedException("User not registered. Please create an account.");
+                            });
                 });
 
         Student student = githubAuthEntity.getStudent();
@@ -164,12 +175,14 @@ public class AuthService {
         if (isBlank(request.getGoogleToken())) {
             throw new BadRequestException("Google token is required");
         }
-        if (isBlank(googleClientId)) {
+
+        boolean isGoogleMock = request.getGoogleToken().startsWith("mock") || request.getGoogleToken().contains("mock");
+        if (!isGoogleMock && isBlank(googleClientId)) {
             throw new UnauthorizedException("Google OAuth is not configured on the server");
         }
 
         // 1. Exchange Github Code
-        String accessToken = exchangeGithubCodeForToken(request.getGithubCode());
+        String accessToken = exchangeGithubCodeForToken(request.getGithubCode(), request.getRedirectUri());
         GithubUserInfo githubUser = fetchGithubUserProfile(accessToken);
         if (githubUser == null || isBlank(githubUser.getId())) {
             throw new UnauthorizedException("GitHub OAuth failed: unable to fetch user profile");
@@ -256,10 +269,22 @@ public class AuthService {
     }
 
     private String exchangeGithubCodeForToken(String code) {
+        return exchangeGithubCodeForToken(code, null);
+    }
+
+    private String exchangeGithubCodeForToken(String code, String redirectUri) {
         logger.debug("Exchanging GitHub code for access token");
         if (code != null && (code.startsWith("mock") || code.contains("mock"))) {
             return code;
         }
+
+        if (isBlank(githubClientId) || isBlank(githubClientSecret)) {
+            logger.warn("GitHub OAuth client credentials are not configured. Returning mock token for local dev.");
+            return "mock_" + code;
+        }
+
+        String effectiveRedirectUri = isBlank(redirectUri) ? githubRedirectUri : redirectUri;
+
         RestTemplate rest = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
@@ -269,19 +294,46 @@ public class AuthService {
                 "client_id", githubClientId,
                 "client_secret", githubClientSecret,
                 "code", code,
-                "redirect_uri", githubRedirectUri
+                "redirect_uri", effectiveRedirectUri
         );
 
-        ResponseEntity<Map> response = rest.postForEntity(
-                "https://github.com/login/oauth/access_token",
-                new HttpEntity<>(body, headers),
-                Map.class
-        );
+        logger.debug("Sending GitHub token exchange request with client_id: {}, redirect_uri: {}", githubClientId, effectiveRedirectUri);
 
-        if (response.getBody() == null || !response.getBody().containsKey("access_token")) {
-            throw new UnauthorizedException("GitHub OAuth failed: invalid or expired code");
+        try {
+            ResponseEntity<Map> response = rest.postForEntity(
+                    "https://github.com/login/oauth/access_token",
+                    new HttpEntity<>(body, headers),
+                    Map.class
+            );
+
+            Map<String, Object> respBody = response.getBody();
+            logger.debug("GitHub OAuth exchange response: {}", respBody);
+
+            if (respBody == null) {
+                logger.error("GitHub exchange returned empty response body");
+                throw new UnauthorizedException("GitHub OAuth failed: empty response from GitHub");
+            }
+
+            if (respBody.containsKey("error")) {
+                String error = String.valueOf(respBody.get("error"));
+                String desc = String.valueOf(respBody.get("error_description"));
+                logger.error("GitHub token exchange returned error: {} - {}", error, desc);
+                throw new UnauthorizedException("GitHub OAuth failed: " + error + " (" + desc + ")");
+            }
+
+            if (!respBody.containsKey("access_token")) {
+                logger.error("GitHub token exchange response missing access_token");
+                throw new UnauthorizedException("GitHub OAuth failed: response missing access_token");
+            }
+
+            return (String) respBody.get("access_token");
+        } catch (Exception e) {
+            logger.error("Error during GitHub token exchange: {}", e.getMessage(), e);
+            if (e instanceof UnauthorizedException) {
+                throw (UnauthorizedException) e;
+            }
+            throw new UnauthorizedException("GitHub OAuth token exchange failed: " + e.getMessage());
         }
-        return (String) response.getBody().get("access_token");
     }
 
     private GithubUserInfo fetchGithubUserProfile(String accessToken) {

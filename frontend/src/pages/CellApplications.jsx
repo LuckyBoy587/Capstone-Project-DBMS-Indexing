@@ -386,6 +386,7 @@ export default function CellApplications() {
             <div key={driveGroup.driveId} className="drive-group-section" style={{ marginBottom: 'var(--space-8)' }}>
               <div className="section-header" style={{ borderBottom: '2px solid var(--color-border)', paddingBottom: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{driveGroup.driveName}</h2>
+                {console.log('Drive Group:', driveGroup)}
                 <span className="badge badge-neutral">{driveGroup.totalElements} Applications</span>
               </div>
               

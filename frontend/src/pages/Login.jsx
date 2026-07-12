@@ -18,7 +18,8 @@ export default function Login() {
   const googleButtonTheme = theme === 'dark' ? 'filled_black' : 'outline';
 
   const githubClientId = import.meta.env.VITE_GITHUB_CLIENT_ID || 'Ov23li7BykP39q8BY0gC';
-  const redirectUri = window.location.origin + window.location.pathname;
+  const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+  const redirectUri = `${window.location.origin}${base}auth/callback`;
   const GITHUB_AUTH_URL = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&scope=read:user,user:email&redirect_uri=${encodeURIComponent(redirectUri)}&state=login`;
 
   useEffect(() => {
