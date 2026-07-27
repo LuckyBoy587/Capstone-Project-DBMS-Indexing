@@ -26,6 +26,9 @@ public class StudentResume implements Persistable<Long> {
     private Long fileSize;
     private String resumeDriveUrl;
     
+    @Column(name = "parsed_resume_json", columnDefinition = "TEXT")
+    private String parsedResumeJson;
+    
     private LocalDateTime uploadedAt;
     private LocalDateTime updatedAt;
 

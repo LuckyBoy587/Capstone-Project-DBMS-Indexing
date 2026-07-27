@@ -28,6 +28,10 @@ import org.example.internshiptrainingplacement.repository.CompanyRepository;
 import org.example.internshiptrainingplacement.repository.DriveRoundRepository;
 import org.example.internshiptrainingplacement.repository.PlacementDriveRepository;
 import org.example.internshiptrainingplacement.repository.PlacementCellUserRepository;
+import org.example.internshiptrainingplacement.entity.JobVector;
+import org.example.internshiptrainingplacement.repository.JobVectorRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,6 +41,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class PlacementDriveService {
 
+    private static final Logger log = LoggerFactory.getLogger(PlacementDriveService.class);
+
     private final PlacementDriveRepository driveRepository;
     private final DriveRoundRepository roundRepository;
     private final ApplicationRepository applicationRepository;
@@ -44,6 +50,8 @@ public class PlacementDriveService {
     private final CompanyRepository companyRepository;
     private final PlacementCellUserRepository userRepository;
     private final DepartmentCatalogService departmentCatalogService;
+    private final JobVectorRepository jobVectorRepository;
+    private final EmbeddingService embeddingService;
 
     public PlacementDriveService(PlacementDriveRepository driveRepository,
                                 DriveRoundRepository roundRepository,
@@ -51,7 +59,9 @@ public class PlacementDriveService {
                                 ApplicationRoundProgressRepository progressRepository,
                                 CompanyRepository companyRepository,
                                 PlacementCellUserRepository userRepository,
-                                DepartmentCatalogService departmentCatalogService) {
+                                DepartmentCatalogService departmentCatalogService,
+                                JobVectorRepository jobVectorRepository,
+                                EmbeddingService embeddingService) {
         this.driveRepository = driveRepository;
         this.roundRepository = roundRepository;
         this.applicationRepository = applicationRepository;
@@ -59,6 +69,8 @@ public class PlacementDriveService {
         this.companyRepository = companyRepository;
         this.userRepository = userRepository;
         this.departmentCatalogService = departmentCatalogService;
+        this.jobVectorRepository = jobVectorRepository;
+        this.embeddingService = embeddingService;
     }
 
     public PlacementDriveResponse createDrive(PlacementDriveCreateRequest request, String userEmail) {
@@ -107,7 +119,9 @@ public class PlacementDriveService {
         drive.setStatus(DriveStatus.DRAFT);
         drive.setIsPublished(false);
 
-        return mapToResponse(driveRepository.save(drive));
+        PlacementDrive saved = driveRepository.save(drive);
+        syncJobVector(saved);
+        return mapToResponse(saved);
     }
 
     public PlacementDriveResponse updateDrive(Long driveId, PlacementDriveCreateRequest request) {
@@ -155,7 +169,9 @@ public class PlacementDriveService {
         drive.setMentorApprovalRequired(true);
         drive.setUpdatedAt(LocalDateTime.now());
 
-        return mapToResponse(driveRepository.save(drive));
+        PlacementDrive saved = driveRepository.save(drive);
+        syncJobVector(saved);
+        return mapToResponse(saved);
     }
 
     public PlacementDriveResponse publishDrive(Long driveId) {
@@ -164,7 +180,43 @@ public class PlacementDriveService {
         drive.setIsPublished(true);
         drive.setStatus(DriveStatus.PUBLISHED);
         drive.setUpdatedAt(LocalDateTime.now());
-        return mapToResponse(driveRepository.save(drive));
+        PlacementDrive saved = driveRepository.save(drive);
+        syncJobVector(saved);
+        return mapToResponse(saved);
+    }
+
+    private void syncJobVector(PlacementDrive drive) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Job Title: ").append(drive.getTitle() != null ? drive.getTitle() : "").append("\n");
+            sb.append("Role: ").append(drive.getJobRole() != null ? drive.getJobRole() : "").append("\n");
+            if (drive.getDescription() != null) {
+                sb.append("Description: ").append(drive.getDescription()).append("\n");
+            }
+            if (drive.getCompanyExpectations() != null) {
+                sb.append("Expectations: ").append(drive.getCompanyExpectations()).append("\n");
+            }
+            if (drive.getRequiredSkillsCsv() != null) {
+                sb.append("Required Skills: ").append(drive.getRequiredSkillsCsv()).append("\n");
+            }
+            if (drive.getAllowedDepartmentsCsv() != null) {
+                sb.append("Allowed Departments: ").append(drive.getAllowedDepartmentsCsv()).append("\n");
+            }
+
+            String embeddingText = sb.toString().trim();
+            if (!embeddingText.isEmpty()) {
+                float[] embedding = embeddingService.generateEmbedding(embeddingText);
+                JobVector jobVector = jobVectorRepository.findById(drive.getDriveId())
+                        .orElseGet(() -> new JobVector(drive, embeddingText, embedding));
+                jobVector.setEmbeddingText(embeddingText);
+                jobVector.setEmbedding(embedding);
+                jobVector.setUpdatedAt(LocalDateTime.now());
+                jobVectorRepository.save(jobVector);
+                log.info("[PlacementDriveService] Successfully generated and stored JobVector for driveId={}", drive.getDriveId());
+            }
+        } catch (Exception e) {
+            log.error("[PlacementDriveService] Failed to generate/store JobVector for driveId={}: {}", drive.getDriveId(), e.getMessage());
+        }
     }
 
     public PlacementDriveResponse closeDrive(Long driveId) {

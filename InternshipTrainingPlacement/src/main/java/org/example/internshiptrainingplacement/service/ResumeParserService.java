@@ -8,6 +8,7 @@ import org.example.internshiptrainingplacement.dto.ResumeSkillSuggestion;
 import org.example.internshiptrainingplacement.exception.BadRequestException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -16,6 +17,9 @@ import org.springframework.web.client.RestTemplate;
 public class ResumeParserService {
 
     private static final Logger log = LoggerFactory.getLogger(ResumeParserService.class);
+
+    @Value("${app.parser.api-url:https://itp-resume-microservice-8cc32d0d0e54.herokuapp.com/parse}")
+    private String apiUrl;
 
     private final ObjectMapper objectMapper;
     private SkillTaxonomy taxonomy;
@@ -37,33 +41,91 @@ public class ResumeParserService {
         }
     }
 
-    public List<ResumeSkillSuggestion> extractSkillsFromResume(String resumeUrl) {
-        log.info("[ResumeAnalyzer] extractSkillsFromResume called with URL: {}", resumeUrl);
+    public ResumeParseResult parseResumeFull(String resumeUrl) {
+        log.info("[ResumeAnalyzer] parseResumeFull called with URL: {}", resumeUrl);
 
         if (resumeUrl == null || resumeUrl.trim().isEmpty()) {
             throw new BadRequestException("Resume URL is required for skill extraction");
         }
 
-        String apiUrl = "https://resumeanalyzerdeploy.onrender.com/parse";
         RestTemplate restTemplate = new RestTemplate();
         Map<String, String> requestBody = Map.of("url", resumeUrl.trim());
 
         try {
             log.info("[ResumeAnalyzer] Requesting parse from API: {}", apiUrl);
-            ResumeParserResponse response = restTemplate.postForObject(apiUrl, requestBody, ResumeParserResponse.class);
-            if (response == null) {
+            String rawJson = restTemplate.postForObject(apiUrl, requestBody, String.class);
+            if (rawJson == null || rawJson.trim().isEmpty()) {
                 log.warn("[ResumeAnalyzer] Received empty response from parser API");
-                return Collections.emptyList();
+                return new ResumeParseResult(null, "{}", Collections.emptyList());
             }
 
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(rawJson);
+            ResumeParserResponse response;
+            if (root.has("parsed_resume")) {
+                response = objectMapper.treeToValue(root.get("parsed_resume"), ResumeParserResponse.class);
+            } else {
+                response = objectMapper.readValue(rawJson, ResumeParserResponse.class);
+            }
             log.info("[ResumeAnalyzer] Parse successful. Extracting & matching skills...");
-            return matchSkillsToCatalog(response);
+            List<ResumeSkillSuggestion> suggestions = matchSkillsToCatalog(response);
+            return new ResumeParseResult(response, rawJson, suggestions);
 
         } catch (Exception e) {
             log.error("[ResumeAnalyzer] Error calling resume parser API", e);
             throw new RuntimeException("Failed to parse resume via Analyzer API: " + e.getMessage(), e);
         }
     }
+
+    public List<ResumeSkillSuggestion> extractSkillsFromResume(String resumeUrl) {
+        return parseResumeFull(resumeUrl).suggestions();
+    }
+
+    public String constructResumeEmbeddingText(ResumeParserResponse response, List<String> skills) {
+        if (response == null) return "";
+        String delimiter = " | ";
+        StringBuilder sb = new StringBuilder();
+        sb.append("Experience Level: ").append(response.experience_level != null ? response.experience_level : "Entry").append(delimiter);
+
+        if (skills != null && !skills.isEmpty()) {
+            sb.append("Skills: ").append(String.join(", ", skills)).append(delimiter);
+        } else if (response.skills != null && !response.skills.isEmpty()) {
+            sb.append("Skills: ").append(String.join(", ", response.skills)).append(delimiter);
+        }
+        if (response.domains != null && !response.domains.isEmpty()) {
+            sb.append("Domains: ").append(String.join(", ", response.domains)).append(delimiter);
+        }
+        if (response.competencies != null && !response.competencies.isEmpty()) {
+            sb.append("Competencies: ").append(String.join(", ", response.competencies)).append(delimiter);
+        }
+        if (response.projects != null) {
+            sb.append("Projects: ");
+            for (ProjectItem p : response.projects) {
+                if (p == null) continue;
+                sb.append("- ").append(p.title != null ? p.title : "").append(": ")
+                  .append(p.description != null ? p.description : "");
+                if (p.technologies != null && !p.technologies.isEmpty()) {
+                    sb.append(" (Tech: ").append(String.join(", ", p.technologies)).append(")");
+                }
+                sb.append(delimiter);
+            }
+        }
+        if (response.internships != null) {
+            sb.append("Internships: ");
+            for (InternshipItem i : response.internships) {
+                if (i == null) continue;
+                sb.append("- ").append(i.role != null ? i.role : "").append(" at ")
+                  .append(i.company != null ? i.company : "").append(": ")
+                  .append(i.description != null ? i.description : "").append(delimiter);
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    public record ResumeParseResult(
+            ResumeParserResponse response,
+            String rawJson,
+            List<ResumeSkillSuggestion> suggestions
+    ) {}
 
     private List<ResumeSkillSuggestion> matchSkillsToCatalog(ResumeParserResponse response) {
         // Collect all potential skill strings
