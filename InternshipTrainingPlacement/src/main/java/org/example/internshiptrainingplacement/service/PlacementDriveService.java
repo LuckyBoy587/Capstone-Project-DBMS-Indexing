@@ -186,21 +186,22 @@ public class PlacementDriveService {
     }
 
     private void syncJobVector(PlacementDrive drive) {
+        String seperator = " | ";
         try {
             StringBuilder sb = new StringBuilder();
-            sb.append("Job Title: ").append(drive.getTitle() != null ? drive.getTitle() : "").append("\n");
-            sb.append("Role: ").append(drive.getJobRole() != null ? drive.getJobRole() : "").append("\n");
+            sb.append("Job Title: ").append(drive.getTitle() != null ? drive.getTitle() : "").append(seperator);
+            sb.append("Role: ").append(drive.getJobRole() != null ? drive.getJobRole() : "").append(seperator);
             if (drive.getDescription() != null) {
-                sb.append("Description: ").append(drive.getDescription()).append("\n");
+                sb.append("Description: ").append(drive.getDescription()).append(seperator);
             }
             if (drive.getCompanyExpectations() != null) {
-                sb.append("Expectations: ").append(drive.getCompanyExpectations()).append("\n");
+                sb.append("Expectations: ").append(drive.getCompanyExpectations()).append(seperator);
             }
             if (drive.getRequiredSkillsCsv() != null) {
-                sb.append("Required Skills: ").append(drive.getRequiredSkillsCsv()).append("\n");
+                sb.append("Required Skills: ").append(drive.getRequiredSkillsCsv()).append(seperator);
             }
             if (drive.getAllowedDepartmentsCsv() != null) {
-                sb.append("Allowed Departments: ").append(drive.getAllowedDepartmentsCsv()).append("\n");
+                sb.append("Allowed Departments: ").append(drive.getAllowedDepartmentsCsv()).append(seperator);
             }
 
             String embeddingText = sb.toString().trim();

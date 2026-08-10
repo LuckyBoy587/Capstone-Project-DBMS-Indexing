@@ -5,6 +5,7 @@ import org.example.internshiptrainingplacement.dto.BatchVectorizationResponse;
 import org.example.internshiptrainingplacement.dto.JobRecommendationResponse;
 import org.example.internshiptrainingplacement.dto.JobSimilarityProjection;
 import org.example.internshiptrainingplacement.entity.PlacementDrive;
+import org.example.internshiptrainingplacement.entity.JobVector;
 import org.example.internshiptrainingplacement.entity.Student;
 import org.example.internshiptrainingplacement.entity.StudentJobRecommendation;
 import org.example.internshiptrainingplacement.entity.StudentResume;
@@ -181,6 +182,60 @@ public class JobRecommendationService {
         }
 
         String message = String.format("Processed %d pending resumes: %d vectorized successfully, %d failed.", totalFound, successCount, failedCount);
+        return new BatchVectorizationResponse(totalFound, successCount, failedCount, message);
+    }
+
+    @Transactional
+    public BatchVectorizationResponse recreateAllJobVectors() {
+        List<PlacementDrive> drives = driveRepository.findAll();
+        int totalFound = drives.size();
+        int successCount = 0;
+        int failedCount = 0;
+
+        log.info("[JobRecommendationService] Recreating vectors for all {} placement drives", totalFound);
+
+        for (PlacementDrive drive : drives) {
+            try {
+                StringBuilder sb = new StringBuilder();
+                sb.append("Job Title: ").append(drive.getTitle() != null ? drive.getTitle() : "").append("\n");
+                sb.append("Role: ").append(drive.getJobRole() != null ? drive.getJobRole() : "").append("\n");
+                if (drive.getDescription() != null) {
+                    sb.append("Description: ").append(drive.getDescription()).append("\n");
+                }
+                if (drive.getCompanyExpectations() != null) {
+                    sb.append("Expectations: ").append(drive.getCompanyExpectations()).append("\n");
+                }
+                String skills = drive.getRequiredSkills();
+                if (skills == null || skills.isBlank()) {
+                    skills = drive.getRequiredSkillsCsv();
+                }
+                if (skills != null && !skills.isBlank()) {
+                    sb.append("Required Skills: ").append(skills).append("\n");
+                }
+                if (drive.getAllowedDepartmentsCsv() != null) {
+                    sb.append("Allowed Departments: ").append(drive.getAllowedDepartmentsCsv()).append("\n");
+                }
+
+                String embeddingText = sb.toString().trim();
+                if (!embeddingText.isEmpty()) {
+                    float[] embedding = embeddingService.generateEmbedding(embeddingText);
+                    JobVector jobVector = jobVectorRepository.findById(drive.getDriveId())
+                            .orElseGet(() -> new JobVector(drive, embeddingText, embedding));
+                    jobVector.setEmbeddingText(embeddingText);
+                    jobVector.setEmbedding(embedding);
+                    jobVector.setUpdatedAt(LocalDateTime.now());
+                    jobVectorRepository.save(jobVector);
+                    successCount++;
+                } else {
+                    failedCount++;
+                }
+            } catch (Exception e) {
+                log.error("[JobRecommendationService] Failed to recreate vector for driveId={}: {}", drive.getDriveId(), e.getMessage());
+                failedCount++;
+            }
+        }
+
+        String message = String.format("Recreated vectors for %d drives: %d succeeded, %d failed.", totalFound, successCount, failedCount);
         return new BatchVectorizationResponse(totalFound, successCount, failedCount, message);
     }
 }

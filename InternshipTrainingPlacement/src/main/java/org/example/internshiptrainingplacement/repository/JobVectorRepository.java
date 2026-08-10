@@ -12,7 +12,7 @@ import java.util.List;
 public interface JobVectorRepository extends JpaRepository<JobVector, Long> {
 
     @Query(value = """
-        SELECT 
+        SELECT
             pd.drive_id AS driveId,
             pd.title AS title,
             pd.job_role AS jobRole,
@@ -26,9 +26,9 @@ public interface JobVectorRepository extends JpaRepository<JobVector, Long> {
         WHERE pd.status = 'PUBLISHED'
           AND pd.is_published = true
           AND (pd.min_cgpa IS NULL OR pd.min_cgpa <= :studentCgpa)
-        ORDER BY (jv.embedding <=> sv.embedding) ASC
+        ORDER BY (jv.embedding <=> sv.embedding)
         LIMIT :limit
-        """, nativeQuery = true)
+       \s""", nativeQuery = true)
     List<JobSimilarityProjection> findTopMatchingJobsForStudent(
             @Param("studentId") Long studentId,
             @Param("studentCgpa") Double studentCgpa,

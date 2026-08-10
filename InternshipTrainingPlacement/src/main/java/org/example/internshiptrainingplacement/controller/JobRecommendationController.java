@@ -25,4 +25,9 @@ public class JobRecommendationController {
     public BatchVectorizationResponse backfillStudentVectors() {
         return recommendationService.backfillMissingStudentVectors();
     }
+
+    @PostMapping("/recreate-job-vectors")
+    public BatchVectorizationResponse recreateJobVectors() {
+        return recommendationService.recreateAllJobVectors();
+    }
 }

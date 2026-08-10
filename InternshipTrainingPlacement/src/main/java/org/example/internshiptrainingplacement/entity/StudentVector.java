@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.springframework.data.domain.Persistable;
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.Type;
+
 @Getter
 @Setter
 @Entity
@@ -24,6 +26,7 @@ public class StudentVector implements Persistable<Long> {
     @Column(name = "embedding_text", columnDefinition = "TEXT", nullable = false)
     private String embeddingText;
 
+    @Type(VectorUserType.class)
     @Column(name = "embedding", columnDefinition = "vector(384)", nullable = false)
     private float[] embedding;
 
