@@ -58,6 +58,10 @@ export const deleteSkill = (id) => api.delete(`/student/skills/${id}`);
 
 export const extractSkillsFromResume = () => api.post('/student/skills/from-resume');
 
+// ─── Recommendations ──────────────────────────────────
+export const getJobRecommendations = (limit = 10) =>
+  api.get('/recommendations/jobs', { params: { limit } });
+
 // ─── Resume ───────────────────────────────────────────
 export const uploadResume = (resumeDriveUrl) => {
   return api

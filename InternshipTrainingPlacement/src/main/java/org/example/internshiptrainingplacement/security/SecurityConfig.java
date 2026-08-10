@@ -1,5 +1,6 @@
 package org.example.internshiptrainingplacement.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,9 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
+    @Value("${app.security.disable-rbac:false}")
+    private boolean disableRbac;
+
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
@@ -35,20 +39,27 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/health").permitAll()
-                        .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
-                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
-                        .requestMatchers("/api/student/**", "/api/v1/students/**").hasRole("STUDENT")
-                        .requestMatchers("/api/recruiter/**", "/api/v1/recruiter/**").hasRole("RECRUITER")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/placement-cell/**").authenticated()
-                        .requestMatchers("/api/v1/placement-cell/**").hasRole("PLACEMENT_CELL")
-                        .requestMatchers("/api/v1/faculty-mentor/**").hasRole("FACULTY_MENTOR")
-                        .requestMatchers("/api/v1/interviews/**").authenticated()
-                        .anyRequest().denyAll()
-                )
-                .oauth2Login(AbstractHttpConfigurer::disable)
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+
+        if (disableRbac) {
+            http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+        } else {
+            http.authorizeHttpRequests(auth -> auth
+                    .requestMatchers("/", "/health").permitAll()
+                    .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
+                    .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
+                    .requestMatchers("/api/student/**", "/api/v1/students/**").hasRole("STUDENT")
+                    .requestMatchers("/api/recommendations/**", "/api/v1/recommendations/**").hasAnyRole("STUDENT", "PLACEMENT_CELL")
+                    .requestMatchers("/api/recruiter/**", "/api/v1/recruiter/**").hasRole("RECRUITER")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/placement-cell/**").authenticated()
+                    .requestMatchers("/api/v1/placement-cell/**").hasRole("PLACEMENT_CELL")
+                    .requestMatchers("/api/v1/faculty-mentor/**").hasRole("FACULTY_MENTOR")
+                    .requestMatchers("/api/v1/interviews/**").authenticated()
+                    .anyRequest().denyAll()
+            );
+        }
+
+        http.oauth2Login(AbstractHttpConfigurer::disable)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
